@@ -16,7 +16,8 @@ const exact = (label: string) => label.replace(/(\d)\s+U$/, "$1 $U");
 export default function AgentCard({ a, i = 0, slot = "card" }: { a: Pick<MarketCard, "tokenId" | "name" | "job" | "jobLabel" | "ours" | "hireable" | "price" | "priceUsd" | "whyNot" | "checked" | "delivers" | "answeredMinutesAgo" | "what">; i?: number; slot?: string }) {
   const pose = poseOf(a);
   return (
-    <Link href={`/agents/${a.tokenId}`} className="k-agent" data-job={a.job ?? undefined} style={{ ["--i" as string]: i }}>
+    // An article, not one big link: the name's link covers the card, and the two actions sit above it (docs/frontendprompt.md 5).
+    <article className="k-agent" data-job={a.job ?? undefined} style={{ ["--i" as string]: i }}>
       <span className="k-agent__art" aria-hidden="true">
         <Agent job={a.job} seed={a.tokenId} house={a.ours} size={112} state={pose} slot={slot} />
       </span>
@@ -25,7 +26,9 @@ export default function AgentCard({ a, i = 0, slot = "card" }: { a: Pick<MarketC
           <span className="k-agent__job">{a.jobLabel}</span>
           {a.ours ? <span className="k-tag k-tag--ours">Ours</span> : null}
         </span>
-        <span className="k-agent__name">{a.name}</span>
+        <Link href={`/agents/${a.tokenId}`} className="k-agent__name k-agent__link">
+          {a.name}
+        </Link>
         {a.what ? <span className="k-agent__what">{a.what}</span> : null}
         <span className="k-agent__facts">
           {/* Dollars large, the exact quote beneath, as the agent page shows it: the card said "0.05 USD1" where the page said "$0.05" (9 Dec). */}
@@ -53,7 +56,17 @@ export default function AgentCard({ a, i = 0, slot = "card" }: { a: Pick<MarketC
             </span>
           </span>
         </span>
+        <span className="k-agent__acts">
+          <Link href={`/agents/${a.tokenId}`} className="k-btn k-btn--sm k-btn--ghost" tabIndex={-1} aria-hidden="true">
+            View agent
+          </Link>
+          {a.hireable ? (
+            <Link href={`/agents/${a.tokenId}#call`} className="k-btn k-btn--sm k-btn--primary" aria-label={`Use ${a.name} now`}>
+              Use now
+            </Link>
+          ) : null}
+        </span>
       </span>
-    </Link>
+    </article>
   );
 }

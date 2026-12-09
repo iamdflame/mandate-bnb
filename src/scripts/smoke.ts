@@ -88,7 +88,8 @@ async function main() {
   ]);
   await page("/status", [{ name: "the checks render", test: (h) => h.includes("The checks") }]);
   await page("/", [
-    { name: "the front door is a wallet check", test: (h) => /<form[^>]*action="\/diagnose"/.test(h) && h.includes("Check my wallet") },
+    // One box for what you need since 9 Dec (docs/frontendprompt.md 8); a wallet pasted into it opens the wallet check.
+    { name: "the front door is one box for what you need", test: (h) => /<form[^>]*action="\/go"/.test(h) && h.includes("What do you want an agent to do?") },
     { name: "the nav leads with the check, and has the record", test: (h) => h.indexOf('href="/diagnose"') > -1 && h.indexOf('href="/diagnose"') < h.indexOf('href="/agents"') && h.includes('href="/record"') },
   ]);
   await page("/activity", [{ name: "our own tests are under their own filter", test: (h) => h.includes("/activity?kind=ours") }]);
@@ -239,7 +240,10 @@ async function main() {
       name: "opens on Ready to hire, every card hireable",
       test: (h) => {
         if (!/class="k-tab" aria-current="page"[^>]*>Ready to hire/.test(h)) return "not on the Ready to hire tab";
-        const ids = [...h.matchAll(/<a class="k-agent"[^>]*href="\/agents\/(\d+)"/g)].map((m) => m[1]!);
+        // Each card is an article whose name links to its agent (9 Dec); it was one link around the whole card.
+        const ids = [...h.matchAll(/<a[^>]*class="k-agent__name k-agent__link"[^>]*>|<a[^>]*href="\/agents\/(\d+)"[^>]*class="k-agent__name k-agent__link"/g)]
+          .map((m) => m[1] ?? /href="\/agents\/(\d+)"/.exec(m[0])?.[1])
+          .filter((x): x is string => Boolean(x));
         firstCard = ids[0];
         // A card's body can stream in after its frame, so the price labels are read from anywhere in the page.
         const labels = [...h.matchAll(/class="k-agent__price k-num">([^<]*)</g)].map((m) => m[1]!);

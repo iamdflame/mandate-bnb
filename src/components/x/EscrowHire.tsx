@@ -485,7 +485,11 @@ export default function EscrowHire({
       {jobId !== null && at >= 5 ? (
         <div className="x-escrow__job" role="status">
           <p>
-            Job <span className="x-mono">#{jobId.toString()}</span>
+            Job <span className="x-mono">#{jobId.toString()}</span>.{" "}
+            <a className="x-link" href={`/hires/${jobId.toString()}`} target="_blank" rel="noreferrer">
+              Its own page
+            </a>
+            , to keep or share.
           </p>
           {/* The receipt: three lines that fill in as the chain records each one. */}
           <ol className="x-escrow__lines">

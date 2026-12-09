@@ -25,6 +25,13 @@
 .k-agent__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .k-agent__job { font-size: 0.75rem; font-weight: 600; color: var(--job, var(--c-text-3)); letter-spacing: 0.01em; }
 .k-agent__name { font: 600 1.0625rem/1.25 var(--f-display); letter-spacing: -0.015em; color: var(--c-text); overflow-wrap: anywhere; }
+/* The name's link covers the card; the actions sit above that cover, so each opens what it says. */
+.k-agent__link { text-decoration: none; }
+.k-agent__link::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.k-agent__link:focus-visible { outline: none; }
+.k-agent:has(.k-agent__link:focus-visible) { box-shadow: 0 0 0 2px var(--c-bg, #0b0d0e), 0 0 0 4px var(--c-accent-hi); }
+.k-agent__acts { position: relative; z-index: 2; display: flex; gap: 8px; padding-top: 4px; }
+.k-agent__acts .k-btn { flex: 1; justify-content: center; }
 .k-agent__what { font-size: 0.875rem; line-height: 1.5; color: var(--c-text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .k-agent__facts { display: flex; flex-direction: column; gap: 6px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--k-hair); }
 .k-agent__price { font: 600 1.125rem/1 var(--f-display); letter-spacing: -0.02em; color: var(--c-text); }

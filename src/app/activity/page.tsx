@@ -380,7 +380,10 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                       {h.who}
                     </Link>{" "}
                     <span className="ac-tape__what">
-                      job {h.jobId}: {describeStatus(h)}
+                      <Link className="k-link" href={`/hires/${h.jobId}`}>
+                        job {h.jobId}
+                      </Link>
+                      : {describeStatus(h)}
                       {h.deliverable?.url ? (h.deliverable.hashMatches === true ? ", matching the hash they committed" : h.deliverable.hashMatches === false ? ", which does not match the hash they committed" : "") : ""}
                     </span>
                     <span className="ac-tape__links">

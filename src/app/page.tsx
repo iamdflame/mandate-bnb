@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { formatUnits } from "viem";
-import { ArrowRight, Check, Wallet } from "lucide-react";
+import { ArrowRight, Check, Search } from "lucide-react";
 import AppShell from "@/components/v2/shell/AppShell";
 import Agent from "@/components/characters/Agent";
 import { anchors } from "@/components/characters/engine";
@@ -19,7 +19,7 @@ import { answeredAgo, poseOf } from "@/lib/view/state";
 
 export const metadata: Metadata = {
   title: "MANDATE | BNB Smart Chain Agent Marketplace",
-  description: "The BNB Chain agent marketplace where every agent is checked on chain before you hire it, and can only take what you sign.",
+  description: "Find an agent on BNB Chain and put it to work: agents that rebalance liquidity, trade a grid, earn on idle cash and protect loans, called before they are listed and tried free before you pay.",
 };
 
 export const revalidate = 300;
@@ -35,10 +35,10 @@ const FOUNDERS: { id: string; job: Category; name: string; verb: string }[] = [
 
 /** Each job in the words a person would use, and the question that routes to it. */
 const JOB_COPY: Record<Category, { want: string; line: string; ask: string }> = {
-  rebalancing: { want: "Keep my LP in range", line: "Your PancakeSwap position drifts out of range and stops earning. An agent moves it back.", ask: "Keep my LP in range" },
-  "grid-trading": { want: "Grid trade BNB", line: "Buy a little lower, sell a little higher, level by level, inside a band you choose.", ask: "Grid trade BNB" },
-  "yield-optimisation": { want: "Earn on idle stablecoins", line: "Idle USDT earns nothing. An agent supplies it where the rate is, credited to your wallet.", ask: "Find better stablecoin yield" },
-  "health-factor": { want: "Protect my Venus loan", line: "Before your loan can be liquidated, an agent repays a little of it from your own wallet.", ask: "Protect my Venus loan" },
+  rebalancing: { want: "Rebalance my PancakeSwap LP", line: "Your PancakeSwap position drifts out of range and stops earning. An agent moves it back.", ask: "Keep my LP in range" },
+  "grid-trading": { want: "Run a grid strategy", line: "Buy a little lower, sell a little higher, level by level, inside a band you choose.", ask: "Grid trade BNB" },
+  "yield-optimisation": { want: "Optimise my stablecoin yield", line: "Idle USDT earns nothing. An agent supplies it where the rate is, credited to your wallet.", ask: "Find better stablecoin yield" },
+  "health-factor": { want: "Protect my lending position", line: "Before your loan can be liquidated, an agent repays a little of it from your own wallet.", ask: "Protect my Venus loan" },
 };
 
 // A founder whose work is paused says so on the stage, in place of when it last answered.
@@ -104,25 +104,28 @@ export default async function Home() {
               </span>
               {home.censusMinutes !== null ? <span className="h-live__age">checked {home.censusMinutes < 60 ? `${Math.max(1, home.censusMinutes)} min` : `${Math.round(home.censusMinutes / 60)} h`} ago</span> : null}
             </p>
+            {/* The brief's front door (docs/frontendprompt.md 8): what the place is, then one box for what you need. */}
             <h1 className="k-mega h-hero__h k-rise" id="h-hero" style={{ ["--i" as string]: 1 }}>
-              Hire an agent you can check.
+              Find an agent.
+              <br />
+              Put it to work.
             </h1>
             <p className="k-lede h-hero__lede k-rise" style={{ ["--i" as string]: 2 }}>
-              Paste a BNB Chain wallet. We tell you what is out of range, close to liquidation or sitting idle, and which checked agent can fix it. You sign nothing.
+              Agents on BNB Chain that rebalance, trade, earn and protect. We call every one before we list it as ready, and most can be tried free.
             </p>
 
-            <form className="h-ask k-rise" style={{ ["--i" as string]: 3 }} action="/diagnose" method="get" role="search">
-              <label htmlFor="home-q" className="k-sr">
-                Your BNB Chain wallet address
+            <form className="h-ask k-rise" style={{ ["--i" as string]: 3 }} action="/go" method="get" role="search">
+              <label htmlFor="home-q" className="h-ask__q">
+                What do you want an agent to do?
               </label>
               <div className="k-field h-ask__field">
-                <Wallet size={20} aria-hidden="true" />
-                <input id="home-q" name="q" placeholder="Paste a wallet address, 0x…" autoComplete="off" spellCheck={false} />
+                <Search size={20} aria-hidden="true" />
+                <input id="home-q" name="q" placeholder="Protect my Venus loan, or paste a wallet" autoComplete="off" spellCheck={false} />
                 <button type="submit" className="k-btn k-btn--primary">
-                  Check my wallet <ArrowRight size={16} className="k-btn__go" aria-hidden="true" />
+                  Find agents <ArrowRight size={16} className="k-btn__go" aria-hidden="true" />
                 </button>
               </div>
-              <ul className="h-ask__jobs" aria-label="Or hire for a job">
+              <ul className="h-ask__jobs" aria-label="Or start from a job">
                 {byReady.map((j) => {
                   const f = FOUNDERS.find((x) => x.job === j.job)!;
                   return (
@@ -138,11 +141,11 @@ export default async function Home() {
               </ul>
             </form>
             <p className="k-small h-hero__note k-rise" style={{ ["--i" as string]: 4 }}>
-              No wallet to connect. See a real one first:{" "}
+              Paste a wallet in the box and we show what needs doing in it, and which agent can do it. No wallet to connect; see{" "}
               <Link className="k-link" href={`/diagnose?q=${DEMO_ADDRESS}`}>
                 our demo wallet
-              </Link>
-              , with three positions out of range right now.
+              </Link>{" "}
+              first.
             </p>
           </div>
 
@@ -201,7 +204,10 @@ export default async function Home() {
                   </ol>
                   <p className="h-receipt__note">
                     {r.deliveredInSeconds !== null ? `Delivered ${r.deliveredInSeconds} s after payment. ` : ""}
-                    {r.team ? "Paid from one of our own wallets: a real mainnet hire, not counted as a customer." : "Paid by a buyer from their own wallet."}
+                    {r.team ? "Paid from one of our own wallets: a real mainnet hire, not counted as a customer." : "Paid by a buyer from their own wallet."}{" "}
+                    <Link className="k-link" href={`/hires/${r.jobId}`}>
+                      See this hire
+                    </Link>
                   </p>
                 </article>
               ) : null}

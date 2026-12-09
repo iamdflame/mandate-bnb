@@ -241,12 +241,19 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
   const escrowPrice = offer.escrow ? `${formatUnits(BigInt(offer.escrow.budget), 18)} $U` : null;
   // An agent on BNB's SDK often answers a plain message free: the buyer can see its answer before paying.
   const [trying, setTrying] = useState(false);
-  const [tried, setTried] = useState<{ free: boolean; answer?: unknown; reason?: string; error?: string; demo?: boolean } | null>(null);
+  const [tried, setTried] = useState<{ free: boolean; answer?: unknown; reason?: string; error?: string; demo?: boolean; sample?: boolean } | null>(null);
   /*
     A visitor with no wallet can still see the work: where everything the
     agent needs is a wallet, the free try reads our demo account, and says so.
   */
   const onDemo = !inputsReady && offer.inputs.length > 0 && offer.inputs.every((i) => i.kind === "wallet" || !i.required);
+  /*
+    A grid or yield seller on BNB's SDK is tried with a sample task when the
+    fields are blank (lib/escrow/task): the fields its paid call needs are not
+    needed to see it work. Since its 402's fields were read (9 Dec), the try
+    waited on them and Venus Yield Ranking could not be tried at all.
+  */
+  const onSample = !inputsReady && !onDemo && Boolean(offer.escrow?.outside?.tryable) && (offer.category === "grid-trading" || offer.category === "yield-optimisation");
   const tryIt = async () => {
     setTrying(true);
     setTried(null);
@@ -256,7 +263,7 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
     try {
       const r = await fetch("/api/try", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tokenId: offer.tokenId, inputs }) });
       const j = await r.json();
-      setTried(r.ok ? { ...j.data, demo } : { free: false, error: j.error ?? "It could not be asked just now." });
+      setTried(r.ok ? { ...j.data, demo, sample: !inputsReady && !demo } : { free: false, error: j.error ?? "It could not be asked just now." });
       // On a phone the answer opens below the fold; bring it up.
       requestAnimationFrame(() => document.querySelector(".x-hire__try")?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
     } catch {
@@ -366,14 +373,14 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
         {tryable ? (
           <div className="x-hire__try">
             <div className="x-hire__try-row">
-              <button type="button" className="x-btn" onClick={() => void tryIt()} disabled={trying || (!inputsReady && !onDemo)}>
-                {trying ? "Asking it…" : inputsReady ? "Try it free" : "Try it free on our demo wallet"}
+              <button type="button" className="x-btn" onClick={() => void tryIt()} disabled={trying || (!inputsReady && !onDemo && !onSample)}>
+                {trying ? "Asking it…" : inputsReady ? "Try it free" : onDemo ? "Try it free on our demo wallet" : onSample ? "Try it free on a sample task" : "Fill in the fields to try it free"}
               </button>
               <span className="x-hire__sub">It runs on the agent&apos;s own server. Nothing is paid or signed.</span>
             </div>
             {tried ? (
               tried.free ? (
-                <AnswerView answer={tried.answer} title={tried.demo ? "Its free answer, about our demo wallet" : "Its free answer"} limit={4000} />
+                <AnswerView answer={tried.answer} title={tried.demo ? "Its free answer, about our demo wallet" : tried.sample ? "Its free answer, to a sample task" : "Its free answer"} limit={4000} />
               ) : (
                 <p className="x-hire__sub">{tried.reason ?? tried.error}</p>
               )

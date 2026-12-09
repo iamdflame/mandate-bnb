@@ -159,7 +159,14 @@ export default function YourHires() {
                     {h.category ? <span className="ac-row__job">{JOB_WORD[h.category] ?? h.category}</span> : null}
                   </p>
                   <p className="ac-row__d">
-                    <span>{h.kind === "paid-call" ? "Paid call" : h.kind === "escrow-job" ? `Escrowed job #${h.jobId}` : `Job #${h.jobId}`}</span>
+                    {/* An escrowed job opens its own page, the one a buyer can keep or share. */}
+                    {h.kind === "escrow-job" && h.jobId ? (
+                      <Link className="k-link" href={`/hires/${h.jobId}`}>
+                        Escrowed job #{h.jobId}
+                      </Link>
+                    ) : (
+                      <span>{h.kind === "paid-call" ? "Paid call" : `Job #${h.jobId}`}</span>
+                    )}
                     {h.amount ? (
                       <span className="k-num ac-row__amt">
                         {formatUnits(BigInt(h.amount), 18)} {symbol}

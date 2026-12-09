@@ -7,7 +7,8 @@ import { SITE } from "@/lib/site";
   and neither are filtered views. A query string on any page is a view of
   that page, and /agents alone has a dozen filters whose combinations are
   endless: crawlers walking them were most of the site's hosting bill (19 Oct).
-  The four job pages stay crawlable, by their exact address.
+  The four job pages stay crawlable, by their exact address. A page per
+  escrowed job, and the home box's redirect, are for people, not crawlers.
 */
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -15,7 +16,8 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: ["/", ...CATEGORIES.map((c) => `/agents?category=${c}$`)],
-        disallow: ["/api/", "/_next/", "/*?"],
+        // One page per escrowed job (/hires/57275) is for buyers to keep and share; numbered past 57,000, it is not for walking.
+        disallow: ["/api/", "/_next/", "/*?", "/hires/", "/go"],
       },
     ],
     sitemap: `${SITE}/sitemap.xml`,
