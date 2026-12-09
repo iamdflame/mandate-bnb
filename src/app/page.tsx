@@ -416,6 +416,9 @@ export default async function Home() {
               <Link href="/graveyard" className="k-btn">
                 Open the record
               </Link>
+              <Link href="/report" className="k-btn k-btn--ghost">
+                The state of agents on BNB Chain
+              </Link>
               <Link href="/trust" className="k-btn k-btn--ghost">
                 How we check
               </Link>
