@@ -25,7 +25,8 @@ import { previewFor } from "@/lib/market/quotes";
 import { DEMO_ADDRESS } from "@/lib/demo";
 
 /** The most one test call may cost, and all of them together in a day, in the token's own units (18 decimals). */
-const PER_CALL = 100_000_000_000_000_000n; // 0.10
+// 0.25: three agents priced at 0.25 USDT refused a payment in September and, over a 0.10 cap, could never be tried again (9 Dec).
+const PER_CALL = 250_000_000_000_000_000n; // 0.25
 const PER_DAY = 1_000_000_000_000_000_000n; // 1.00
 const EVERY_MS = 20 * 3_600_000;
 /** A seller whose last paid call failed is paid again after this, so the hire law's "comes back once it delivers" can come true. */

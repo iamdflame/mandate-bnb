@@ -22,11 +22,15 @@ import { DEMO_ADDRESS } from "@/lib/demo";
 import { warmRegistry } from "@/lib/registry/tail";
 import { withTimeout } from "@/lib/cache";
 import { quoteSigners } from "@/lib/escrow/signers";
+import { poolNow } from "@/lib/house/services";
 
 const CONCURRENCY = 8;
 
 export async function refreshEscrowQuotes(opts: { budgetMs: number; only?: string[] }): Promise<string> {
   const started = Date.now();
+  // The price of BNB now, read once a run, for the bounds of a grid seller's sample task.
+  let bnb: Promise<number | null> | null = null;
+  const bnbPrice = () => (bnb ??= poolNow().then((p) => p.usdtPerBnb, () => null));
   await Promise.all([warm(["probe", "escrow-quotes", "escrow-asked"]), warmRegistry().catch(() => undefined)]);
   // This run merges into the stored prices and saves them whole: only on top of the live ones.
   if (!(await loadedLive("escrow-quotes")) || !(await loadedLive("escrow-asked"))) return "the stored prices are not loaded on this instance; not saving over them";
@@ -67,7 +71,8 @@ export async function refreshEscrowQuotes(opts: { budgetMs: number; only?: strin
           if (quotes[a.tokenId]) quotes[a.tokenId] = { ...quotes[a.tokenId]!, askedAt: new Date().toISOString() };
           continue;
         }
-        const structured = taskFor(a.category ?? null, a.name ?? `Agent ${a.tokenId}`, { wallet: DEMO_ADDRESS });
+        // A grid seller is asked with both price bounds around the price now, as the free try asks: without them Lattice declined to price (9 Dec).
+        const structured = taskFor(a.category ?? null, a.name ?? `Agent ${a.tokenId}`, { wallet: DEMO_ADDRESS }, { bnbUsd: a.category === "grid-trading" ? await bnbPrice() : null });
         asked += 1;
         const q = await withTimeout(
           quoteWith(seller, { structured, plain: a.name ?? `Agent ${a.tokenId}`, mark: attributed }, { signers }).catch(() => null),
