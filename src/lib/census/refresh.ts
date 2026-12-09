@@ -20,6 +20,7 @@ import { getProbes } from "@/lib/data/probes";
 import { loadedLive, store, warm } from "@/lib/data/snapshots";
 import { beat } from "@/lib/heartbeat";
 import { runCensus } from "./run";
+import { hotSet } from "./hot";
 
 export const STALE_AFTER_MS = 15 * 60_000;
 const LEASE_NAME = "census-refresh";
@@ -117,4 +118,47 @@ export function scheduleRefresh(): void {
   } catch {
     // Outside a request scope (a script, a test): nothing to schedule.
   }
+}
+
+export { HOT_EVERY_MINUTES, HOT_WINDOW_MS, hotSet } from "./hot";
+
+/**
+ * Calls the hot set, every agent that answered in the last day, from the
+ * endpoints we already know. The rotation (refreshIfStale) reaches each of the
+ * other listed agents in turn; this keeps what a buyer sees as "answered" no
+ * more than a few minutes old. One census writes at a time: it takes the same
+ * lease, and a pass that finds it held waits for the next tick.
+ */
+export async function refreshHot(opts: { budgetMs?: number } = {}): Promise<RefreshOutcome & { hot?: number }> {
+  if (inFlight) return inFlight;
+  inFlight = (async () => {
+    try {
+      await warm(["probe"]);
+      if (!(await loadedLive("probe"))) {
+        return { ran: false, why: "the live reading is not loaded on this instance; not building on the committed copy" };
+      }
+      const current = getProbes();
+      const hot = hotSet(current.results);
+      if (!hot.length) return { ran: false, why: "no agent answered in the last day" };
+      const out = await withLock(async () => {
+        const run = await runCensus({
+          previous: current,
+          only: hot,
+          reuseEndpoints: true,
+          budgetMs: opts.budgetMs ?? 30_000,
+          resolveConcurrency: 16,
+          probeConcurrency: 24,
+        });
+        await store("probe", run.index, run.index.at);
+        await beat("probe", 1, { refreshed: run.refreshed, hot: hot.length, probed: run.index.probed, answered: run.index.answered, ms: run.ms });
+        return { ran: true, why: "hot pass", refreshed: run.refreshed, at: run.index.at, ms: run.ms, hot: hot.length };
+      });
+      return out ?? { ran: false, why: "another instance holds the lock", at: current.at };
+    } catch (e) {
+      return { ran: false, why: `failed: ${(e as Error).message}` };
+    } finally {
+      inFlight = null;
+    }
+  })();
+  return inFlight;
 }

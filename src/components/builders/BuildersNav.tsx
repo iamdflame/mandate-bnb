@@ -7,7 +7,7 @@ export type BuildersPlace = "build" | "check" | "quest" | "api" | "brand";
 const PLACES: { key: BuildersPlace; href: string; label: string; Icon: typeof Hammer }[] = [
   { key: "build", href: "/build", label: "Build an agent", Icon: Hammer },
   { key: "check", href: "/check", label: "Check or list your agent", Icon: ScanSearch },
-  { key: "quest", href: "/quest", label: "Set and Earn", Icon: Gift },
+  { key: "quest", href: "/quest", label: "Set and Earn record", Icon: Gift },
   { key: "api", href: "/api", label: "API and MCP", Icon: Code2 },
   { key: "brand", href: "/brand", label: "Brand kit", Icon: Stamp },
 ];

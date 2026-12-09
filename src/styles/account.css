@@ -34,6 +34,7 @@
 .ac-more__t small { font-size: 0.8125rem; font-weight: 400; color: var(--c-text-3); }
 .ac-more__n { margin-left: auto; font-size: 0.8125rem; color: var(--c-text-3); font-variant-numeric: tabular-nums; }
 .ac-more__body { padding: 4px 18px 18px; display: flex; flex-direction: column; gap: 14px; }
+.ac-pager { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ac-more--sm > summary { min-height: 44px; padding: 8px 14px; font-size: 0.875rem; color: var(--c-text-2); }
 .ac-more--sm .ac-more__body { padding: 0 8px 8px; gap: 8px; }
 

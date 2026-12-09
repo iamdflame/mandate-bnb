@@ -3,7 +3,7 @@
  *
  *   awake      answered our call in the last 15 minutes
  *   ready      can be hired (answered in the last 24 hours, a rail we can pay)
- *   dozing     listed, but not answering lately
+ *   dozing     listed, but not hireable now (silent, or answering without a rail we can pay)
  *   failed     its answer did not match our reading of the chain
  *   graveyard  took payment and did not deliver (kept, not deleted)
  */

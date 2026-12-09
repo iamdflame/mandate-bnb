@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { buildPrompt, openIn, promptUrl } from "../build/prompt";
 import { CATEGORIES, IDENTITY_REGISTRY, PROTOCOLS } from "../config";
 import { ESCROW, ESCROW_TESTNET } from "../escrow/contracts";
-import { QUALIFIES } from "../campaign/rules";
+import { CAMPAIGN_ENDS, QUALIFIES } from "../campaign/rules";
 
 const WALLET = "0x00000000000000000000000000000000000000b1";
 
@@ -56,7 +56,8 @@ describe("buildPrompt", () => {
     const p = buildPrompt({ job: "rebalancing", network: "mainnet", wallet: WALLET });
     expect(p).toContain("Never ask me for its private key");
     expect(p).toContain("never pay or reward anyone to hire it");
-    expect(p).toContain(`my campaign wallet, ${WALLET}`);
+    // The campaign wallet is called that only while Set and Earn runs; after its close it is the builder's wallet.
+    expect(p).toContain(Date.now() >= Date.parse(CAMPAIGN_ENDS) ? `my wallet, ${WALLET}` : `my campaign wallet, ${WALLET}`);
   });
 
   it("asks for the wallet when none, or a malformed one, is given", () => {

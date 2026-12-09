@@ -1,4 +1,5 @@
 import "@/styles/trust.css";
+import { HOT_EVERY_MINUTES } from "@/lib/census/hot";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, Check, X } from "lucide-react";
@@ -136,7 +137,7 @@ export default async function TrustHub() {
             </span>
           </div>
         }
-        source={home.censusMinutes !== null ? <>We called every agent {home.censusMinutes < 60 ? `${Math.max(1, home.censusMinutes)} min` : `${Math.round(home.censusMinutes / 60)} h`} ago</> : undefined}
+        source={home.censusMinutes !== null ? <>Last call to an agent {home.censusMinutes < 60 ? `${Math.max(1, home.censusMinutes)} min` : `${Math.round(home.censusMinutes / 60)} h`} ago; those that answered in the last day are called every {HOT_EVERY_MINUTES} min</> : undefined}
       />
 
       {/* ---------------------------------------------------------- the path */}

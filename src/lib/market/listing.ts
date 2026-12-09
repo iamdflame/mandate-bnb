@@ -22,6 +22,7 @@
 
 import { CATEGORY_LABEL, type Category } from "@/lib/config";
 import { escrowQuoteMap, getProbes } from "@/lib/data/probes";
+import { hotSet } from "@/lib/census/hot";
 import { getAgentIndex, type IndexedAgent } from "@/lib/data/agents";
 import { reviewQuality, type ReviewQuality } from "@/lib/market/reviews";
 import { assayFor } from "@/lib/market/assays";
@@ -529,11 +530,18 @@ export function listingFor(tokenId: string, hires = 0, settled?: number): Listin
  * plan sets: past it the interface says stale rather than quietly showing an
  * older number as though it were current.
  */
-export function censusAge(): { at: string | null; minutes: number | null; stale: boolean } {
-  const at = getProbes().at;
-  if (!at || at === new Date(0).toISOString()) return { at: null, minutes: null, stale: true };
+/**
+ * When we last called agents, and how many are on the five-minute round:
+ * every agent that answered in the last day (lib/census/refresh). The rest
+ * are called in turn, so "we called every agent" is never what this means.
+ */
+export function censusAge(): { at: string | null; minutes: number | null; stale: boolean; hot: number } {
+  const probes = getProbes();
+  const at = probes.at;
+  const hot = hotSet(probes.results).length;
+  if (!at || at === new Date(0).toISOString()) return { at: null, minutes: null, stale: true, hot };
   const minutes = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 60_000));
-  return { at, minutes, stale: minutes > 30 };
+  return { at, minutes, stale: minutes > 30, hot };
 }
 
 /** Live counts per category, computed rather than written down. */

@@ -411,6 +411,9 @@
 .tr-points__seg[data-st="inconclusive"] > span { background: #7a838c; }
 
 .tr-checks { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.tr-checks__group { display: grid; gap: 10px; }
+.tr-checks__group + .tr-checks__group { margin-top: 44px; }
+.tr-checks__group > .k-small { margin: 0 0 6px; }
 .tr-check { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 12px; row-gap: 8px; padding: 16px 18px; border-radius: 16px; background: var(--c-surface); box-shadow: var(--k-top-light), 0 0 0 1px var(--k-hair); }
 .tr-check[data-st="wait"], .tr-check[data-st="off"] { background: transparent; box-shadow: inset 0 0 0 1px var(--k-hair); }
 .tr-check[data-st="run"] { background: rgba(19, 185, 138, 0.05); box-shadow: inset 0 0 0 1px var(--c-accent-line); }

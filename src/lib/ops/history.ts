@@ -56,7 +56,7 @@ export interface Uptime {
   ok: number;
   /** Fraction of samples where every beat passed, or null when nothing is recorded. */
   ratio: number | null;
-  /** Fraction where the site and hiring worked (beats 1 to 6), apart from our own upkeep (7 and 8: gas for our agents, the trial pool). */
+  /** Fraction where the site and hiring worked (beats 1 to 6), apart from our own upkeep (7 and up: gas for our agents, the trial pool, their leashes). */
   siteRatio: number | null;
   since: string | null;
   last: { at: string; ok: boolean } | null;
@@ -83,7 +83,7 @@ export async function uptime(days = 14): Promise<Uptime> {
       it. Both shapes are read as one here.
     */
     /*
-      A sample's site beats (1 to 6) apart from our upkeep (7 and 8): a short
+      A sample's site beats (1 to 6) apart from our upkeep (7 and up): a short
       trial pool turned every sample red for two weeks while the site served
       every hire, and the page read as down (13 Nov). Incidents are the site's.
     */

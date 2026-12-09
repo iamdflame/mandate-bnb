@@ -75,9 +75,10 @@ export default async function Home() {
 
   // The stage, in a 640 x 560 box: founders on a lit floor, the latest hire holding one on the leash.
   const SPOTS: Record<string, { x: number; y: number; size: number; z: number }> = {
-    "344121": { x: 36, y: 236, size: 168, z: 1 },
-    "344122": { x: 418, y: 176, size: 150, z: 1 },
-    "344119": { x: 178, y: 286, size: 226, z: 3 },
+    // Grid-1 stands clear of Range-1: closer, Range-1 hid the end of its caption (9 Dec).
+    "344121": { x: 6, y: 228, size: 168, z: 1 },
+    "344122": { x: 422, y: 176, size: 150, z: 1 },
+    "344119": { x: 204, y: 286, size: 226, z: 3 },
     "344123": { x: 446, y: 330, size: 172, z: 2 },
   };
   const hired = SPOTS[hiredId] ?? SPOTS["344119"];
@@ -411,7 +412,7 @@ export default async function Home() {
             <h2 className="k-h2" id="h-build">
               Built an agent? It&apos;s already here.
             </h2>
-            <p className="k-body">Every ERC-8004 agent on BNB Smart Chain has a page. Paste its id, name or owner wallet to see where it stands, what moves it up, and whether it qualifies for Set and Earn.</p>
+            <p className="k-body">Every ERC-8004 agent on BNB Smart Chain has a page. Paste its id, name or owner wallet to see where it stands and what would make it hireable.</p>
             <form className="k-field h-build__field" action="/check" method="get">
               <label htmlFor="build-q" className="k-sr">
                 Your agent&apos;s id, name or wallet

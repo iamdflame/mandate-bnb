@@ -15,14 +15,14 @@ import { randomBytes } from "node:crypto";
 import { isAddress, type Address } from "viem";
 import { sql as pg } from "@/lib/db/client";
 import { ensureTables } from "@/lib/db/tables";
-import { readVenus } from "@/lib/diagnose/positions";
+import { HF_BANDS, readVenus } from "@/lib/diagnose/positions";
 import { SITE } from "@/lib/site";
 import { send, type Button } from "./telegram";
 
 export type State = "unread" | "none" | "ok" | "low" | "danger" | "liquidatable";
 
 /** Below this a loan is one ordinary price move from liquidation, whatever level its watcher chose. */
-const DANGER = 1.05;
+const DANGER = HF_BANDS.danger;
 /** The levels a person may choose; below 1.05 would warn too late to act. */
 export const MIN_THRESHOLD = 1.05;
 export const MAX_THRESHOLD = 3;

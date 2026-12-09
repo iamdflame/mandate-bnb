@@ -73,7 +73,7 @@ export async function judgePathChecks(): Promise<Check[]> {
       const d = await diagnose(DEMO_ADDRESS);
       if (!d) return { ok: false, detail: "diagnose returned nothing" };
       const out = d.findings.filter((f) => f.kind === "out-of-range").length;
-      const venus = d.findings.some((f) => f.kind === "thin-headroom" || f.kind === "liquidatable" || f.kind === "healthy");
+      const venus = d.findings.some((f) => f.kind === "thin-headroom" || f.kind === "liquidatable" || f.kind === "healthy" || f.kind === "venus-partial");
       const idle = d.findings.some((f) => f.kind === "idle-cash");
       return { ok: venus && Boolean(d.blockNumber), detail: `${out} out of range, Venus ${venus ? "read" : "not read"}, idle cash ${idle ? "found" : "none"}, block ${d.blockNumber}` };
     }),
@@ -110,22 +110,10 @@ export async function judgePathChecks(): Promise<Check[]> {
         detail: `${stored.fills.length} fills, ${stored.roundTrips.length} round trips, stored reading to block ${stored.toBlock}, ${age} old; ${why}`,
       };
     }),
-    timed(5, "The desk can read the KeyStore, and no house leash has lapsed", async () => {
+    timed(5, "The desk can read the KeyStore", async () => {
       const all = await listSessions();
       const live = all.filter((s) => !s.revokedAt && s.registered && s.expiry * 1000 > Date.now());
       if (!live.length) return { ok: false, detail: "no live registered session to compare" };
-      /*
-        This beat used to take the first live session and stop there. Range-1's
-        ran to October while Guard-1, Yield-1 and Grid-1 lapsed on 12 September,
-        so it stayed green for the six days our other three agents could not
-        act at all. A lapsed leash is an agent that is listed, holds a key, and
-        is authority over nothing.
-      */
-      const paused = HOUSE_LEASHES.filter((l) => pauseForSlug(l.slug)).map((l) => l.slug);
-      const lapsed = HOUSE_LEASHES.filter((l) => !pauseForSlug(l.slug))
-        .map((l) => ({ slug: l.slug, rec: all.find((x) => x.id === houseSessionId(l.slug) && !x.revokedAt) }))
-        .filter((h) => !h.rec || h.rec.expiry * 1000 <= Date.now())
-        .map((h) => (h.rec ? `${h.slug} expired ${new Date(h.rec.expiry * 1000).toISOString().slice(0, 10)}` : `${h.slug} has no session`));
       const s = live[0];
       const m = await comparePolicy({ wallet: s.walletAddress as Hex, publicKey: s.publicKey as Hex, expiry: s.expiry, registered: s.registered, revoked: false });
       /*
@@ -146,11 +134,7 @@ export async function judgePathChecks(): Promise<Check[]> {
         if (e?.valid) unaccounted += 1;
       }
       const tail = unaccounted ? `; ${unaccounted} valid key(s) on the account that no session accounts for` : `; every valid key on the account is accounted for`;
-      const active = HOUSE_LEASHES.length - paused.length;
-      const leashes =
-        (lapsed.length ? `; ${lapsed.length} of ${active} house leashes lapsed (${lapsed.join(", ")})` : `; all ${active} active house leashes live`) +
-        (paused.length ? `; ${paused.join(", ")} paused, left to expire` : "");
-      return { ok: m.verdict === "matches" && unaccounted === 0 && lapsed.length === 0, detail: `${s.label}: ${m.verdict} at block ${m.block ?? "?"}${tail}${leashes}` };
+      return { ok: m.verdict === "matches" && unaccounted === 0, detail: `${s.label}: ${m.verdict} at block ${m.block ?? "?"}${tail}` };
     }),
     timed(6, "The funnel reads the registry", async () => {
       const c = await registeredCount();
@@ -199,6 +183,32 @@ export async function judgePathChecks(): Promise<Check[]> {
         ok: c.flags.length === 0,
         detail: c.flags.length ? c.flags.map((f) => f.what).join("; ").slice(0, 600) : `${up} of ${c.dependencies.length} outside services answering; nothing flagged, ${Math.round(age / 60_000)} min ago`,
       };
+    }),
+    timed(9, "No leash of our own agents has lapsed", async () => {
+      /*
+        Our own agents act on the demo account through leashes, which expire,
+        as they should. A lapsed one stops our agent, not anyone's hire, so it
+        is upkeep (beats 7 and up) and does not decide the status; it was part
+        of beat 5 until 9 Dec, and kept the whole site red for a week over our
+        own housekeeping.
+
+        This used to take the first live session and stop there. Range-1's ran
+        to October while Guard-1, Yield-1 and Grid-1 lapsed on 12 September, so
+        it stayed green for the six days our other three agents could not act
+        at all. A lapsed leash is an agent that is listed, holds a key, and is
+        authority over nothing.
+      */
+      const all = await listSessions();
+      const paused = HOUSE_LEASHES.filter((l) => pauseForSlug(l.slug)).map((l) => l.slug);
+      const lapsed = HOUSE_LEASHES.filter((l) => !pauseForSlug(l.slug))
+        .map((l) => ({ slug: l.slug, rec: all.find((x) => x.id === houseSessionId(l.slug) && !x.revokedAt) }))
+        .filter((h) => !h.rec || h.rec.expiry * 1000 <= Date.now())
+        .map((h) => (h.rec ? `${h.slug} expired ${new Date(h.rec.expiry * 1000).toISOString().slice(0, 10)}` : `${h.slug} has no session`));
+      const active = HOUSE_LEASHES.length - paused.length;
+      const detail =
+        (lapsed.length ? `${lapsed.length} of ${active} house leashes lapsed (${lapsed.join(", ")})` : `all ${active} active house leashes live`) +
+        (paused.length ? `; ${paused.join(", ")} paused, left to expire` : "");
+      return { ok: lapsed.length === 0, detail };
     }),
   ]);
 }

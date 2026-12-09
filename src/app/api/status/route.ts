@@ -2,8 +2,8 @@
  * The judge path's health, for an uptime probe.
  *
  * 200 when the site's six beats pass, 503 otherwise, with every check in the
- * body. Our own upkeep (beats 7 and 8: gas for our agents, the trial pool that
- * pays for our tests) is reported as `upkeep` and does not decide the status:
+ * body. Our own upkeep (beats 7 and up: gas for our agents, the trial pool that
+ * pays for our tests, our agents' leashes) is reported as `upkeep` and does not decide the status:
  * it read the whole site as down while every hire was served (13 Nov). How
  * many agents can be hired in each job rides along too. Point a 15-minute
  * monitor here and at /judges; this one fails before the page does.

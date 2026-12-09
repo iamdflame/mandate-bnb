@@ -243,7 +243,8 @@ async function main() {
         firstCard = ids[0];
         // A card's body can stream in after its frame, so the price labels are read from anywhere in the page.
         const labels = [...h.matchAll(/class="k-agent__price k-num">([^<]*)</g)].map((m) => m[1]!);
-        const unpriced = labels.filter((l) => !/^\d[\d.]* \S+$/.test(l));
+        // Dollars first since 9 Dec ("$0.05", the token amount beneath it), or the token amount alone when there is no dollar figure.
+        const unpriced = labels.filter((l) => !/^(\$\d[\d.,]*|Free|<\$0\.0001|\d[\d.]* \S+)$/.test(l.trim()));
         if (!ids.length) return "no agent cards";
         return unpriced.length === 0 || `${unpriced.length} of ${labels.length} cards show no price (${unpriced.slice(0, 3).join("; ")})`;
       },

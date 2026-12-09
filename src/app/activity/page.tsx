@@ -13,7 +13,8 @@ import { CATEGORIES, CATEGORY_LABEL } from "@/lib/config";
 import { readBook } from "@/lib/chain/book";
 import { mandatePath } from "@/lib/chain/deployments";
 import { WORKED_EXAMPLE, tx } from "@/lib/market/worked-example";
-import { describeStatus, strangerHiresLive } from "@/lib/market/stranger-hires";
+import { describeStatus, strangerHires, strangerHiresLive } from "@/lib/market/stranger-hires";
+import { live } from "@/lib/data/live";
 import { listPaidCalls } from "@/lib/market/paid-calls";
 import { OPERATED_WALLETS } from "@/lib/market/hires";
 import { byDay, marketEvents, mixed, type EventKind } from "@/lib/market/events";
@@ -50,17 +51,62 @@ const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
  * rows and in the full records below, because a market that only shows what
  * went well is a brochure.
  */
+/** Rows per page in the three records below the tape. All at once, they made this page 3 MB (9 Dec). */
+const PER_PAGE = 25;
+
+function pageOf(sp: Record<string, string | string[] | undefined>, param: string, total: number): { at: number; pages: number; from: number; to: number } {
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const asked = Math.floor(Number(typeof sp[param] === "string" ? sp[param] : 1)) || 1;
+  const at = Math.min(Math.max(1, asked), pages);
+  return { at, pages, from: (at - 1) * PER_PAGE, to: at * PER_PAGE };
+}
+
+/** Newer and older, keeping the reader's other choices, landing back on the same record. */
+function Pager({ sp, param, at, pages, anchor }: { sp: Record<string, string | string[] | undefined>; param: string; at: number; pages: number; anchor: string }) {
+  if (pages <= 1) return null;
+  const href = (n: number) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) if (typeof v === "string" && k !== param) q.set(k, v);
+    if (n > 1) q.set(param, String(n));
+    const qs = q.toString();
+    return `/activity${qs ? `?${qs}` : ""}#${anchor}`;
+  };
+  return (
+    <nav className="ac-pager" aria-label="More of this record">
+      {at > 1 ? (
+        <Link className="k-btn k-btn--sm k-btn--ghost" href={href(at - 1)} scroll={false}>
+          Newer
+        </Link>
+      ) : null}
+      <span className="k-small k-num">
+        Page {at} of {pages}
+      </span>
+      {at < pages ? (
+        <Link className="k-btn k-btn--sm" href={href(at + 1)} scroll={false}>
+          Older
+        </Link>
+      ) : null}
+    </nav>
+  );
+}
+
 export default async function ActivityPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const want = typeof sp.kind === "string" ? sp.kind : "all";
   const filter = FILTERS.find((f) => f.id === want) ?? FILTERS[0];
 
+  // The live census and registry, not the copy committed with the code: without this the tape said "Live, checked 82 d ago" (9 Dec).
+  await live();
+  const strangerTotal = strangerHires().length;
+  const strangerPage = pageOf(sp, "hires", strangerTotal);
   const [feed, book, paid, strangers] = await Promise.all([
     marketEvents({ limit: 600 }).catch(() => ({ events: [], sources: { probe: null } })),
     readBook().catch(() => null),
     listPaidCalls().catch(() => []),
-    strangerHiresLive().catch(() => []),
+    strangerHiresLive({ from: strangerPage.from, to: strangerPage.to }).catch(() => []),
   ]);
+  const jobPage = pageOf(sp, "jobs", book?.rows.length ?? 0);
+  const paidPage = pageOf(sp, "calls", paid.length);
 
   // The census answers in bursts of hundreds; on All they are capped so the
   // market's other events are not buried under our own probe.
@@ -216,7 +262,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
           </div>
         </div>
 
-        <details className="ac-more">
+        <details className="ac-more" id="jobs" open={jobPage.at > 1 || undefined}>
           <summary>
             <span className="ac-more__t">Every job ever opened</span>
             <span className="ac-more__n">{book?.rows.length ?? 0}</span>
@@ -232,7 +278,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                   </p>
                 ) : null}
                 <ol className="ac-tape ac-tape--rec">
-                  {book.rows.map((r) => {
+                  {book.rows.slice(jobPage.from, jobPage.to).map((r) => {
                     const category = CATEGORIES[r.category] ?? null;
                     return (
                       <li className="ac-tape__row" key={`${r.deployment.label}-${r.id}`} data-kind="job">
@@ -260,12 +306,13 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                     );
                   })}
                 </ol>
+                <Pager sp={sp} param="jobs" at={jobPage.at} pages={jobPage.pages} anchor="jobs" />
               </>
             )}
           </div>
         </details>
 
-        <details className="ac-more" id="paid">
+        <details className="ac-more" id="paid" open={paidPage.at > 1 || undefined}>
           <summary>
             <span className="ac-more__t">
               Calls we paid for, one at a time
@@ -275,7 +322,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
           </summary>
           <div className="ac-more__body">
             <ol className="ac-tape ac-tape--rec">
-              {paid.map((c, i) => (
+              {paid.slice(paidPage.from, paidPage.to).map((c, i) => (
                 <li className="ac-tape__row" key={c.id} data-kind={c.delivered ? "paid" : "failed"}>
                   <span className="ac-tape__face" aria-hidden="true">
                     <Agent job={null} seed={c.tokenId} size={36} state={c.delivered ? "delivered" : "failed"} slot={`paid${i}`} />
@@ -308,17 +355,18 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                 </li>
               ))}
             </ol>
+            <Pager sp={sp} param="calls" at={paidPage.at} pages={paidPage.pages} anchor="paid" />
             <p className="k-small">An agent that takes a payment and returns an error is not offered as hireable anywhere on this site until it delivers again, and the reason on its card is the sentence its own server sent us.</p>
           </div>
         </details>
 
-        <details className="ac-more" id="strangers">
+        <details className="ac-more" id="strangers" open={strangerPage.at > 1 || undefined}>
           <summary>
             <span className="ac-more__t">
               Jobs paid to agents we do not operate
               <small>ERC-8183 escrow in $U, funded from our Altana account. Status is read from the commerce contract as this page renders.</small>
             </span>
-            <span className="ac-more__n">{strangers.length}</span>
+            <span className="ac-more__n">{strangerTotal}</span>
           </summary>
           <div className="ac-more__body">
             <ol className="ac-tape ac-tape--rec">
@@ -355,6 +403,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                 </li>
               ))}
             </ol>
+            <Pager sp={sp} param="hires" at={strangerPage.at} pages={strangerPage.pages} anchor="strangers" />
           </div>
         </details>
 

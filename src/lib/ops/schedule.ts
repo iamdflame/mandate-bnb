@@ -14,7 +14,7 @@
 
 import { lastRuns, note, recordStatus } from "@/lib/ops/history";
 import { testHires } from "@/lib/conformance/hires";
-import { refreshIfStale } from "@/lib/census/refresh";
+import { HOT_EVERY_MINUTES, refreshHot, refreshIfStale } from "@/lib/census/refresh";
 import { readGridWindow } from "@/lib/grid/window";
 import { judgePathChecks } from "@/lib/ops/status";
 import { definitionOfDone, score } from "@/lib/ops/definition-of-done";
@@ -85,10 +85,25 @@ export const JOBS: Job[] = [
   },
   {
     // The answering set, so no page ever claims a liveness older than this.
+    /*
+      The rotation: every listed agent in turn, its registration card read
+      again first, oldest reading first. In the tick it had 16 seconds for
+      forty agents, which cannot hold eight-second calls, and failed as "over
+      budget" on most turns (9 Dec); in its own invocation it has room.
+    */
     name: "probe",
     everyMinutes: 10,
-    budgetMs: 16_000,
-    run: () => refreshIfStale({ limit: 40, budgetMs: 14_000, force: true }),
+    budgetMs: 45_000,
+    afterResponse: true,
+    run: (budget) => refreshIfStale({ limit: 40, budgetMs: Math.max(10_000, (budget ?? 45_000) - 6_000), force: true }),
+  },
+  {
+    // The hot set: every agent that answered in the last day, from the endpoint we know, so "answered" on a card is minutes old rather than hours.
+    name: "probe-hot",
+    everyMinutes: HOT_EVERY_MINUTES,
+    budgetMs: 40_000,
+    afterResponse: true,
+    run: (budget) => refreshHot({ budgetMs: Math.max(10_000, (budget ?? 40_000) - 6_000) }),
   },
   {
     name: "grid-window",
@@ -434,7 +449,7 @@ export async function tick(opts: { only?: string[]; force?: boolean; maxMs?: num
  * route): their budgets add up to minutes, and run one after another in the
  * time one function has left, the later ones never ran at all.
  */
-const AFTER_PRIORITY = ["escrow", "alerts", "leashes", "epochs", "settlements", "registry", "escrow-quotes", "testnet-jobs", "self-check", "testnet-sellers", "pool-gap", "test-buys", "test-hires", "requirements", "conformance"];
+const AFTER_PRIORITY = ["escrow", "alerts", "leashes", "probe-hot", "epochs", "settlements", "registry", "escrow-quotes", "probe", "testnet-jobs", "self-check", "testnet-sellers", "pool-gap", "test-buys", "test-hires", "requirements", "conformance"];
 
 export async function dueAfterJobs(): Promise<string[]> {
   const last = await lastRuns();

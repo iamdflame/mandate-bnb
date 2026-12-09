@@ -51,8 +51,15 @@ export function strangerHires(): StrangerHire[] {
 
 type Sdk = { BNB: unknown; getErc8183Job: (network: unknown, jobId: bigint) => Promise<Record<string, unknown>> };
 
-export async function strangerHiresLive(): Promise<StrangerHireView[]> {
-  const hires = strangerHires();
+/**
+ * Each hire's status read from the contract, for the rows asked for only: a
+ * page of them, or one agent's, not all of them on every render (9 Dec,
+ * /activity took 15 s and every agent page read them all).
+ */
+export async function strangerHiresLive(pick: { from?: number; to?: number; tokenId?: string } = {}): Promise<StrangerHireView[]> {
+  const all = strangerHires();
+  const mine = pick.tokenId ? all.filter((h) => h.tokenId === pick.tokenId) : all;
+  const hires = pick.from !== undefined || pick.to !== undefined ? mine.slice(pick.from ?? 0, pick.to ?? mine.length) : mine;
   if (!hires.length) return [];
   const sdk = (await import("@altananetwork/sdk").catch(() => null)) as Sdk | null;
   return Promise.all(

@@ -22,6 +22,9 @@ import {
   readPositions,
   readIdle,
   readVenus,
+  HF_BANDS,
+  rangeInPrices,
+  showPrice,
   type IdleReading,
   type PositionReading,
   type VenusReading,
@@ -84,7 +87,7 @@ export type Finding =
       category: Category;
     }
   | {
-      kind: "liquidatable" | "thin-headroom" | "healthy";
+      kind: "liquidatable" | "thin-headroom" | "healthy" | "venus-partial";
       severity: "act" | "watch" | "fine";
       tokenId: null;
       pair: string;
@@ -106,8 +109,15 @@ export interface Diagnosis {
   /** What could not be read this time, in words: findings are silent about these, not clear of them. */
   unread: string[];
   /** Population context, from the committed report. */
-  population: { outOfRange: number; live: number; share: number; anchorBlock: number } | null;
+  population: { outOfRange: number; live: number; share: number; anchorBlock: number; anchorDate: string | null } | null;
 }
+
+/**
+ * When each anchor block was mined, read once from the chain, so the figure
+ * says when it was measured rather than leaving a block number to decode. An
+ * anchor missing here shows its block alone.
+ */
+const ANCHOR_DATES: Record<number, string> = { 119939676: "2026-09-04T15:06:09.000Z" };
 
 /** The one committed figure this page leans on, read rather than retyped. */
 export function population(): Diagnosis["population"] {
@@ -121,6 +131,7 @@ export function population(): Diagnosis["population"] {
       live: raw.live,
       share: (raw.outOfRange / raw.live) * 100,
       anchorBlock: raw.anchorBlock ?? 0,
+      anchorDate: raw.anchorBlock ? (ANCHOR_DATES[raw.anchorBlock] ?? null) : null,
     };
   } catch {
     return null;
@@ -130,8 +141,10 @@ export function population(): Diagnosis["population"] {
 const pairOf = (p: PositionReading) =>
   `${p.symbol0 ?? p.token0.slice(0, 6)}/${p.symbol1 ?? p.token1.slice(0, 6)} ${p.fee / 10_000}%`;
 
-function positionFinding(p: PositionReading): Finding {
+/** One position in words. Pure, for tests. */
+export function positionFinding(p: PositionReading): Finding {
   const pair = pairOf(p);
+  const r = rangeInPrices(p);
   if (p.closed) {
     return {
       kind: "closed",
@@ -163,7 +176,9 @@ function positionFinding(p: PositionReading): Finding {
       pair,
       ticksOut: p.ticksOut,
       title: `Position #${p.tokenId} is out of range and earning nothing`,
-      detail: `The ${pair} pool is trading ${p.ticksOut.toLocaleString("en-GB")} ticks outside your range of ${p.tickLower.toLocaleString("en-GB")} to ${p.tickUpper.toLocaleString("en-GB")}. Liquidity outside the range collects no fees.`,
+      detail: r
+        ? `${r.base} is at ${showPrice(r.now)} ${r.quote}, ${Math.max(0.1, r.outBy * 100).toFixed(1)}% ${r.side} your range of ${showPrice(r.low)} to ${showPrice(r.high)} ${r.quote}. Liquidity outside the range collects no fees.`
+        : `The ${pair} pool is trading ${p.ticksOut.toLocaleString("en-GB")} ticks outside your range of ${p.tickLower.toLocaleString("en-GB")} to ${p.tickUpper.toLocaleString("en-GB")}. Liquidity outside the range collects no fees.`,
       category: "rebalancing",
     };
   }
@@ -173,7 +188,9 @@ function positionFinding(p: PositionReading): Finding {
     tokenId: p.tokenId,
     pair,
     title: `Position #${p.tokenId} is in range`,
-    detail: `The ${pair} pool is inside your range, so it is earning fees. A rebalancer would watch it rather than move it.`,
+    detail: r
+      ? `${r.base} is at ${showPrice(r.now)} ${r.quote}, inside your range of ${showPrice(r.low)} to ${showPrice(r.high)} ${r.quote}, so it is earning fees. A rebalancer would watch it rather than move it.`
+      : `The ${pair} pool is inside your range, so it is earning fees. A rebalancer would watch it rather than move it.`,
     category: "rebalancing",
   };
 }
@@ -185,9 +202,10 @@ function hfLine(v: VenusReading): string {
   return ` Health factor ${v.healthFactor.toFixed(2)}: $${(v.collateralUsd ?? 0).toFixed(2)} of collateral against $${(v.borrowUsd ?? 0).toFixed(2)} of debt, priced by Venus's own oracle. Below 1.00 it can be liquidated.`;
 }
 
-function venusFinding(v: VenusReading): Finding | null {
+/** A Venus account in words. Pure, for tests. */
+export function venusFinding(v: VenusReading): Finding | null {
   if (!v.active) return null;
-  if (v.shortfallUsd > 0) {
+  if (v.shortfallUsd > 0 || (typeof v.healthFactor === "number" && v.healthFactor < 1)) {
     return {
       kind: "liquidatable",
       severity: "act",
@@ -198,15 +216,54 @@ function venusFinding(v: VenusReading): Finding | null {
       category: "health-factor",
     };
   }
-  // The agent's own floor: headroom under a quarter of the borrow is thin.
-  if (v.liquidityUsd > 0 && v.liquidityUsd < 50) {
+  /*
+    Severity follows the health factor, the one number that says how close a
+    loan is to liquidation. It used to follow spare borrowing capacity in
+    dollars (under $50 was "very little headroom"), so a $4 loan at health
+    factor 51 was flagged and a $1m loan at 1.05 was not (9 Dec).
+  */
+  const hf = v.healthFactor;
+  if (hf === null) {
+    return {
+      kind: "healthy",
+      severity: "fine",
+      tokenId: null,
+      pair: "Venus",
+      title: "This Venus position has no debt",
+      detail: `It supplies collateral and borrows nothing, so it cannot be liquidated. Spare borrowing capacity is $${v.liquidityUsd.toFixed(2)}.`,
+      category: "health-factor",
+    };
+  }
+  if (hf === undefined) {
+    return {
+      kind: "venus-partial",
+      severity: "watch",
+      tokenId: null,
+      pair: "Venus",
+      title: "This Venus loan is not liquidatable now",
+      detail: `Venus reports no shortfall and $${v.liquidityUsd.toFixed(2)} of spare borrowing capacity, but its health factor could not be read this time, so we cannot say how close it is. Check again in a minute.`,
+      category: "health-factor",
+    };
+  }
+  if (hf < HF_BANDS.danger) {
+    return {
+      kind: "thin-headroom",
+      severity: "act",
+      tokenId: null,
+      pair: "Venus",
+      title: "This Venus loan is close to liquidation",
+      detail: `A small move against you makes it liquidatable, and liquidation is automatic.${hfLine(v)}`,
+      category: "health-factor",
+    };
+  }
+  if (hf < HF_BANDS.thin) {
     return {
       kind: "thin-headroom",
       severity: "watch",
       tokenId: null,
       pair: "Venus",
-      title: "This Venus position has very little headroom",
-      detail: `Spare borrowing capacity is $${v.liquidityUsd.toFixed(2)}. A move against you closes that quickly, and liquidation is automatic.${hfLine(v)}`,
+      title: "This Venus loan has thin headroom",
+      detail: `If its collateral fell about ${Math.round((1 - 1 / hf) * 100)}% while its debt held still, it could be liquidated.${hfLine(v)}`,
       category: "health-factor",
     };
   }
@@ -215,8 +272,8 @@ function venusFinding(v: VenusReading): Finding | null {
     severity: "fine",
     tokenId: null,
     pair: "Venus",
-    title: "This Venus position has headroom",
-    detail: `Spare borrowing capacity is $${v.liquidityUsd.toFixed(2)} with no shortfall. A monitor would watch it rather than act.${hfLine(v)}`,
+    title: "This Venus loan is healthy",
+    detail: `No shortfall, and plenty of room before liquidation. A monitor would watch it rather than act.${hfLine(v)}`,
     category: "health-factor",
   };
 }

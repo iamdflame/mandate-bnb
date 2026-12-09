@@ -13,7 +13,7 @@ import { fixture } from "./fixtures";
 export interface HomeView {
   stages: Stage[];
   receipt: Receipt | null;
-  /** Minutes since the census last called every agent; null when it never has. */
+  /** Minutes since the census last called agents; null when it never has. */
   censusMinutes: number | null;
 }
 

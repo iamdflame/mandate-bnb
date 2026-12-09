@@ -76,6 +76,16 @@ export interface ProbeResult {
    * again. Slices order by this instead, so a failed attempt goes to the back.
    */
   attemptedAt?: string;
+  /**
+   * When its registration card was last read. The hot set is called every
+   * five minutes from the endpoint it already knows; the rotation reads each
+   * card again in turn, ordered by this, so a changed endpoint is still found.
+   */
+  resolvedAt?: string;
+  /** When it last answered, carried across calls it missed. Absent when it never has. */
+  lastAnsweredAt?: string;
+  /** Calls missed in a row since it last answered; 0 when the latest call answered. */
+  misses?: number;
   at: string;
   /**
    * The exchange, for the reader who wants to check the grade: what was asked,

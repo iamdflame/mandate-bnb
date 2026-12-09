@@ -154,7 +154,8 @@
 
   --k-s-10: 96px;
   --k-s-11: 128px;
-  --k-section: clamp(72px, 10vw, 144px);
+  /* Two sections meet with this twice between them: 144 px each left 288 px of black (9 Dec). */
+  --k-section: clamp(56px, 7vw, 112px);
 
   --k-ease: cubic-bezier(0.16, 1, 0.3, 1); /* reveals and arrivals */
   --k-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);

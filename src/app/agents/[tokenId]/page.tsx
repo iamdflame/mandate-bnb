@@ -44,6 +44,16 @@ import { fixtureDir } from "@/lib/view/fixtures";
 import { viewAgent } from "@/lib/view/market";
 
 export const revalidate = 300;
+
+/*
+  No page is built ahead; each is built on its first visit and then served
+  from cache for five minutes. Without this the route was rendered on every
+  request (cache-control: no-store, 9 Dec), although 5663ac3 had taken the
+  query string out of it so it could be cached.
+*/
+export function generateStaticParams(): { tokenId: string }[] {
+  return [];
+}
 // Room for the census slice that runs after the response (see lib/census/refresh).
 export const maxDuration = 60;
 
@@ -104,7 +114,7 @@ function jobWords(j: EscrowJob): string {
  */
 export default async function AgentPage({ params }: { params: Promise<{ tokenId: string }> }) {
   const { tokenId } = await params;
-  const paidJobs = (await strangerHiresLive().catch(() => [])).filter((h) => h.tokenId === tokenId);
+  const paidJobs = await strangerHiresLive({ tokenId }).catch(() => []);
   // Escrowed jobs bought on this site, from its own record; the filed September hires are shown above them once.
   const siteJobs = ((await withTimeout(jobsOfAgent(tokenId).catch(() => []), 6_000)) ?? []).filter((j) => !paidJobs.some((h) => h.jobId === j.jobId));
   /*
@@ -250,7 +260,7 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
               {l.category ? <Link href={`/agents?category=${l.category}`}>{cat}</Link> : null}
             </nav>
             <div className="mk-agent-meta k-rise" style={{ ["--i" as string]: 0 }}>
-              <Status liveness={l.liveness} at={l.probe?.at} />
+              <Status liveness={l.liveness} at={l.probe?.at} hireable={verdict.ok} />
               {cat ? <span className="mk-jobtag">{cat}</span> : null}
               {verdict.ours ? (
                 <span className="k-tag k-tag--ours" title="One of Mandate's own reference agents, listed with the same checks as everyone else">
@@ -575,7 +585,7 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
             {perf.summary ? <p className="k-body">{perf.summary}</p> : null}
             <p className="k-small mk-perf__src">
               <span>{perf.source}</span>
-              {perf.at ? <Ago iso={perf.at} prefix="read" /> : null}
+              {perf.at ? <Ago iso={perf.at} prefix={perf.kind === "grid" ? "read" : "acted"} /> : null}
               {perf.proof.map((p) => (
                 <a key={p.url} className="k-link" href={p.url} target="_blank" rel="noreferrer">
                   {p.label}

@@ -17,7 +17,7 @@
  *   same counts a day earlier.
  *
  * A new problem is sent to the operator's Telegram chat (OPS_CHAT_ID) at most
- * once in twelve hours, and turns the status page's ninth beat red, so smoke
+ * once in twelve hours, and turns the status page's eighth beat red, so smoke
  * fails on it too. A read the self-check itself could not make is a problem,
  * never a pass.
  */

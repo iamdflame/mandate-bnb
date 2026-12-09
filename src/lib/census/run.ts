@@ -41,7 +41,21 @@ export interface CensusOptions {
   probeConcurrency?: number;
   /** Refresh only these token ids (a category, a judge pick). */
   only?: string[];
+  /**
+   * Call the endpoint we already know rather than reading the registration
+   * card first: the hot set, called every five minutes. The rotation still
+   * reads each card in turn (ProbeResult.resolvedAt).
+   */
+  reuseEndpoints?: boolean;
   log?: (...a: unknown[]) => void;
+}
+
+/** What the calls so far say about an agent: when it last answered, and how many calls in a row it has missed since. */
+export function carryAnswers(fresh: ProbeResult, prev: ProbeResult | undefined): Pick<ProbeResult, "lastAnsweredAt" | "misses"> {
+  if (fresh.answered) return { lastAnsweredAt: fresh.at, misses: 0 };
+  const lastAnsweredAt = prev?.lastAnsweredAt ?? (prev?.answered ? prev.at : undefined);
+  const before = prev?.misses ?? (prev && !prev.answered ? 1 : 0);
+  return { ...(lastAnsweredAt ? { lastAnsweredAt } : {}), misses: before + 1 };
 }
 
 export interface CensusRun {
@@ -83,17 +97,19 @@ export async function runCensus(opts: CensusOptions): Promise<CensusRun> {
     const want = new Set(opts.only);
     agents = agents.filter((a) => want.has(a.tokenId));
   }
-  // Longest since we last tried first, never-tried first of all. The last
-  // attempt, not the last reading: see ProbeResult.attemptedAt.
+  // Longest since we last read its card first, never-read first of all. The
+  // last attempt, not the last reading: see ProbeResult.attemptedAt. The hot
+  // set's calls every five minutes do not read the card, so they do not move
+  // an agent back in this queue (ProbeResult.resolvedAt).
   const lastTry = (id: string) => {
     const r = prevResults.get(id);
-    return r?.attemptedAt ?? r?.at ?? "";
+    return r?.resolvedAt ?? r?.attemptedAt ?? r?.at ?? "";
   };
   agents.sort((a, b) => lastTry(a.tokenId).localeCompare(lastTry(b.tokenId)));
   if (opts.limit) agents = agents.slice(0, opts.limit);
   log(`${agents.length} agents to refresh`);
 
-  const targets: { tokenId: string; name: string; endpoint: string | null; unread: boolean; services: { name?: string; endpoint?: string }[]; signers: string[] }[] = [];
+  const targets: { tokenId: string; name: string; endpoint: string | null; unread: boolean; resolved: boolean; services: { name?: string; endpoint?: string }[]; signers: string[] }[] = [];
   const queue = [...agents];
   await Promise.all(
     Array.from({ length: opts.resolveConcurrency ?? 8 }, async () => {
@@ -101,6 +117,11 @@ export async function runCensus(opts: CensusOptions): Promise<CensusRun> {
         if (overBudget()) return;
         const a = queue.shift();
         if (!a) return;
+        const knownEndpoint = prevResults.get(a.tokenId)?.endpoint ?? null;
+        if (opts.reuseEndpoints && knownEndpoint) {
+          targets.push({ tokenId: a.tokenId, name: a.name ?? "", endpoint: knownEndpoint, unread: false, resolved: false, services: [], signers: [] });
+          continue;
+        }
         const e = await readRegistryEntry(a.tokenId).catch(() => null);
         const unread = e === null || e.cardSource === "unresolved";
         // An unreadable card says nothing new, but the endpoint it named last time can still be called.
@@ -110,6 +131,7 @@ export async function runCensus(opts: CensusOptions): Promise<CensusRun> {
           name: a.name ?? "",
           endpoint: known ?? endpointFor(e),
           unread: unread && !known,
+          resolved: true,
           services: e?.services ?? [],
           // The wallets its registration names. Quotes are asked by lib/census/quotes now, which also reads the on-chain agent wallet; an RPC read per agent here only slowed every slice.
           signers: [e?.owner, typeof e?.card?.agentWallet === "string" ? e.card.agentWallet : null].filter((w): w is string => Boolean(w)),
@@ -135,7 +157,7 @@ export async function runCensus(opts: CensusOptions): Promise<CensusRun> {
       prevResults.set(
         t.tokenId,
         known
-          ? { ...known, attemptedAt: now }
+          ? { ...known, attemptedAt: now, resolvedAt: now }
           : {
               tokenId: t.tokenId,
               endpoint: null,
@@ -145,6 +167,7 @@ export async function runCensus(opts: CensusOptions): Promise<CensusRun> {
               error: "the card did not resolve on this read; not a finding about the agent",
               at: now,
               attemptedAt: now,
+              resolvedAt: now,
             },
       );
       continue;
@@ -159,21 +182,37 @@ export async function runCensus(opts: CensusOptions): Promise<CensusRun> {
         error: "the card advertises no endpoint",
         at: now,
         attemptedAt: now,
+        resolvedAt: now,
       });
       continue;
     }
     const r = fresh.get(t.tokenId);
-    if (r) prevResults.set(t.tokenId, { ...r, attemptedAt: now });
+    const before = prevResults.get(t.tokenId);
+    if (r) {
+      prevResults.set(t.tokenId, {
+        ...r,
+        attemptedAt: now,
+        // A call from the endpoint we already knew leaves the card's reading time where it was.
+        ...(t.resolved ? { resolvedAt: now } : before?.resolvedAt ? { resolvedAt: before.resolvedAt } : {}),
+        ...carryAnswers(r, before),
+      });
+    }
   }
 
-  // Anything that answered 402 is asked what it charges.
-  for (const r of results) {
-    if (r.status !== 402 || !r.endpoint || overBudget()) continue;
-    const q = await readQuote(r.endpoint).catch(() => null);
-    if (q) prevQuotes[r.tokenId] = q;
-    const pv = await readPreview(r.endpoint).catch(() => null);
-    if (pv) prevPreviews[r.tokenId] = pv;
-  }
+  // Anything that answered 402 is asked what it charges, eight at a time: one by one, they took most of a pass (9 Dec).
+  const priced = results.filter((r) => r.status === 402 && r.endpoint);
+  await Promise.all(
+    Array.from({ length: 8 }, async () => {
+      for (;;) {
+        if (overBudget()) return;
+        const r = priced.shift();
+        if (!r) return;
+        const [q, pv] = await Promise.all([readQuote(r.endpoint!).catch(() => null), readPreview(r.endpoint!).catch(() => null)]);
+        if (q) prevQuotes[r.tokenId] = q;
+        if (pv) prevPreviews[r.tokenId] = pv;
+      }
+    }),
+  );
 
   /*
     Prices for escrowed jobs are asked by their own job now (lib/census/quotes):

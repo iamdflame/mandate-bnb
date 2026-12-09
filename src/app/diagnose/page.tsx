@@ -162,11 +162,11 @@ export default async function DiagnosePage({
               <div className="k-fig">
                 <span className="k-fig__n">{pop.share.toFixed(1)}%</span>
                 <span className="k-fig__l">
-                  of live PancakeSwap V3 positions were out of range and earning nothing: {pop.outOfRange.toLocaleString("en-GB")} of {pop.live.toLocaleString("en-GB")}.
+                  of live PancakeSwap V3 positions were out of range and earning nothing{pop.anchorDate ? ` on ${new Date(pop.anchorDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}` : ""}: {pop.outOfRange.toLocaleString("en-GB")} of {pop.live.toLocaleString("en-GB")}.
                 </span>
               </div>
               <p className="k-src">
-                BNB Smart Chain, block {pop.anchorBlock.toLocaleString("en-GB")}.{" "}
+                A one-off measurement, not a live figure: BNB Smart Chain, block {pop.anchorBlock.toLocaleString("en-GB")}.{" "}
                 <Link href="/evidence">How that was measured</Link>
               </p>
             </div>

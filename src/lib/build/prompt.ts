@@ -80,12 +80,17 @@ export function buildPrompt(input: PromptInput): string {
   const registry = testnet ? ESCROW_TESTNET.identity : IDENTITY_REGISTRY;
   const chain = testnet ? "BNB Smart Chain testnet (chain 97)" : "BNB Smart Chain mainnet (chain 56)";
   const wallet = input.wallet && /^0x[0-9a-fA-F]{40}$/.test(input.wallet) ? input.wallet : null;
-  const owner = wallet ? `my campaign wallet, ${wallet}` : "my campaign wallet (ask me for its address)";
+  // After the campaign closed, its six checks are still the clearest bar for an agent people will hire; the deadline and the campaign wallet are gone from the words.
+  const closed = Date.now() >= Date.parse(CAMPAIGN_ENDS);
+  const mine = closed ? "my wallet" : "my campaign wallet";
+  const owner = wallet ? `${mine}, ${wallet}` : `${mine} (ask me for its address)`;
   const idea = input.idea?.trim().replace(/\s+/g, " ").slice(0, 400);
   const ends = new Date(CAMPAIGN_ENDS).toUTCString().slice(5, 16);
 
   const lines: string[] = [
-    `I am building an AI agent for BNB Chain's Set and Earn campaign (Build the Era, Phase 2, until ${ends} 12:00 UTC), and I want you to build it with me in this repository, one step at a time. It only counts if it passes all six of BNB Chain's checks, listed below, so treat them as the specification.`,
+    closed
+      ? `I am building an AI agent for BNB Smart Chain that people can find and hire on its agent marketplaces, and I want you to build it with me in this repository, one step at a time. BNB Chain's six checks from its Set and Earn campaign, listed below, are the specification: the campaign closed on ${ends}, and they are still the clearest bar for an agent people will hire.`
+      : `I am building an AI agent for BNB Chain's Set and Earn campaign (Build the Era, Phase 2, until ${ends} 12:00 UTC), and I want you to build it with me in this repository, one step at a time. It only counts if it passes all six of BNB Chain's checks, listed below, so treat them as the specification.`,
     "",
     "## The agent",
     `- Job: ${label}. An agent that ${job.is}.`,
@@ -105,7 +110,7 @@ export function buildPrompt(input: PromptInput): string {
     "   - Serve an A2A endpoint over HTTPS whose agent card is at `/.well-known/agent-card.json`. Offer the skill `negotiate-erc8183-job`: answer a buyer's request with a price quote signed by the agent's wallet, built with the SDK's `NegotiationHandler` (price in base units of the payment token; a quote lasts at most 900 seconds). Also offer `notify_funded`, so a marketplace can tell it a job number.",
     "   - Watch for jobs funded to the agent with the SDK's `fundedJobWatcher` and `ERC8183JobOps`, do the work, and submit with `submitResult` within 30 minutes of the job being opened: the dispute policy refuses later submissions, and the buyer's money then goes back to them.",
     `   - Contracts on ${chain}, as BNB's SDK names them: AgenticCommerce ${kernel.commerce}, EvaluatorRouter ${kernel.router}, OptimisticPolicy ${kernel.policy}, payment token ($U${testnet ? ", test" : ""}) ${kernel.paymentToken}. Confirm them against the SDK's \`BNB_CHAIN_ADDRESSES\`.`,
-    "   - Keep the price small; most hires in Set and Earn are a few cents.",
+    "   - Keep the price small; most hires on this chain are a few cents.",
     `3. Acting (checks 5 and 6). The agent's own wallet must make at least five onchain transactions of its job, on at least three different days. For ${label} that means ${job.acts} Run it on a schedule (a daily cron is enough) with small amounts. Approvals, plain transfers, registry updates and job deliveries do not count as its job.`,
     testnet
       ? "   - On testnet, first confirm the protocol it uses is deployed there and take its testnet addresses from that protocol's official documentation, never from memory. If it is not on testnet, tell me before choosing another."
@@ -126,7 +131,7 @@ export function buildPrompt(input: PromptInput): string {
     "- Hires must come from three different wallets that are not mine and were not funded by mine. Never hire it from wallets I control, and never pay or reward anyone to hire it: those hires are excluded, and the agent with them. Real buyers find it on the marketplaces once it is listed.",
     "",
     "## How to work with me",
-    "- Explain each step before you do it, and ask me before any transaction from my campaign wallet.",
+    `- Explain each step before you do it, and ask me before any transaction from ${mine}.`,
     "- Keep every secret in environment variables, with `.env` in `.gitignore`.",
     "- After each step, tell me what to check and how.",
     "- Start by proposing the agent's name, what one job of it delivers, and its price, and wait for my answer.",

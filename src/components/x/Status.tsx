@@ -32,17 +32,22 @@ export function ageWords(hours: number): string {
  * Four states, because "offline" hides three different facts, and an age once
  * a reading is old: an agent that answered last week is not shown as live.
  */
-export default function Status({ liveness, at }: { liveness: Listing["liveness"]; at?: string | null }) {
+export default function Status({ liveness, at, hireable }: { liveness: Listing["liveness"]; at?: string | null; hireable?: boolean }) {
   const hours = at ? (Date.now() - Date.parse(at)) / 3_600_000 : null;
   const read = liveness === "live" || liveness === "not-agent" || liveness === "silent";
   const stale = read && hours !== null && Number.isFinite(hours) && hours > STALE_HOURS;
+  /*
+    An agent can answer and still not be hireable (no rail we can pay, a
+    refused payment). "Live" beside its dozing character said two things at
+    once (9 Dec, #363709); where the page knows, the tag says both halves.
+  */
+  const idle = liveness === "live" && hireable === false && !stale;
+  const word = idle ? "Answers, not hireable now" : WORD[liveness];
+  const why = idle ? `${WHY.live} It cannot be hired right now; the reason is on this page.` : WHY[liveness];
   return (
-    <span
-      className={`x-status x-status--${stale ? "stale" : liveness}`}
-      title={stale ? `${WHY[liveness]} That reading is ${ageWords(hours!)} old; we have not had a newer one.` : WHY[liveness]}
-    >
+    <span className={`x-status x-status--${stale ? "stale" : idle ? "silent" : liveness}`} title={stale ? `${why} That reading is ${ageWords(hours!)} old; we have not had a newer one.` : why}>
       <span className="x-status__dot" aria-hidden="true" />
-      {stale ? `${WORD[liveness]}, ${ageWords(hours!)} ago` : WORD[liveness]}
+      {stale ? `${word}, ${ageWords(hours!)} ago` : word}
     </span>
   );
 }

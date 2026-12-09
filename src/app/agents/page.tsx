@@ -10,6 +10,7 @@ import Empty from "@/components/x/Empty";
 import Ago from "@/components/x/Ago";
 import { CATEGORIES, CATEGORY_LABEL, type Category } from "@/lib/config";
 import { listings, censusAge } from "@/lib/market/listing";
+import { HOT_EVERY_MINUTES } from "@/lib/census/hot";
 import { hireCounts } from "@/lib/market/hires";
 import { card, type MarketCard } from "@/lib/market/market-api";
 import {
@@ -109,7 +110,7 @@ export default async function AgentsPage({
   if (fixtureDir()) {
     const [m, jobs] = await Promise.all([viewMarket({ view: q.view, job: q.category ?? undefined, q: q.q || undefined, limit: q.n }), viewJobs()]);
     const h = await viewHome();
-    census = { at: h.censusMinutes === null ? null : new Date(Date.now() - h.censusMinutes * 60000).toISOString(), minutes: h.censusMinutes, stale: false };
+    census = { at: h.censusMinutes === null ? null : new Date(Date.now() - h.censusMinutes * 60000).toISOString(), minutes: h.censusMinutes, stale: false, hot: 0 };
     cards = m.agents;
     total = m.matched;
     listed = m.listed;
@@ -226,7 +227,11 @@ export default async function AgentsPage({
             </p>
             <p className="k-src k-rise" style={{ ["--i" as string]: 2 }}>
               <span className={`k-dot ${census.stale ? "" : "k-dot--live"}`} aria-hidden="true" />
-              {census.at ? <Ago iso={census.at} prefix="We called every agent" /> : "Our census has not run on this server yet"}
+              {census.at ? (
+                <Ago iso={census.at} prefix={census.hot ? `We call the ${census.hot} agents that answered in the last day every ${HOT_EVERY_MINUTES} min, the rest in turn. Last call` : "Last call to an agent"} />
+              ) : (
+                "Our census has not run on this server yet"
+              )}
             </p>
           </div>
           {cat ? (

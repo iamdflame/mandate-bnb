@@ -77,7 +77,16 @@ export default async function StatusPage() {
   const definitionAt = boxes?.capturedAt ?? null;
   const done = score(definition);
   const probes = getProbes();
-  const ok = checks.every((c) => c.ok);
+  /*
+    The marketplace (beats 1 to 6) decides the headline, as it decides
+    /api/status. Our own upkeep (7 and up: gas for our agents, the trial pool,
+    the self-check, our agents' leashes) is listed apart: a lapse there stops
+    our own agents or tests, not anyone's hire.
+  */
+  const site = checks.filter((c) => c.beat <= 6);
+  const upkeep = checks.filter((c) => c.beat > 6);
+  const ok = site.every((c) => c.ok);
+  const upkeepOk = upkeep.every((c) => c.ok);
   const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local build";
 
   // The fourteen days the history covers, and where each incident falls on them.
@@ -93,7 +102,7 @@ export default async function StatusPage() {
       <div className="tr">
         <HashOpen />
         <TrustHead
-          title={ok ? "Everything is working." : "Something is not working."}
+          title={ok ? (upkeepOk ? "Everything is working." : "The marketplace is working.") : "Something is not working."}
           lede="Each check reads what a page needs, from the chain and from our own services, every five minutes."
           art={
             <div className="tr-pulse" data-ok={ok ? "1" : "0"} aria-hidden="true">
@@ -130,22 +139,33 @@ export default async function StatusPage() {
             <h2 className="k-h2 tr-sec__h" id="st-checks">
               The checks.
             </h2>
-            <ol className="tr-checks">
-              {checks.map((c) => (
-                <li key={c.beat} className="tr-check" data-st={c.ok ? "pass" : "fail"}>
-                  <span className="tr-check__mark" aria-hidden="true">
-                    {c.ok ? <Tick size={14} strokeWidth={3} /> : <X size={14} strokeWidth={3} />}
-                  </span>
-                  <span className="tr-check__t">
-                    <span className="tr-rerun__id k-num">{c.beat}</span> {c.name}
-                  </span>
-                  <span className="tr-check__v">
-                    {c.ok ? "working" : "broken"} <span className="tr-check__pts k-num">{(c.ms / 1000).toFixed(1)} s</span>
-                  </span>
-                  <p className="tr-check__f">{c.detail}</p>
-                </li>
+            {[
+              { key: "site", title: "The marketplace", note: "What a buyer needs: these decide whether the site is working.", list: site },
+              { key: "upkeep", title: "Our own agents", note: "Gas, test funds and leashes for the four agents we run. A lapse here stops our agents or our tests, not anyone's hire.", list: upkeep },
+            ]
+              .filter((g) => g.list.length)
+              .map((g) => (
+                <div key={g.key} className="tr-checks__group">
+                  <h3 className="k-h3">{g.title}</h3>
+                  <p className="k-small">{g.note}</p>
+                  <ol className="tr-checks">
+                    {g.list.map((c) => (
+                      <li key={c.beat} className="tr-check" data-st={c.ok ? "pass" : "fail"}>
+                        <span className="tr-check__mark" aria-hidden="true">
+                          {c.ok ? <Tick size={14} strokeWidth={3} /> : <X size={14} strokeWidth={3} />}
+                        </span>
+                        <span className="tr-check__t">
+                          <span className="tr-rerun__id k-num">{c.beat}</span> {c.name}
+                        </span>
+                        <span className="tr-check__v">
+                          {c.ok ? "working" : "broken"} <span className="tr-check__pts k-num">{(c.ms / 1000).toFixed(1)} s</span>
+                        </span>
+                        <p className="tr-check__f">{c.detail}</p>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
               ))}
-            </ol>
           </div>
         </section>
 
@@ -230,7 +250,7 @@ export default async function StatusPage() {
                   </span>
                 </div>
                 <p className="k-small">
-                  With our own upkeep green too, gas for our agents and the trial pool that pays for our test purchases (beats 7 and 8): {(100 * (up.ratio ?? 0)).toFixed(1)}%. A short trial pool stops our tests, not anyone&apos;s hire.
+                  With our own upkeep green too, gas for our agents, the trial pool that pays for our test purchases and their leashes (beats 7 to 9): {(100 * (up.ratio ?? 0)).toFixed(1)}%. A short trial pool stops our tests, not anyone&apos;s hire.
                 </p>
                 <div className="tr-uptime__strip" role="img" aria-label={up.incidents.length ? `${up.incidents.length} incidents` : "No incidents"}>
                   {up.incidents.map((inc) => (

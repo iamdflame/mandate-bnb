@@ -45,7 +45,8 @@ body::after {
 
 /* --- layout ----------------------------------------------------------- */
 .k-wrap { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: var(--w-gutter); }
-.k-wrap--wide { max-width: 1400px; }
+/* One edge for every page: the nav, the hero and the footer sat at 52 px while content sat at 132 px (9 Dec). */
+.k-wrap--wide { max-width: 1240px; }
 .k-section { padding-block: var(--k-section); position: relative; }
 .k-section--tight { padding-block: clamp(48px, 7vw, 96px); }
 .k-stack { display: flex; flex-direction: column; gap: var(--gap, 16px); }

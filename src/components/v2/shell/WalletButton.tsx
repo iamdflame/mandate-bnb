@@ -147,12 +147,10 @@ export default function WalletButton() {
           </div>
         </dl>
 
-        <a className="m-wallet__quest" href="/quest">
-          <span className="m-label">Set and Earn</span>
-          <span>
-            {quest ? `${Math.min(quest.hires, quest.of)} of ${quest.of} different agents hired` : "Your progress"}
-            <span aria-hidden="true"> →</span>
-          </span>
+        {/* Set and Earn closed on 5 Nov: what is left to show is this wallet's own hires, on the desk. */}
+        <a className="m-wallet__quest" href="/desk">
+          <span className="m-label">Your hires</span>
+          <span>{quest ? `${quest.hires} different ${quest.hires === 1 ? "agent" : "agents"} hired` : "See them on your desk"}</span>
         </a>
 
         {!ready ? (

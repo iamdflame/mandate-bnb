@@ -65,7 +65,7 @@ export default async function JudgesPage() {
     listSessions().catch(() => []),
     withTimeout(registeredCount().catch(() => null), 6_000),
   ]);
-  const rangerJob = (await strangerHiresLive().catch(() => [])).find((h) => h.tokenId === "269706") ?? null;
+  const rangerJob = (await strangerHiresLive({ tokenId: "269706" }).catch(() => []))[0] ?? null;
   const paidMuster = ((await withTimeout(listPaidCalls().catch(() => []), 6_000)) ?? []).find((c) => c.tokenId === "342377" && c.delivered && c.tx) ?? null;
   const ranger = listingFor("269706");
   const passkey = passkeyRecord();

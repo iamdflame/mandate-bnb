@@ -45,7 +45,8 @@
 .h-stage__leash path { fill: none; stroke: var(--c-accent-hi); stroke-width: 2.4; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(45, 212, 164, 0.55)); stroke-dasharray: 1; stroke-dashoffset: 1; animation: h-leash 1100ms var(--k-ease-in-out) 1050ms forwards; }
 .h-stage__leash path.h-stage__case { stroke: #06140f; stroke-width: 6; filter: none; opacity: 0.85; }
 .h-stage__leash circle { stroke: #06140f; stroke-width: 2; fill: var(--c-accent-hi); opacity: 0; animation: k-fade 300ms var(--k-ease) 2050ms forwards; }
-.h-receipt { position: absolute; left: 0; top: 2%; z-index: 4; width: min(320px, 56%); padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 10px; border-radius: 18px; animation: h-card 800ms var(--k-ease) 700ms both; }
+/* Above the leash, which starts under it: drawn on top, the line ran through its text (9 Dec). */
+.h-receipt { position: absolute; left: 0; top: 2%; z-index: 6; width: min(320px, 56%); padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 10px; border-radius: 18px; animation: h-card 800ms var(--k-ease) 700ms both; }
 .h-receipt__k { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.75rem; color: var(--c-text-3); }
 .h-receipt__who { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; }
 .h-receipt__who a { font: 600 1.0625rem/1.2 var(--f-display); color: var(--c-text); text-decoration: none; letter-spacing: -0.015em; }
@@ -168,10 +169,13 @@
   .h-live { border-radius: 16px; padding: 10px 14px; }
   .h-live__age { flex-basis: 100%; padding-left: 20px; }
   .h-live__age::before { display: none; }
-  .h-ask__field { flex-direction: column; align-items: stretch; padding: 6px; gap: 6px; }
+  /* On a phone the input is its own field and the button sits under it, full width: squeezed into one box, they collided (9 Dec). */
+  .h-ask__field { flex-direction: column; align-items: stretch; gap: 10px; padding: 0; min-height: 0; background: none; box-shadow: none; }
+  .h-ask__field:focus-within { box-shadow: none; }
   .h-ask__field > svg { display: none; }
-  .h-ask__field input { padding: 0 12px; }
-  .h-ask__field .k-btn { width: 100%; }
+  .h-ask__field input { flex: none; height: 56px; padding: 0 16px; border-radius: 16px; font-size: 1rem; background: rgba(7, 8, 9, 0.6); box-shadow: inset 0 0 0 1px var(--k-hair-strong), inset 0 2px 6px rgba(0, 0, 0, 0.35); transition: box-shadow var(--k-d-ui); }
+  .h-ask__field input:focus-visible { box-shadow: inset 0 0 0 1px var(--c-accent-line), 0 0 0 4px rgba(19, 185, 138, 0.14); }
+  .h-ask__field .k-btn { width: 100%; min-height: 52px; }
   .h-jobs { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
   .h-jobtile__art { height: 118px; }
   .h-jobtile__art .k-char { width: 104px !important; height: 104px !important; }
@@ -186,9 +190,6 @@
   .h-flow__n { width: 44px; height: 44px; font-size: 1rem; }
   .h-hero__h { max-width: 9ch; }
   .h-ask__jobs { grid-template-columns: minmax(0, 1fr); }
-  .h-ask__field { flex-wrap: wrap; padding: 6px 6px 6px 16px; }
-  .h-ask__field input { min-width: 0; }
-  .h-ask__field .k-btn { padding: 0 16px; }
   .h-jobs, .h-cards, .h-flow { grid-template-columns: minmax(0, 1fr); }
   /*
     The receipt sat on top of the cast at this width, over Grid-1's head and
