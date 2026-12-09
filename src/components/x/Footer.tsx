@@ -23,6 +23,7 @@ const COLUMNS: { h: string; links: { href: string; label: string; ext?: boolean 
   {
     h: "Trust",
     links: [
+      { href: "/report", label: "State of agents on BNB Chain" },
       { href: "/trust", label: "How we check" },
       { href: "/record", label: "The record" },
       { href: "/graveyard", label: "What failed" },

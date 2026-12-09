@@ -1,0 +1,110 @@
+/**
+ * The state of agents on BNB Smart Chain, from what this site measures.
+ *
+ * Every figure comes from a reading someone can repeat: the ERC-8004 registry's
+ * own counter, our census (every agent under the four jobs, called), the hire
+ * law that decides what can be hired here, BNB Chain's ERC-8183 escrow for
+ * jobs and deliveries, and the record of every call kept by day. Nothing here
+ * is a score, and a reading that failed is reported as unread, never as zero.
+ */
+
+import { CATEGORIES, type Category } from "@/lib/config";
+import { withTimeout } from "@/lib/cache";
+import { snapshot, warm } from "@/lib/data/snapshots";
+import { getProbes } from "@/lib/data/probes";
+import { hotSet } from "@/lib/census/hot";
+import { replyRate, type ReplyStats } from "@/lib/census/days";
+import { listings } from "@/lib/market/listing";
+import { hirePath } from "@/lib/market/hire-law";
+import { hireCounts } from "@/lib/market/hires";
+import { outsideBuyers, outsideByWeek, type WeekRow } from "@/lib/market/weekly";
+import { registeredCount } from "@/lib/registry/count";
+import { testnetListings } from "@/lib/testnet/sellers";
+import { viewGraveCounts } from "@/lib/view/trust";
+
+export interface StateReport {
+  at: string;
+  /** The registry's own counter, and the block it was read at; null when the read failed. */
+  registered: { count: number; block: string } | null;
+  listed: Record<Category, number>;
+  answering: number;
+  hireable: Record<Category, number>;
+  hireableTotal: number;
+  /** Distinct owners of the agents that can be hired now. */
+  builders: number;
+  testnetHireable: number;
+  /** Why agents that answered in the last day cannot be hired, most common first. */
+  why: { reason: string; agents: number }[];
+  /** Escrowed jobs from buyers outside our own wallets, by week, newest first; null when the record could not be read. */
+  weeks: WeekRow[] | null;
+  totals: { jobs: number; delivered: number; buyers: number } | null;
+  /** The middle of the reply records of agents hireable now, from twenty calls or more. */
+  replies: { agents: number; medianPct: number | null; medianMs: number | null };
+  kept: { took: number; refused: number; ours: number } | null;
+}
+
+const median = (xs: number[]): number | null => {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+};
+
+export async function stateReport(): Promise<StateReport> {
+  await withTimeout(warm(["testnet-sellers"]).catch(() => undefined), 4_000);
+  const [count, hc, weekly, buyers, graves] = await Promise.all([
+    withTimeout(registeredCount().catch(() => null), 8_000),
+    hireCounts(),
+    withTimeout(outsideByWeek().catch(() => null), 8_000),
+    withTimeout(outsideBuyers().catch(() => null), 8_000),
+    withTimeout(viewGraveCounts().catch(() => null), 6_000),
+  ]);
+  const all = listings(hc.byTokenId, hc.settled, hc.delivery);
+  const hot = new Set(hotSet(getProbes().results));
+  const listed = Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as Record<Category, number>;
+  const hireable = Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as Record<Category, number>;
+  const owners = new Set<string>();
+  const why = new Map<string, number>();
+  const stats = snapshot<Record<string, ReplyStats>>("reply-stats")?.payload ?? {};
+  const rates: number[] = [];
+  const times: number[] = [];
+  for (const l of all) {
+    if (!l.category) continue;
+    listed[l.category] += 1;
+    const v = hirePath(l);
+    if (v.ok) {
+      hireable[l.category] += 1;
+      if (l.owner) owners.add(l.owner.toLowerCase());
+      // The rate and the time from the same agents: those with twenty calls or more on record.
+      const r = replyRate(stats[l.tokenId]);
+      if (r) {
+        rates.push(r.pct);
+        const ms = stats[l.tokenId]?.p50Ms;
+        if (typeof ms === "number") times.push(ms);
+      }
+    } else if (hot.has(l.tokenId)) {
+      const k = v.short ?? "Other";
+      why.set(k, (why.get(k) ?? 0) + 1);
+    }
+  }
+  const weeks = weekly?.mainnet ?? null;
+  const totals =
+    weeks && typeof buyers === "number"
+      ? { jobs: weeks.reduce((n, w) => n + w.jobs, 0), delivered: weeks.reduce((n, w) => n + w.delivered, 0), buyers }
+      : null;
+  return {
+    at: new Date().toISOString(),
+    registered: count ? { count: count.count, block: String(count.block) } : null,
+    listed,
+    answering: hot.size,
+    hireable,
+    hireableTotal: Object.values(hireable).reduce((a, b) => a + b, 0),
+    builders: owners.size,
+    testnetHireable: testnetListings().filter((a) => a.hireable).length,
+    why: [...why.entries()].map(([reason, agents]) => ({ reason, agents })).sort((a, b) => b.agents - a.agents),
+    weeks: weeks ? weeks.slice(0, 12) : null,
+    totals,
+    replies: { agents: rates.length, medianPct: median(rates), medianMs: median(times) },
+    kept: graves ? { took: graves.took, refused: graves.refused, ours: graves.ours } : null,
+  };
+}

@@ -62,3 +62,11 @@ export async function outsideByWeek(): Promise<{ mainnet: WeekRow[]; testnet: We
   ]);
   return { mainnet: byWeek(main as unknown as JobRow[]), testnet: byWeek([...(house as unknown as JobRow[]), ...(outside as unknown as JobRow[])]) };
 }
+
+/** Distinct wallets outside our own that opened an escrowed job here on mainnet, ever. */
+export async function outsideBuyers(): Promise<number> {
+  if (!pg) throw new Error("no database on this deployment");
+  await ensureTables();
+  const rows = (await pg`select distinct lower(client) as client from escrow_jobs where status <> 'OPEN'`) as unknown as { client: string }[];
+  return rows.filter((r) => !isTeam(r.client)).length;
+}
