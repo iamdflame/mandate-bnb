@@ -46,9 +46,9 @@ describe("a paused agent", () => {
     }
   });
 
-  it("with trading paused, keeps its paid answer on sale but offers no job with capital", () => {
-    expect(pauseFor(grid1)?.scope).toBe("trading");
-    expect(hirePauseFor(grid1)).toBeNull();
+  it("paused in full since 9 Dec: nothing of Grid-1 is offered, and the reason says why", () => {
+    expect(pauseFor(grid1)?.scope).toBe("all");
+    expect(hirePauseFor(grid1)?.reason).toMatch(/^Paused by us: .*lost \$0\.057 to simply holding/);
     const v = hirePath(
       {
         tokenId: grid1,
@@ -60,9 +60,10 @@ describe("a paused agent", () => {
       },
       { now: NOW, bidders: new Set([referenceRegistrations()["grid-1"]!.owner.toLowerCase()]) },
     );
-    expect(v.ok).toBe(true);
-    // The report moves nobody's money; a job would hand it capital to trade, which the pause forbids.
-    expect(v.rails.map((r) => r.kind)).toEqual(["x402"]);
+    // Not its report either: selling a grid plan while its own grid stood still read as a job left behind.
+    expect(v.ok).toBe(false);
+    expect(v.rails).toEqual([]);
+    expect(v.short).toBe("Paused: lost to holding");
   });
 
   it("does not affect an agent that is not paused", () => {
@@ -80,7 +81,7 @@ describe("a paused agent", () => {
     expect(session.grantScopedSession).not.toHaveBeenCalled();
   });
 
-  it("says so in its public registration: still selling its answer, trading paused, and why", async () => {
+  it("says so in its public registration: paused, why, and no price it will not take", async () => {
     const { GET } = await import("../../app/house/[slug]/registration.json/route");
     const read = async (slug: string) => (await (await GET(new Request(`https://mandate.test/house/${slug}/registration.json`), { params: Promise.resolve({ slug }) })).json()) as {
       active: boolean;
@@ -90,19 +91,20 @@ describe("a paused agent", () => {
       tradingPaused?: { reason: string };
     };
     const grid = await read("grid-1");
-    expect(grid.active).toBe(true);
-    expect(grid.services.map((x) => x.name)).toContain("x402");
-    expect(grid.paused).toBeUndefined();
-    expect(grid.tradingPaused?.reason).toMatch(/^Trading paused:/);
+    expect(grid.active).toBe(false);
+    expect(grid.services.map((x) => x.name)).not.toContain("x402");
+    expect(grid.paused?.reason).toMatch(/^Paused by us:/);
+    expect(grid.price).toBeUndefined();
     const range = await read("range-1");
     expect(range.active).toBe(true);
     expect(range.tradingPaused).toBeUndefined();
   });
 
-  it("still quotes a price at its x402 endpoint, since its answer is on sale", async () => {
+  it("takes no payment at its x402 endpoint, and says why", async () => {
     const { GET } = await import("../../app/api/x402/house/[slug]/route");
     const res = await GET(new Request("https://mandate.test/api/x402/house/grid-1"), { params: Promise.resolve({ slug: "grid-1" }) });
-    expect(res.status).toBe(402);
+    expect(res.status).toBe(410);
+    expect(((await res.json()) as { error: string }).error).toMatch(/^Paused by us:/);
   });
 
   it("is a paused reference on the judge walk, even while its session is still live", async () => {

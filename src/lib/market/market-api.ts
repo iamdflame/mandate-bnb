@@ -15,8 +15,8 @@ import { CATEGORIES, CATEGORY_LABEL, type Category } from "@/lib/config";
 import { replyRate } from "@/lib/census/days";
 import { listings, type Listing } from "@/lib/market/listing";
 import { hireCounts } from "@/lib/market/hires";
-import { hireHref, hirePath, houseProvider, primaryRail, type HireVerdict, type Rail } from "@/lib/market/hire-law";
-import { kernelRecordOf } from "@/lib/escrow/kernel-record";
+import { hireHref, hirePath, primaryRail, type HireVerdict, type Rail } from "@/lib/market/hire-law";
+import { kernelRecordFor } from "@/lib/escrow/kernel-record";
 import type { KernelRecord } from "@/lib/view/record";
 import { applyQuery, hirePriceUsd, parseQuery, tryFreeKind } from "@/lib/market/catalogue";
 import { live } from "@/lib/data/live";
@@ -93,7 +93,7 @@ export function card(l: Listing, v: HireVerdict = hirePath(l)): MarketCard {
       return r ? { ...r, p50Ms: l.reply?.p50Ms ?? null } : null;
     })(),
     rating: paidRatingOf(l.tokenId),
-    record: kernelRecordOf(l.escrowQuote?.provider ?? houseProvider(l.tokenId)),
+    record: l.kernel ?? kernelRecordFor(l.tokenId, l.escrowQuote?.provider),
     page: `${SITE}/agents/${l.tokenId}`,
     hire: `${SITE}${hireHref(l.tokenId, v) ?? `/agents/${l.tokenId}`}`,
   };

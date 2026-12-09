@@ -34,6 +34,8 @@ import { paidCallsFromFile } from "@/lib/market/paid-calls";
 import { strangerHires } from "@/lib/market/stranger-hires";
 import { hirePauseFor } from "@/lib/market/paused";
 import { collapse } from "@/lib/dedup";
+import { kernelRecordFor } from "@/lib/escrow/kernel-record";
+import type { KernelRecord } from "@/lib/view/record";
 
 export type Grade = "measured" | "declared" | "absent" | "untested";
 
@@ -167,6 +169,8 @@ export interface Listing {
   firstOfProduct: boolean;
   /** How fast it delivered escrowed jobs bought here (median, and over how many), when it has. */
   deliveredIn?: Delivery | null;
+  /** Its paid jobs on BNB's escrow, from every marketplace, for buyers outside MANDATE (lib/escrow/kernel-record). */
+  kernel?: KernelRecord | null;
 }
 
 /** A delivery time: the median seconds from funding to delivery on chain, over `jobs` jobs. */
@@ -517,6 +521,7 @@ export function listings(hires?: Map<string, number>, settled?: Map<string, numb
     .map((a) => ({
       ...toListing(a, hires?.get(a.tokenId) ?? 0, settled ? (settled.get(a.tokenId) ?? 0) + (hires?.get(a.tokenId) ?? 0) : undefined),
       deliveredIn: delivery?.get(a.tokenId) ?? null,
+      kernel: kernelRecordFor(a.tokenId),
     }))
     .sort((a, b) => b.readiness - a.readiness || b.confidence - a.confidence);
 }

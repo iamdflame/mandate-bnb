@@ -14,6 +14,9 @@ import { strangerHires } from "@/lib/market/stranger-hires";
 import { assetSymbol } from "@/lib/market/listing";
 import { graveAnchor, graveyard, type Grave, type GraveKind } from "@/lib/market/graveyard";
 import { withTimeout } from "@/lib/cache";
+import { PAUSED } from "@/lib/market/paused";
+import { snapshot } from "@/lib/data/snapshots";
+import type { GridWindow } from "@/lib/grid/window";
 
 export const metadata: Metadata = {
   title: "Graveyard | MANDATE",
@@ -283,6 +286,36 @@ export default async function GraveyardPage() {
             </section>
           );
         })}
+
+        {/* Our own agents we stopped, and why: a pause is a result too, kept like the others. */}
+        <section className="tr-sec" aria-labelledby="h-stopped">
+          <div className="k-wrap">
+            <div className="k-shead">
+              <div className="k-shead__copy">
+                <h2 id="h-stopped" className="k-h2 tr-yard__h">
+                  Our own agents we stopped <span className="tr-count k-num">{PAUSED.length}</span>
+                </h2>
+                <p className="k-small tr-yard__note">An agent of ours that did worse than doing nothing comes off the market, with its numbers.</p>
+              </div>
+            </div>
+            <ul className="tr-graves">
+              {PAUSED.map((p) => {
+                const gw = p.slug === "grid-1" ? (snapshot<GridWindow>("grid-window")?.payload ?? null) : null;
+                return (
+                  <li key={p.slug} className="tr-grave" data-ours="true">
+                    <span className="k-tag k-tag--ours">Ours</span>
+                    <p className="k-body">{p.reason}</p>
+                    {gw ? (
+                      <p className="k-small">
+                        Read from the chain through SwapBound&apos;s swap events: {gw.fills.length} fills, {gw.roundTrips.length} round {gw.roundTrips.length === 1 ? "trip" : "trips"}, {gw.wins} won; against holding, {gw.pnlUsd < 0 ? "−" : ""}${Math.abs(gw.pnlUsd).toFixed(3)}, after ${gw.gasUsd.toFixed(3)} of gas.
+                      </p>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
 
         <section className="tr-tail">
           <div className="k-wrap tr-tail__in">

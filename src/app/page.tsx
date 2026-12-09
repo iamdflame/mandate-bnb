@@ -44,7 +44,7 @@ const JOB_COPY: Record<Category, { want: string; line: string; ask: string }> = 
 };
 
 // A founder whose work is paused says so on the stage, in place of when it last answered.
-const PAUSE: Record<string, string | undefined> = { "344121": pauseForSlug("grid-1") ? "trading paused, sells its report" : undefined };
+const PAUSE: Record<string, string | undefined> = { "344121": pauseForSlug("grid-1") ? "paused, lost to holding" : undefined };
 const short = (tx: string) => `${tx.slice(0, 6)}…${tx.slice(-4)}`;
 const since = (iso: string | null) => {
   if (!iso) return null;

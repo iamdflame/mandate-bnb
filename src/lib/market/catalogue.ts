@@ -20,6 +20,7 @@ import { isOurs } from "@/lib/market/judge";
 import { assayFor } from "@/lib/market/assays";
 import { intentOf, type Intent } from "@/lib/market/intent";
 import { SPONSORED } from "@/lib/market/sponsored-targets";
+import { outsideDelivered } from "@/lib/escrow/kernel-record";
 import { houseSlug } from "@/lib/market/performance";
 
 export type Sort = "recommended" | "recent" | "fastest" | "price" | "activity" | "evidence" | "newest";
@@ -30,7 +31,7 @@ export type Sort = "recommended" | "recent" | "fastest" | "price" | "activity" |
   call; "most activity" is paid work delivered, then reviews, then mandates.
 */
 export const SORTS: { id: Sort; label: string; how: string }[] = [
-  { id: "recommended", label: "Recommended", how: "Hireable now first, then passed MANDATE checks, then reachable, priced on a rail we can pay, how clearly it matches the job, and past hires. Agents whose last paid work failed come last. Our own agents never outrank an equal agent we do not run." },
+  { id: "recommended", label: "Recommended", how: "Hireable now first, then those that have delivered a paid job for a buyer outside MANDATE (read from BNB's escrow), then passed MANDATE checks, then reachable, priced on a rail we can pay, how clearly it matches the job, and past hires. Agents whose last paid work failed come last. Our own agents never outrank an equal agent we do not run." },
   { id: "recent", label: "Recently active", how: "Answered our most recent check first." },
   { id: "fastest", label: "Fastest", how: "Quickest answer to our last call. Agents that did not answer come last." },
   { id: "price", label: "Lowest price", how: "Cheapest published price in dollar stablecoins. Unpriced agents come last." },
@@ -40,7 +41,7 @@ export const SORTS: { id: Sort; label: string; how: string }[] = [
 ];
 
 export const RECOMMENDED_RULE =
-  "Hireable now first, then passed MANDATE checks, then reachable, priced on a rail we can pay, how clearly it matches the job, and past hires. Agents whose last paid work failed come last. Our own agents never outrank an equal agent we do not run.";
+  "Hireable now first, then those that have delivered a paid job for a buyer outside MANDATE (read from BNB's escrow), then passed MANDATE checks, then reachable, priced on a rail we can pay, how clearly it matches the job, and past hires. Agents whose last paid work failed come last. Our own agents never outrank an equal agent we do not run.";
 
 /**
  * The marketplace's four doors. It opens on what can be hired, because a
@@ -266,6 +267,8 @@ export function applyQuery(all: Listing[], q: Query): Result {
   const cmp: Record<Sort, (a: Listing, b: Listing) => number> = {
     recommended: (a, b) =>
       standing(b) - standing(a) ||
+      // A receipt from a stranger: delivered paid work for a buyer that is neither the seller nor us.
+      Number(outsideDelivered(b.kernel) > 0) - Number(outsideDelivered(a.kernel) > 0) ||
       Number(PRED.checked(b)) - Number(PRED.checked(a)) ||
       b.readiness - a.readiness ||
       ours(a) - ours(b) ||

@@ -17,7 +17,8 @@ import { readJob } from "./jobs";
 import { marketClient } from "@/lib/chain/market";
 import type { KernelRecord } from "@/lib/view/record";
 import { escrowQuoteMap } from "@/lib/data/probes";
-import { houseProvider } from "@/lib/market/hire-law";
+import { providerFor } from "./jobs";
+import { houseSlug } from "@/lib/market/performance";
 import { isTeam } from "@/lib/team";
 
 export type { KernelRecord } from "@/lib/view/record";
@@ -72,25 +73,33 @@ export interface KernelRow {
 }
 
 /**
- * Each wallet's record from the kernel's rows. A job a wallet opened with
- * itself is left out, and so is a job one of our wallets opened with one of
- * our own agents: our record is what others paid us for. Our trial pool's
- * paid tests of other sellers stay in, since each one delivered or did not.
+ * Each wallet's record from the kernel's rows, for buyers outside MANDATE.
+ * A job a wallet opened with itself counts nowhere; nor does a job one of our
+ * wallets opened with one of our own agents. A job our trial pool paid an
+ * outside seller to test it is kept apart in `tests`: it shows the seller
+ * delivers, but a buyer reading the card should not take it for demand.
  * Pure, for tests.
  */
 export function aggregate(rows: KernelRow[], opts: { now: number; ours: ReadonlySet<string>; team: (wallet: string) => boolean; since: string | null }): Map<string, KernelRecord> {
   const out = new Map<string, KernelRecord & { buyerSet: Set<string> }>();
+  const blank = (): KernelRecord & { buyerSet: Set<string> } => ({ decided: 0, delivered: 0, expired: 0, rejected: 0, buyers: 0, open: 0, tests: { delivered: 0, decided: 0 }, agents: 1, since: opts.since, buyerSet: new Set<string>() });
   for (const r of rows) {
     const provider = r.provider.toLowerCase();
     const client = r.client.toLowerCase();
-    if (client === provider || (opts.ours.has(provider) && opts.team(client))) continue;
-    const rec = out.get(provider) ?? { decided: 0, delivered: 0, expired: 0, rejected: 0, buyers: 0, open: 0, agents: 1, since: opts.since, buyerSet: new Set<string>() };
+    if (client === provider) continue;
+    const ourTest = opts.team(client);
+    if (ourTest && opts.ours.has(provider)) continue;
+    const rec = out.get(provider) ?? blank();
     const expires = r.expires_at === null ? null : Number(r.expires_at);
-    if (r.status === "SUBMITTED" || r.status === "COMPLETED") {
+    const delivered = r.status === "SUBMITTED" || r.status === "COMPLETED";
+    const expired = r.status === "EXPIRED" || ((r.status === "OPEN" || r.status === "FUNDED") && expires !== null && expires < opts.now);
+    if (ourTest) {
+      if (delivered || expired || r.status === "REJECTED") rec.tests = { delivered: rec.tests.delivered + Number(delivered), decided: rec.tests.decided + 1 };
+    } else if (delivered) {
       rec.delivered += 1;
       rec.buyerSet.add(client);
     } else if (r.status === "REJECTED") rec.rejected += 1;
-    else if (r.status === "EXPIRED" || ((r.status === "OPEN" || r.status === "FUNDED") && expires !== null && expires < opts.now)) rec.expired += 1;
+    else if (expired) rec.expired += 1;
     else rec.open += 1;
     out.set(provider, rec);
   }
@@ -98,6 +107,12 @@ export function aggregate(rows: KernelRow[], opts: { now: number; ours: Readonly
     [...out].map(([k, { buyerSet, ...rec }]) => [k, { ...rec, decided: rec.delivered + rec.expired + rec.rejected, buyers: buyerSet.size }]),
   );
 }
+
+/** The wallet one of our four agents is paid at, without the hire law (which reads listings, which read this). */
+const ourProvider = (tokenId: string): string | null => {
+  const slug = houseSlug(tokenId);
+  return slug ? (providerFor(slug)?.owner ?? null) : null;
+};
 
 /** Our four agents' paid-at wallets: their jobs opened by our own wallets are not counted for them. */
 const OUR_IDS = ["344119", "344121", "344122", "344123"];
@@ -113,7 +128,7 @@ export async function warmKernelRecords(): Promise<void> {
     const b = await marketClient.getBlock({ blockNumber: BigInt(first.block) }).catch(() => null);
     windowStart = b ? { block: first.block, iso: new Date(Number(b.timestamp) * 1000).toISOString() } : null;
   }
-  const ours = new Set(OUR_IDS.map((id) => houseProvider(id)?.toLowerCase()).filter((w): w is string => Boolean(w)));
+  const ours = new Set(OUR_IDS.map((id) => ourProvider(id)?.toLowerCase()).filter((w): w is string => Boolean(w)));
   every = { at: Date.now(), map: aggregate(rows, { now: Math.floor(Date.now() / 1000), ours, team: isTeam, since: windowStart?.iso ?? null }) };
 }
 
@@ -136,5 +151,13 @@ export function kernelRecordOf(provider: string | null | undefined): KernelRecor
   if (!provider) return null;
   const w = provider.toLowerCase();
   const r = every?.map.get(w);
-  return r && r.decided > 0 ? { ...r, agents: Math.max(1, sharing().get(w) ?? 1) } : null;
+  return r && (r.decided > 0 || r.tests.decided > 0) ? { ...r, agents: Math.max(1, sharing().get(w) ?? 1) } : null;
 }
+
+/** An agent's record: the wallet its escrow quote names, or ours for our own four. */
+export function kernelRecordFor(tokenId: string, escrowProvider?: string | null): KernelRecord | null {
+  return kernelRecordOf(escrowProvider ?? escrowQuoteMap()[tokenId]?.provider ?? ourProvider(tokenId));
+}
+
+/** How many jobs it delivered for buyers outside MANDATE, for ordering; 0 when none or unread. */
+export const outsideDelivered = (r: KernelRecord | null | undefined) => (r ? r.delivered : 0);

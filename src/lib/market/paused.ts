@@ -35,11 +35,16 @@ export interface Pause {
 export const PAUSED: Pause[] = [
   {
     slug: "grid-1",
-    scope: "trading",
+    /*
+      Trading stopped on 23 Sep; on 9 Dec it came off the market altogether.
+      Selling a grid plan while its own grid stood still read as a job we had
+      left behind, and five grid agents built by others are hireable.
+    */
+    scope: "all",
     since: "2026-09-23",
     reason:
-      "Trading paused: over its first trading window it lost to simply holding, mostly to gas on very small trades. It trades again only when a new window beats holding, and the losing record stays public. Its grid report, which moves nobody's money, can still be hired.",
-    short: "Trading paused",
+      "Paused by us: over its trading window on 11 Sep (55 minutes, 5 fills, 1 round trip) it lost $0.057 to simply holding, almost all of it gas on very small trades. It is off the market until a new window beats holding, and the losing record stays public on What failed.",
+    short: "Paused: lost to holding",
   },
 ];
 

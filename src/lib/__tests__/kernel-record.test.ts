@@ -3,26 +3,31 @@ import { recordDetail, recordLine, type KernelRecord } from "../view/record";
 import { aggregate, type KernelRow } from "../escrow/kernel-record";
 
 const since = "2026-09-25T06:12:00.000Z";
-const rec = (o: Partial<KernelRecord>): KernelRecord => ({ decided: 0, delivered: 0, expired: 0, rejected: 0, buyers: 0, open: 0, agents: 1, since, ...o });
+const rec = (o: Partial<KernelRecord>): KernelRecord => ({ decided: 0, delivered: 0, expired: 0, rejected: 0, buyers: 0, open: 0, tests: { delivered: 0, decided: 0 }, agents: 1, since, ...o });
 
 describe("a seller's record on BNB's escrow, in words (read 9 Dec)", () => {
-  it("says how many of its decided jobs it delivered, and since when the record counts", () => {
+  it("says how many jobs it delivered for outside buyers, and since when the record counts", () => {
     // Plinth keeper: 12 delivered and 5 let expire, for 5 buyers, on every marketplace.
-    expect(recordLine(rec({ decided: 17, delivered: 12, expired: 5, buyers: 5 }))).toBe("12 of 17 paid jobs delivered since 25 Sept");
-    expect(recordLine(rec({ decided: 4, delivered: 4, buyers: 4 }))).toBe("All 4 paid jobs delivered since 25 Sept");
-    expect(recordLine(rec({ decided: 1, delivered: 1, buyers: 1 }))).toBe("Its 1 paid job delivered since 25 Sept");
-    expect(recordLine(rec({ decided: 2, delivered: 0, expired: 2 }))).toBe("0 of 2 paid jobs delivered since 25 Sept");
+    expect(recordLine(rec({ decided: 17, delivered: 12, expired: 5, buyers: 5 }))).toBe("Delivered 12 of 17 jobs for 5 outside buyers since 25 Sept");
+    expect(recordLine(rec({ decided: 57, delivered: 57, buyers: 6 }))).toBe("Delivered all 57 jobs for 6 outside buyers since 25 Sept");
+    expect(recordLine(rec({ decided: 1, delivered: 1, buyers: 1 }))).toBe("Delivered its 1 job for 1 outside buyer since 25 Sept");
+  });
+
+  it("with no outside buyer, says so, and gives our own paid tests apart", () => {
+    expect(recordLine(rec({ tests: { delivered: 2, decided: 2 } }))).toBe("No outside buyer yet; it delivered 2 of our 2 paid tests since 25 Sept");
+    expect(recordLine(rec({}))).toBe("No paid job on record since 25 Sept");
   });
 
   it("never claims a window it does not know", () => {
-    expect(recordLine(rec({ decided: 3, delivered: 3, since: null }))).toBe("All 3 paid jobs delivered");
+    expect(recordLine(rec({ decided: 3, delivered: 3, buyers: 2, since: null }))).toBe("Delivered all 3 jobs for 2 outside buyers");
   });
 
   it("spells out what counts, where from, and that expired money went back", () => {
-    const d = recordDetail(rec({ decided: 17, delivered: 12, expired: 5, buyers: 5 }));
-    expect(d).toContain("jobs from every marketplace since 25 Sept");
+    const d = recordDetail(rec({ decided: 17, delivered: 12, expired: 5, buyers: 5, tests: { delivered: 1, decided: 1 } }));
+    expect(d).toContain("jobs from every marketplace since 25 Sept, for buyers that are neither the seller nor MANDATE");
     expect(d).toContain("12 delivered, 5 let expire, its buyers' money returned");
     expect(d).toContain("delivered for 5 buyers");
+    expect(d).toContain("our own paid tests: 1 of 1 delivered");
     expect(d).not.toContain("shared");
     expect(recordDetail(rec({ decided: 34, delivered: 31, expired: 3, buyers: 9, agents: 4 }))).toContain("shared by 4 agents of one operator");
   });
@@ -38,7 +43,7 @@ describe("whose record a kernel job counts toward", () => {
   const row = (provider: string, client: string, status: string, expires_at: number | null = now + 100): KernelRow => ({ provider, client, status, expires_at });
   const run = (rows: KernelRow[]) => aggregate(rows, { now, ours: new Set([OURS]), team: (w) => w === TEAM, since });
 
-  it("counts delivered, expired and rejected jobs, and distinct buyers it delivered to", () => {
+  it("counts delivered, expired and rejected jobs, and distinct outside buyers it delivered to", () => {
     const r = run([row(SELLER, BUYER, "COMPLETED"), row(SELLER, BUYER, "SUBMITTED"), row(SELLER, BUYER2, "EXPIRED"), row(SELLER, BUYER2, "REJECTED"), row(SELLER, BUYER2, "FUNDED")]).get(SELLER)!;
     expect(r).toMatchObject({ delivered: 2, expired: 1, rejected: 1, open: 1, decided: 4, buyers: 1 });
   });
@@ -53,7 +58,8 @@ describe("whose record a kernel job counts toward", () => {
     expect(run([row(OURS, BUYER, "COMPLETED")]).get(OURS)).toMatchObject({ delivered: 1, buyers: 1 });
   });
 
-  it("keeps our trial pool's paid tests of other sellers: each delivered or did not", () => {
-    expect(run([row(SELLER, TEAM, "EXPIRED"), row(SELLER, TEAM, "COMPLETED")]).get(SELLER)).toMatchObject({ delivered: 1, expired: 1, buyers: 1 });
+  it("keeps our trial pool's paid tests of other sellers apart: proof it delivers, not demand", () => {
+    const r = run([row(SELLER, TEAM, "EXPIRED"), row(SELLER, TEAM, "COMPLETED"), row(SELLER, BUYER, "COMPLETED")]).get(SELLER)!;
+    expect(r).toMatchObject({ delivered: 1, decided: 1, buyers: 1, tests: { delivered: 1, decided: 2 } });
   });
 });

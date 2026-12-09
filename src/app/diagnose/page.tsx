@@ -46,7 +46,7 @@ const SEVERITY: Record<Finding["severity"], { word: string; tag: string }> = {
 };
 
 /** One problem, and for one that needs doing, the agent to hire for it with the wallet already filled in. */
-function FindingRow({ f, fix }: { f: Finding; fix?: { href: string; name: string; price: string | null } }) {
+function FindingRow({ f, fix }: { f: Finding; fix?: { href: string; name: string; price: string | null; ours: boolean } }) {
   return (
     <li className="ac-find" data-s={f.severity}>
       <span className={SEVERITY[f.severity].tag}>{SEVERITY[f.severity].word}</span>
@@ -55,6 +55,7 @@ function FindingRow({ f, fix }: { f: Finding; fix?: { href: string; name: string
       {fix && f.severity !== "fine" ? (
         <Link className="k-btn k-btn--sm ac-find__go" href={fix.href}>
           Hire {fix.name}
+          {fix.ours ? " (ours)" : ""}
           {fix.price ? ` for ${fix.price}` : ""} <ArrowRight size={14} className="k-btn__go" aria-hidden="true" />
         </Link>
       ) : null}
@@ -233,7 +234,13 @@ export default async function DiagnosePage({
             <div className="ac-groups">
               {groups.map((g, gi) => {
                 const fx = fixers.find((f) => f.category === g.job);
-                const top = fx?.hireable[0];
+                /*
+                  The button beside a finding names an agent with a receipt from a
+                  stranger: paid work delivered for a buyer that is neither the
+                  seller nor us, read from BNB's escrow. With none in the job, no
+                  agent is put beside the finding; the agents below say why.
+                */
+                const top = fx?.hireable.find((a) => (a.record?.delivered ?? 0) > 0);
                 return (
                   <section key={g.job} className="ac-group" data-job={g.job} data-needs={g.needs ? "1" : undefined} aria-labelledby={`ac-g-${g.job}`} style={{ ["--i" as string]: gi }}>
                     <div className="ac-group__found">
@@ -243,7 +250,7 @@ export default async function DiagnosePage({
                       </h3>
                       <ol className="ac-finds">
                         {(g.needs ? g.items.filter((f) => f.severity !== "fine") : g.items).map((f, i) => (
-                          <FindingRow key={`${f.kind}-${f.tokenId ?? i}`} f={f} fix={top ? { href: `/agents/${top.tokenId}?about=${encodeURIComponent(result.input)}#call`, name: top.name, price: top.price } : undefined} />
+                          <FindingRow key={`${f.kind}-${f.tokenId ?? i}`} f={f} fix={top ? { href: `/agents/${top.tokenId}?about=${encodeURIComponent(result.input)}#call`, name: top.name, price: top.price, ours: top.ours } : undefined} />
                         ))}
                       </ol>
                       {g.needs && g.items.some((f) => f.severity === "fine") ? (
