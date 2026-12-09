@@ -321,11 +321,17 @@ prints the plan's boxes with what was read to decide each one.
   without a run, and `/status` shows fourteen days of samples and when each job
   last ran. (An outside pinger did this until 27 Sep; a redirect had silently
   dropped its key on the 25th.)
-- **Leashes on buyers' wallets are new.** Yield-1 and Guard-1 act on a
-  buyer's Altana passkey wallet through a session the buyer grants, capped
-  per day and revocable in one tap; it passed end to end on mainnet on 25
-  September (`npm run leash-e2e`), and no buyer but our test wallet has used
-  it yet. Range-1 acts only on our own demo account.
+- **Leashes on buyers' wallets.** Yield-1 and Guard-1 act on a buyer's
+  Altana passkey wallet through a session the buyer grants, capped per day
+  and revocable in one tap; it passed end to end on mainnet on 25 September
+  (`npm run leash-e2e`). Two wallets we do not run have used it since. On 5
+  November one put Yield-1 on a leash of 0.7 USDT a day; Yield-1 supplied its
+  USDT to Venus
+  ([`0xa3f0eebb…`](https://bscscan.com/tx/0xa3f0eebb5bf87305c2042e6cb134474f2a9b96af3a0829365a99559609468d0c))
+  and the owner revoked it 23 minutes later
+  ([`0x3d971ab1…`](https://bscscan.com/tx/0x3d971ab1f48735a1eb5ae18b02f180b809033c3428bb41103827f4f318adf569)).
+  The other let its leash run out after Yield-1 acted twice. Range-1 acts
+  only on our own demo account. Every leash, ours marked, is on `/altana`.
 - **Assay preimages are not on Greenfield.** Settlement preimages are: bucket
   `mandate-attestations` holds 5 sealed, public objects (for example
   `mandate-0/epoch-0.json`), written 04 Sep 2026 to 05 Sep 2026

@@ -211,7 +211,7 @@ export default function LeashWizard({
       const permissions = { calls: t.data.permissions.calls, spend: t.data.permissions.spend.map((s) => ({ ...s, limit: BigInt(s.limit) })) };
       const g = await client.grantSession({ wallet: pk, signer: pk.signer, permissions, expiry: t.data.expiry, sessionSigner, register: true });
       setDone((d) => ({ ...d, grant: g.transactionHash ?? null }));
-      const rec = await fetch("/api/leash", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: pk.address, slug, daily: Number(daily), owner }) }).then((r) => r.json());
+      const rec = await fetch("/api/leash", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: pk.address, slug, daily: Number(daily), owner, grantTx: g.transactionHash ?? null }) }).then((r) => r.json());
       if (rec.error) throw new Error(rec.error);
     });
 

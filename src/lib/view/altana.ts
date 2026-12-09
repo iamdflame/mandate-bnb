@@ -18,7 +18,8 @@ import { comparePolicy, KEYSTORE, KEYSTORE_CONTROLLER, type PolicyMatch } from "
 import { HOUSE_LEASHES, houseSessionId } from "@/lib/chain/house";
 import { USDT, WBNB } from "@/lib/chain/leash";
 import { houseActions, houseTotals, type HouseRun } from "@/lib/house/runs";
-import { leashTotals, type LeashTotals } from "@/lib/leash/store";
+import { leashTotals, recentLeashes, type LeashTotals } from "@/lib/leash/store";
+import { LEASH_POLICIES } from "@/lib/leash/policy";
 import { pauseForSlug } from "@/lib/market/paused";
 import { poolNow } from "@/lib/house/services";
 import { snapshot } from "@/lib/data/snapshots";
@@ -58,6 +59,22 @@ export interface AgentSession {
   looked: number | null;
 }
 
+export interface UserLeashView {
+  agent: string;
+  wallet: string;
+  dailyUsdt: string;
+  grantedAt: string;
+  grantTx: string | null;
+  expiry: number;
+  revokedAt: string | null;
+  revokeTx: string | null;
+  /** The first thing its agent did through it. */
+  firstActTx: string | null;
+  firstActAt: string | null;
+  /** Granted by one of our own wallets: a test, never counted as a user. */
+  ours: boolean;
+}
+
 export interface AltanaReport {
   at: string;
   /** The demo account: an EIP-7702 account delegated to Altana's wallet code, read now. */
@@ -68,6 +85,8 @@ export interface AltanaReport {
   grid: { fills: number; roundTrips: number; readAt: string } | null;
   latest: HouseRun[] | null;
   leashes: LeashTotals | null;
+  /** The latest leashes on users' own wallets, newest first; ours are marked. */
+  recent: UserLeashView[] | null;
   /** The last session registration's real cost, from its receipt. */
   grantCost: { tx: string; gas: number; bnb: number; usd: number | null } | null;
 }
@@ -102,12 +121,13 @@ async function costOf(tx: string): Promise<AltanaReport["grantCost"]> {
 }
 
 export async function altanaReport(): Promise<AltanaReport> {
-  const [sessions, totals, latest, leashes, delegate] = await Promise.all([
+  const [sessions, totals, latest, leashes, delegate, recent] = await Promise.all([
     withTimeout(listSessions(), 6_000).catch(() => null),
     withTimeout(houseTotals(), 6_000).catch(() => null),
     withTimeout(houseActions(8), 6_000).catch(() => null),
     withTimeout(leashTotals(isTeam), 6_000).catch(() => null),
     withTimeout(delegateOf(DEMO_ADDRESS), 5_000).catch(() => null),
+    withTimeout(recentLeashes(6), 6_000).catch(() => null),
   ]);
   const now = Math.floor(Date.now() / 1000);
   const current = (slug: string): SessionRecord | null => sessions?.find((s) => s.id === houseSessionId(slug) && !s.revokedAt) ?? null;
@@ -166,6 +186,21 @@ export async function altanaReport(): Promise<AltanaReport> {
     grid: gw ? { fills: gw.fills.length, roundTrips: gw.roundTrips.length, readAt: gw.readAt } : null,
     latest,
     leashes,
+    recent: recent
+      ? recent.map((l) => ({
+          agent: LEASH_POLICIES[l.slug]?.name ?? l.slug,
+          wallet: l.wallet,
+          dailyUsdt: l.dailyUsdt,
+          grantedAt: l.grantedAt,
+          grantTx: l.grantTx,
+          expiry: l.expiry,
+          revokedAt: l.revokedAt,
+          revokeTx: l.revokeTx,
+          firstActTx: l.firstActTx,
+          firstActAt: l.firstActAt,
+          ours: isTeam(l.wallet) || (l.owner !== null && isTeam(l.owner)),
+        }))
+      : null,
     grantCost,
   };
 }

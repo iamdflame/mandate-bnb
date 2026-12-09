@@ -397,6 +397,11 @@ const STATEMENTS: { name: string; run: () => Promise<unknown> }[] = [
       await pg!`alter table kernel_jobs add column if not exists status_at timestamptz`;
     },
   },
+  {
+    // The transaction that granted a user's leash, beside the one that revoked it: both shown with it (/altana, home).
+    name: "user_leashes_grant_tx",
+    run: () => pg!`alter table user_leashes add column if not exists grant_tx text`,
+  },
 ];
 
 let once: Promise<boolean> | null = null;

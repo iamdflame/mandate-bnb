@@ -25,7 +25,7 @@ const LIMIT = { capacity: 30, windowMs: 60_000 };
 export async function POST(request: Request) {
   const g = gate(request, LIMIT, CHAIN_ID);
   if (!g.allowed) return g.response;
-  let b: { wallet?: unknown; slug?: unknown; daily?: unknown; owner?: unknown };
+  let b: { wallet?: unknown; slug?: unknown; daily?: unknown; owner?: unknown; grantTx?: unknown };
   try {
     b = (await request.json()) as typeof b;
   } catch {
@@ -38,7 +38,8 @@ export async function POST(request: Request) {
   if (!isAddress(wallet)) return fail(400, "wallet must be a 0x address.", CHAIN_ID, g.headers);
   if (!isLeashSlug(slug)) return fail(400, "slug is yield-1 or guard-1.", CHAIN_ID, g.headers);
   if (!(daily >= LIMITS.minDailyUsdt && daily <= LIMITS.maxDailyUsdt)) return fail(400, "daily is out of bounds.", CHAIN_ID, g.headers);
-  const r = await recordLeash({ wallet: wallet as Address, slug, owner, dailyUsdt: daily });
+  const grantTx = typeof b.grantTx === "string" && /^0x[0-9a-fA-F]{64}$/.test(b.grantTx) ? (b.grantTx as `0x${string}`) : null;
+  const r = await recordLeash({ wallet: wallet as Address, slug, owner, dailyUsdt: daily, grantTx });
   if ("refused" in r) return fail(r.status, r.refused, CHAIN_ID, g.headers);
   after(() => runLeashes({ budgetMs: 45_000, force: r.leash.id }).then(() => undefined, () => undefined));
   return ok({ ...r.leash, agent: LEASH_POLICIES[slug].name }, { chainId: CHAIN_ID }, g.headers);

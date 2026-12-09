@@ -227,6 +227,49 @@ export default async function AltanaPage() {
             <ArrowRight size={16} className="k-btn__go" aria-hidden="true" />
           </Link>
         </div>
+        {r.recent && r.recent.length ? (
+          <ol className="al-acts al-leashes">
+            {r.recent.map((l) => {
+              const state = l.revokedAt ? "revoked" : l.expiry * 1000 < Date.now() ? "ran out" : "live";
+              return (
+                <li key={`${l.wallet}${l.agent}${l.grantedAt}`} className="al-act">
+                  <span className="al-act__who">{l.agent}</span>
+                  <span className="al-act__what">
+                    On{" "}
+                    <a className="k-mono" href={bscscanAddress(l.wallet)} target="_blank" rel="noreferrer">
+                      {short(l.wallet)}
+                    </a>
+                    , up to {l.dailyUsdt} USDT a day; {state === "revoked" ? "revoked by its owner" : state === "ran out" ? "ran out" : `live until ${day(l.expiry)}`}.
+                    {l.ours ? <span className="k-tag k-tag--ours al-leashes__ours">Ours, a test</span> : null}
+                  </span>
+                  <span className="al-act__when">
+                    <Ago iso={l.grantedAt} />
+                  </span>
+                  <span className="al-act__txs">
+                    {l.grantTx ? (
+                      <a className="k-mono" href={bscscanTx(l.grantTx)} target="_blank" rel="noreferrer" title="The grant">
+                        granted {l.grantTx.slice(0, 10)}
+                        <ArrowUpRight size={12} aria-hidden="true" />
+                      </a>
+                    ) : null}
+                    {l.firstActTx ? (
+                      <a className="k-mono" href={bscscanTx(l.firstActTx)} target="_blank" rel="noreferrer" title="What the agent did through it first">
+                        acted {l.firstActTx.slice(0, 10)}
+                        <ArrowUpRight size={12} aria-hidden="true" />
+                      </a>
+                    ) : null}
+                    {l.revokeTx ? (
+                      <a className="k-mono" href={bscscanTx(l.revokeTx)} target="_blank" rel="noreferrer" title="The revoke">
+                        revoked {l.revokeTx.slice(0, 10)}
+                        <ArrowUpRight size={12} aria-hidden="true" />
+                      </a>
+                    ) : null}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        ) : null}
 
         <h2 className="k-h2 al-h2">What Altana does, and what we add</h2>
         <div className="al-split">

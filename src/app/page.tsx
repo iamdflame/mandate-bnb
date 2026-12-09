@@ -17,6 +17,8 @@ import { withTimeout } from "@/lib/cache";
 import { warm } from "@/lib/data/snapshots";
 import { testnetListings } from "@/lib/testnet/sellers";
 import { viewGraveCounts } from "@/lib/view/trust";
+import { recentLeashes } from "@/lib/leash/store";
+import { isTeam } from "@/lib/team";
 import { answeredAgo, poseOf } from "@/lib/view/state";
 
 export const metadata: Metadata = {
@@ -60,14 +62,21 @@ const since = (iso: string | null) => {
  * with its own transactions, the leash, and what failed.
  */
 export default async function Home() {
-  const [home, market, jobs, graves, founders] = await Promise.all([
+  const [home, market, jobs, graves, founders, leashes] = await Promise.all([
     viewHome(),
     viewMarket({ view: "ready", limit: 50 }),
     viewJobs(),
     viewGraveCounts(),
     // Each founder as the marketplace last read it. They used to be looked up in the first fifty ready agents, so one further down was drawn "not answering" while it answered.
     Promise.all(FOUNDERS.map((f) => withTimeout(viewAgent(f.id).catch(() => null), 4_000))),
+    withTimeout(recentLeashes(20).catch(() => null), 4_000),
   ]);
+  /*
+    The receipt a leash is worth: a wallet we do not operate gave an agent a
+    leash, the agent acted through it, and the owner took it back. The latest
+    one that did all three is shown with its transactions; ours never are.
+  */
+  const receipt = (leashes ?? []).find((l) => !isTeam(l.wallet) && !(l.owner && isTeam(l.owner)) && l.firstActTx && l.revokeTx) ?? null;
   await withTimeout(warm(["testnet-sellers"]).catch(() => undefined), 4_000);
   // Agents a visitor can hire free on BNB's testnet, in test $U: counted apart, never added to mainnet's figure.
   const testnetReady = testnetListings().filter((a) => a.hireable).length;
@@ -378,6 +387,19 @@ export default async function Home() {
                 <dd>One tap, on chain, any time.</dd>
               </div>
             </dl>
+            {receipt ? (
+              <p className="h-leash__receipt">
+                On {new Date(receipt.grantedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })} a wallet we do not run put {receipt.slug === "yield-1" ? "Yield-1" : "Guard-1"} on a leash of {receipt.dailyUsdt} USDT a day. It{" "}
+                <a href={`https://bscscan.com/tx/${receipt.firstActTx}`} target="_blank" rel="noreferrer">
+                  {receipt.slug === "yield-1" ? "supplied the wallet's USDT to Venus" : "repaid the wallet's Venus debt"}
+                </a>
+                , and the owner{" "}
+                <a href={`https://bscscan.com/tx/${receipt.revokeTx}`} target="_blank" rel="noreferrer">
+                  revoked it in one transaction
+                </a>
+                {receipt.revokedAt && receipt.firstActAt ? `, ${Math.max(1, Math.round((Date.parse(receipt.revokedAt) - Date.parse(receipt.firstActAt)) / 60_000))} minutes later` : ""}.
+              </p>
+            ) : null}
             <div className="k-row">
               <Link href="/leash" className="k-btn k-btn--primary">
                 Put Guard-1 on a leash <ArrowRight size={16} className="k-btn__go" aria-hidden="true" />

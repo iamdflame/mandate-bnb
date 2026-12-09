@@ -18,6 +18,9 @@ import type { CallInput } from "@/lib/market/inputs";
 import { readAbout } from "./AboutLine";
 import { DEMO_ADDRESS } from "@/lib/demo-address";
 import { askFor, dollars, labelOf } from "@/lib/market/fields";
+import { ESCROW } from "@/lib/escrow/contracts";
+
+const ESCROW_TOKEN = ESCROW.paymentToken;
 
 /**
  * Putting an agent to work, in five steps: review, permissions, confirm,
@@ -235,7 +238,13 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
     the buyer's money waits in the contract until the work arrives, and the
     chain records the hire against the agent. A buyer offered both chooses.
   */
-  const [mode, setMode] = useState<"escrow" | "call">(offer.escrow ? "escrow" : "call");
+  /*
+    One path first: the single signature for a few cents when the agent sells
+    its answer that way, escrow when it does not. Escrow, several steps unless
+    the wallet batches them, is the choice of a buyer who wants the payment
+    protected, not the default a first-time visitor has to get through (9 Dec).
+  */
+  const [mode, setMode] = useState<"escrow" | "call">(offer.x402 ? "call" : offer.escrow ? "escrow" : "call");
   const viaEscrow = Boolean(offer.escrow) && (mode === "escrow" || !offer.x402);
   const both = Boolean(offer.escrow && offer.x402);
   const escrowPrice = offer.escrow ? `${formatUnits(BigInt(offer.escrow.budget), 18)} $U` : null;
@@ -404,15 +413,6 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
         {both ? (
           <fieldset className="x-hire__modes">
             <legend className="x-hire__h x-hire__h--sm">How you pay</legend>
-            <label className={mode === "escrow" ? "x-hire__mode x-hire__mode--on" : "x-hire__mode"}>
-              <input type="radio" name={`pay-${offer.tokenId}`} checked={mode === "escrow"} onChange={() => setMode("escrow")} />
-              <span>
-                <span className="x-hire__mode-t">
-                  Escrowed job, {escrowPrice} <span className="x-tag">Recommended</span>
-                </span>
-                <span className="x-hire__mode-d">Held in BNB Chain&apos;s escrow until it delivers, and yours again if it does not. A few transactions, or one where your wallet batches them.</span>
-              </span>
-            </label>
             <label className={mode === "call" ? "x-hire__mode x-hire__mode--on" : "x-hire__mode"}>
               <input type="radio" name={`pay-${offer.tokenId}`} checked={mode === "call"} onChange={() => setMode("call")} />
               <span>
@@ -421,6 +421,16 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
                   {offer.x402!.transferMethod === "permit2"
                     ? "One approval and one signature for exactly the price. The answer comes back at once."
                     : "One signature for exactly the price, and no gas. The answer comes back at once."}
+                </span>
+              </span>
+            </label>
+            <label className={mode === "escrow" ? "x-hire__mode x-hire__mode--on" : "x-hire__mode"}>
+              <input type="radio" name={`pay-${offer.tokenId}`} checked={mode === "escrow"} onChange={() => setMode("escrow")} />
+              <span>
+                <span className="x-hire__mode-t">Protect the payment: escrowed job, {escrowPrice}</span>
+                <span className="x-hire__mode-d">Held in BNB Chain&apos;s escrow until it delivers, and yours again if it does not. A few transactions, or one where your wallet batches them.</span>
+                <span className="x-hire__mode-d">
+                  Paid in $U, a BEP-20 token (<span className="x-mono">{ESCROW_TOKEN.slice(0, 6)}…{ESCROW_TOKEN.slice(-4)}</span>): you approve exactly the price, never more.
                 </span>
               </span>
             </label>

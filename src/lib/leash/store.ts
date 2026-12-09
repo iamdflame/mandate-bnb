@@ -9,7 +9,9 @@
 import type { Address } from "viem";
 import { sql as pg } from "@/lib/db/client";
 import { ensureTables } from "@/lib/db/tables";
-import { readKey } from "@/lib/chain/keystore";
+import { KEYSTORE, readKey } from "@/lib/chain/keystore";
+import { marketClient } from "@/lib/chain/market";
+import type { Hex } from "viem";
 import { sessionPublicFor } from "./keys";
 import type { LeashSlug } from "./policy";
 
@@ -25,6 +27,8 @@ export interface UserLeash {
   grantedAt: string;
   revokedAt: string | null;
   revokeTx: string | null;
+  /** The grant's transaction, when the wallet sent it and the chain shows it touched the KeyStore. */
+  grantTx: string | null;
 }
 
 export interface LeashRun {
@@ -47,8 +51,10 @@ type Row = {
   granted_at: Date | string;
   revoked_at: Date | string | null;
   revoke_tx: string | null;
+  grant_tx?: string | null;
 };
-const iso = (d: Date | string) => (typeof d === "string" ? d : d.toISOString());
+// The driver can hand back a timestamp as Postgres prints it ("2026-09-25 16:46:09+00"): always ISO out.
+const iso = (d: Date | string) => new Date(d).toISOString();
 const toLeash = (r: Row): UserLeash => ({
   id: r.id,
   wallet: r.wallet,
@@ -61,12 +67,36 @@ const toLeash = (r: Row): UserLeash => ({
   grantedAt: iso(r.granted_at),
   revokedAt: r.revoked_at ? iso(r.revoked_at) : null,
   revokeTx: r.revoke_tx,
+  grantTx: r.grant_tx ?? null,
 });
 
 export const leashId = (wallet: string, slug: string) => `${slug}:${wallet.toLowerCase()}`;
 
+/** Whether a transaction landed and touched the KeyStore: what a grant's hash must show before it is kept. */
+async function grantLanded(tx: Hex): Promise<boolean> {
+  if (!/^0x[0-9a-fA-F]{64}$/.test(tx)) return false;
+  const r = await marketClient.getTransactionReceipt({ hash: tx });
+  return r.status === "success" && r.logs.some((l) => l.address.toLowerCase() === KEYSTORE.toLowerCase());
+}
+
+/** A leash with the first thing its agent did through it: the transaction, and when. */
+export type LeashWithAct = UserLeash & { firstActTx: string | null; firstActAt: string | null };
+
+/** The latest leashes on users' own wallets, newest first, each with its agent's first action, for the public record (/altana, home). */
+export async function recentLeashes(limit = 8): Promise<LeashWithAct[] | null> {
+  if (!pg) return null;
+  await ensureTables();
+  const rows = (await pg`
+    select l.*,
+      (select r.txs->0->>'tx' from leash_runs r where r.leash_id = l.id and jsonb_array_length(r.txs) > 0 order by r.at asc limit 1) as first_tx,
+      (select r.at from leash_runs r where r.leash_id = l.id and jsonb_array_length(r.txs) > 0 order by r.at asc limit 1) as first_at
+    from user_leashes l order by l.granted_at desc limit ${limit}
+  `) as (Row & { first_tx: string | null; first_at: Date | string | null })[];
+  return rows.map((r) => ({ ...toLeash(r), firstActTx: r.first_tx, firstActAt: r.first_at ? iso(r.first_at) : null }));
+}
+
 /** Records a leash once the KeyStore shows our agent's key valid on the wallet. */
-export async function recordLeash(opts: { wallet: Address; slug: LeashSlug; owner: Address | null; dailyUsdt: number }): Promise<{ leash: UserLeash } | { refused: string; status: number }> {
+export async function recordLeash(opts: { wallet: Address; slug: LeashSlug; owner: Address | null; dailyUsdt: number; grantTx?: Hex | null }): Promise<{ leash: UserLeash } | { refused: string; status: number }> {
   if (!pg) return { refused: "This deployment keeps no database.", status: 503 };
   const pub = sessionPublicFor(opts.wallet, opts.slug);
   if (!pub) return { refused: "This deployment holds no leash key.", status: 503 };
@@ -75,11 +105,13 @@ export async function recordLeash(opts: { wallet: Address; slug: LeashSlug; owne
   if (!entry.valid || !entry.expiry) return { refused: "The chain does not show this leash yet. Grant it first, then try again once it confirms.", status: 409 };
   await ensureTables();
   const id = leashId(opts.wallet, opts.slug);
+  // A hash the browser sends is kept only when the chain shows a transaction that landed and touched the KeyStore.
+  const grantTx = opts.grantTx ? ((await grantLanded(opts.grantTx).catch(() => false)) ? opts.grantTx.toLowerCase() : null) : null;
   await pg`
-    insert into user_leashes (id, wallet, slug, owner, key_id, public_key, daily_usdt, expiry)
-    values (${id}, ${opts.wallet.toLowerCase()}, ${opts.slug}, ${opts.owner?.toLowerCase() ?? null}, ${pub.keyId}, ${pub.publicKey}, ${String(opts.dailyUsdt)}, ${entry.expiry})
+    insert into user_leashes (id, wallet, slug, owner, key_id, public_key, daily_usdt, expiry, grant_tx)
+    values (${id}, ${opts.wallet.toLowerCase()}, ${opts.slug}, ${opts.owner?.toLowerCase() ?? null}, ${pub.keyId}, ${pub.publicKey}, ${String(opts.dailyUsdt)}, ${entry.expiry}, ${grantTx})
     on conflict (id) do update set expiry = excluded.expiry, daily_usdt = excluded.daily_usdt, owner = coalesce(excluded.owner, user_leashes.owner),
-      granted_at = now(), revoked_at = null, revoke_tx = null
+      granted_at = now(), revoked_at = null, revoke_tx = null, grant_tx = excluded.grant_tx
   `;
   return { leash: (await leashById(id))! };
 }

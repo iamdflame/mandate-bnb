@@ -219,3 +219,7 @@
   .h-steps[data-in] .h-step__crowd .k-char { opacity: 1; transform: none; }
   .h-flow[data-in]::before, .h-flow[data-in] .h-flow__n { animation: none; transform: none; }
 }
+
+/* A leash an outside wallet granted, the agent acted through, and the owner revoked: its transactions, in a sentence. */
+.h-leash__receipt { margin: 0; max-width: 60ch; font-size: 0.9375rem; line-height: 1.55; color: var(--c-text-2); }
+.h-leash__receipt a { color: var(--c-text); text-underline-offset: 3px; }

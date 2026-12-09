@@ -61,7 +61,14 @@ export async function refreshKernelStatuses(opts: { budgetMs: number; limit?: nu
   return { read, settled, failed, left: queue.length };
 }
 
-let every: { at: number; map: Map<string, KernelRecord> } | null = null;
+/*
+  Everything an agent's lookup needs, worked out once per refresh: the record
+  by wallet, the wallet each agent is paid at, and how many agents share each
+  wallet. A lookup is then a map read. Reading them per agent re-read a file
+  and rebuilt the quote map for each of 767 agents on every listing, and the
+  build's prerender went past its 60 seconds a page (9 Dec).
+*/
+let every: { at: number; map: Map<string, KernelRecord>; providerOf: Map<string, string>; shared: Map<string, number> } | null = null;
 /** When the index begins: the timestamp of the earliest block it holds, read once per instance. */
 let windowStart: { block: string; iso: string } | null = null;
 
@@ -128,18 +135,19 @@ export async function warmKernelRecords(): Promise<void> {
     const b = await marketClient.getBlock({ blockNumber: BigInt(first.block) }).catch(() => null);
     windowStart = b ? { block: first.block, iso: new Date(Number(b.timestamp) * 1000).toISOString() } : null;
   }
-  const ours = new Set(OUR_IDS.map((id) => ourProvider(id)?.toLowerCase()).filter((w): w is string => Boolean(w)));
-  every = { at: Date.now(), map: aggregate(rows, { now: Math.floor(Date.now() / 1000), ours, team: isTeam, since: windowStart?.iso ?? null }) };
-}
-
-/** How many listed agents are paid at each wallet, from the census's escrow quotes. */
-function sharing(): Map<string, number> {
-  const n = new Map<string, number>();
-  for (const q of Object.values(escrowQuoteMap())) {
+  const ourWallets = new Map(OUR_IDS.map((id) => [id, ourProvider(id)?.toLowerCase() ?? null] as const).filter((e): e is [string, string] => Boolean(e[1])));
+  const ours = new Set(ourWallets.values());
+  // The wallet each agent is paid at: its escrow quote's provider, or ours for our own four.
+  const providerOf = new Map<string, string>();
+  const shared = new Map<string, number>();
+  for (const [tokenId, q] of Object.entries(escrowQuoteMap())) {
     const w = q.provider?.toLowerCase();
-    if (w) n.set(w, (n.get(w) ?? 0) + 1);
+    if (!w) continue;
+    providerOf.set(tokenId, w);
+    shared.set(w, (shared.get(w) ?? 0) + 1);
   }
-  return n;
+  for (const [tokenId, w] of ourWallets) if (!providerOf.has(tokenId)) providerOf.set(tokenId, w);
+  every = { at: Date.now(), map: aggregate(rows, { now: Math.floor(Date.now() / 1000), ours, team: isTeam, since: windowStart?.iso ?? null }), providerOf, shared };
 }
 
 /**
@@ -151,12 +159,13 @@ export function kernelRecordOf(provider: string | null | undefined): KernelRecor
   if (!provider) return null;
   const w = provider.toLowerCase();
   const r = every?.map.get(w);
-  return r && (r.decided > 0 || r.tests.decided > 0) ? { ...r, agents: Math.max(1, sharing().get(w) ?? 1) } : null;
+  return r && (r.decided > 0 || r.tests.decided > 0) ? { ...r, agents: Math.max(1, every?.shared.get(w) ?? 1) } : null;
 }
 
-/** An agent's record: the wallet its escrow quote names, or ours for our own four. */
+/** An agent's record: the wallet its escrow quote names, or ours for our own four. A map read; null until the record is read. */
 export function kernelRecordFor(tokenId: string, escrowProvider?: string | null): KernelRecord | null {
-  return kernelRecordOf(escrowProvider ?? escrowQuoteMap()[tokenId]?.provider ?? ourProvider(tokenId));
+  if (!every) return null;
+  return kernelRecordOf(escrowProvider ?? every.providerOf.get(tokenId) ?? null);
 }
 
 /** How many jobs it delivered for buyers outside MANDATE, for ordering; 0 when none or unread. */
