@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ArrowUpRight, Check, ChevronRight, Gift, HelpCircle, ShieldCheck, Zap } from "lucide-react";
+import { ArrowUpRight, Check, ChevronRight, Columns3, Gift, HelpCircle, ShieldCheck, Zap } from "lucide-react";
 import AppShell from "@/components/v2/shell/AppShell";
 import Agent from "@/components/characters/Agent";
 import { took as inWords } from "@/components/x/AgentTile";
@@ -372,6 +372,12 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
                 <a href={sponsor ? "#sponsored" : "#try"} className="k-btn k-btn--lg">
                   <Gift size={17} aria-hidden="true" /> Try it free
                 </a>
+              ) : null}
+              {/* Its free answer beside every other agent's in the job, to the same question (/ask). */}
+              {l.category && (freeKind === "house" || freeKind === "sdk") ? (
+                <Link href={`/ask/${l.category}`} className="k-btn k-btn--ghost" title={`Ask every ${CATEGORY_LABEL[l.category].toLowerCase()} agent the same question, free, and compare their answers`}>
+                  <Columns3 size={16} aria-hidden="true" /> Ask every agent
+                </Link>
               ) : null}
               <CompareToggle tokenId={l.tokenId} name={l.name} variant="label" />
               <a className="k-btn k-btn--ghost" href={`https://bscscan.com/nft/${IDENTITY_REGISTRY}/${l.tokenId}`} target="_blank" rel="noreferrer">

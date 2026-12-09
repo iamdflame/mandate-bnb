@@ -167,7 +167,7 @@
 .k-gauge__zone[data-z="green"] { background: rgba(19, 185, 138, 0.6); border-radius: 0 999px 999px 0; }
 .k-gauge__mark { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--c-text); box-shadow: 0 0 0 3px var(--c-surface), 0 2px 8px rgba(0, 0, 0, 0.5); }
 .k-gauge__ticks { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; font-size: 0.6875rem; color: var(--c-text-3); }
-.k-gauge__ticks span { position: absolute; transform: translateX(-50%); }
+.k-gauge__ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .k-gauge__ticks span:last-child { transform: translateX(-100%); }
 .k-bars { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .k-bars li { display: grid; grid-template-columns: minmax(70px, 30%) minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 0.8125rem; }

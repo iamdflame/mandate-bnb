@@ -191,6 +191,11 @@ export const PRED = {
   x402: (l: Listing) => Boolean(l.quote) || l.declaresPayment,
   job: (l: Listing) => hirePath(l).rails.some((r) => r.kind === "mandate"),
   tryFree: (l: Listing) => tryFreeKind(l) !== null,
+  // What /ask puts its question to: a free answer that costs nobody anything (ours, or a seller's own).
+  askable: (l: Listing) => {
+    const k = tryFreeKind(l);
+    return k === "house" || k === "sdk";
+  },
 } as const;
 
 /**

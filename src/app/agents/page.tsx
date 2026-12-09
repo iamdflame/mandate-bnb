@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowDownUp, Check, HelpCircle, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownUp, ArrowRight, Check, HelpCircle, Search, SlidersHorizontal, X } from "lucide-react";
 import { testnetListings } from "@/lib/testnet/sellers";
 import { warm } from "@/lib/data/snapshots";
 import AppShell from "@/components/v2/shell/AppShell";
@@ -140,6 +140,8 @@ export default async function AgentsPage({
   const scope = q.category ? all.filter((l) => l.category === q.category) : all;
   const count = (pred: (l: (typeof all)[number]) => boolean) => scope.filter(pred).length;
   const tabCount: Record<View, number> = { ready: count(PRED.hireable), free: count(PRED.tryFree), checked: count(PRED.checked), all: scope.length };
+  // One question to every agent that answers this job free (/ask asks eight at most).
+  const askN = (c: Category) => Math.min(8, all.filter((l) => l.category === c && PRED.askable(l)).length);
 
   const Toggle = ({ k, label, n }: { k: keyof Query; label: string; n: number }) => {
     const on = Boolean(q[k]);
@@ -225,7 +227,16 @@ export default async function AgentsPage({
             <p className="k-lede k-rise" style={{ ["--i" as string]: 1 }}>
               {cat ? JOB[cat].line : "Four jobs on BNB Chain. Pick one, or tell us what you need done."}
             </p>
-            <p className="k-src k-rise" style={{ ["--i" as string]: 2 }}>
+            {!cat || askN(cat) > 1 ? (
+              <p className="mk-head__ask k-rise" style={{ ["--i" as string]: 2 }}>
+                <Link href={cat ? `/ask/${cat}` : "/ask"} className="k-btn k-btn--sm">
+                  {cat ? `Ask all ${askN(cat)} at once, free` : "Ask every agent at once, free"}
+                  <ArrowRight size={16} className="k-btn__go" aria-hidden="true" />
+                </Link>
+                <span className="k-small">One question, every answer side by side.</span>
+              </p>
+            ) : null}
+            <p className="k-src k-rise" style={{ ["--i" as string]: 3 }}>
               <span className={`k-dot ${census.stale ? "" : "k-dot--live"}`} aria-hidden="true" />
               {census.at ? (
                 <Ago iso={census.at} prefix={census.hot ? `We call the ${census.hot} agents that answered in the last day every ${HOT_EVERY_MINUTES} min, the rest in turn. Last call` : "Last call to an agent"} />

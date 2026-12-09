@@ -46,7 +46,19 @@ export interface DrawnPreview {
   note: string | null;
 }
 
-export type Drawn = DrawnHealth | DrawnRanking | DrawnGrid | DrawnRanges | DrawnPreview;
+/** One venue recommended, with its rate: a yield agent's pick for the amount it was asked about. */
+export interface DrawnPick {
+  kind: "pick";
+  venue: string;
+  pct: number;
+  /** Which rate it stated: "Net realised APR", "Net APR", "APY". */
+  basis: string;
+  sizeUsd: number | null;
+  /** Its own reason for advising against a move, when it gave one. */
+  declined: string | null;
+}
+
+export type Drawn = DrawnHealth | DrawnRanking | DrawnGrid | DrawnRanges | DrawnPreview | DrawnPick;
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => Boolean(v) && typeof v === "object" && !Array.isArray(v);
@@ -240,11 +252,146 @@ function preview(answer: unknown): DrawnPreview | null {
   return { kind: "preview", returns, examples, note: str(answer.note, 240) };
 }
 
+/** A pick's rate keys, the net figure first: what the money would earn after the cost of moving it. */
+const PICK_RATE: [string, string][] = [
+  ["netRealisedAprPct", "Net realised APR"],
+  ["net_realised_apr_pct", "Net realised APR"],
+  ["netAprPct", "Net APR"],
+  ["net_apr_pct", "Net APR"],
+  ["netApyPct", "Net APY"],
+  ["net_apy_pct", "Net APY"],
+  ["realisedAprPct", "Realised APR"],
+  ["aprPct", "APR"],
+  ["apr_pct", "APR"],
+  ["apyPct", "APY"],
+  ["apy_pct", "APY"],
+  ["supplyApyPct", "Supply APY"],
+  ["supply_apy_pct", "Supply APY"],
+];
+
+/** A venue as sent; one sent all in lower case ("venus") gets its capital, nothing else. */
+const venueName = (v: string) => (v === v.toLowerCase() ? v.charAt(0).toUpperCase() + v.slice(1) : v);
+
+function pickOf(answer: unknown): DrawnPick | null {
+  for (const o of layers(answer)) {
+    const venue = str(pick(o, ["venue", "recommendedVenue", "recommended_venue"]), 48);
+    if (!venue) continue;
+    const rk = PICK_RATE.find(([k]) => num(o[k]) !== null);
+    if (!rk) continue;
+    return {
+      kind: "pick",
+      venue: venueName(venue),
+      pct: num(o[rk[0]])!,
+      basis: rk[1],
+      sizeUsd: num(pick(o, ["sizeUsd", "size_usd", "amountUsd", "amount_usd"])),
+      declined: str(pick(o, ["declineReason", "decline_reason"]), 200),
+    };
+  }
+  return null;
+}
+
 /** Every shape an answer can be drawn as, most telling first. */
 export function drawAnswer(raw: unknown): Drawn[] {
   const answer = parseAnswer(raw);
   const p = preview(answer);
   if (p) return [p];
-  const found: (Drawn | null)[] = [health(answer), ranges(answer), grid(answer), ranking(answer)];
+  // A ranking of two or more says more than one pick; a pick stands in when there is no ranking.
+  const found: (Drawn | null)[] = [health(answer), ranges(answer), grid(answer), ranking(answer) ?? pickOf(answer)];
   return found.filter((d): d is Drawn => d !== null);
+}
+
+/** The one figure an answer leads with, for lining several agents' answers up. */
+export interface Headline {
+  label: string;
+  value: string;
+  /** The number itself, for telling whether agents agree; null when the figure is not one number. */
+  n: number | null;
+  /** Positions: how many it counted, beside how many of them are in range (`n`). */
+  of?: number;
+}
+
+const fig = (n: number, digits = 2) => n.toLocaleString("en-US", { maximumFractionDigits: digits });
+
+/**
+ * What an answer leads with, from its first drawing: a health factor, the best
+ * rate, a grid's span, how many positions sit in range. A preview of paid work
+ * leads with no figure. Every value is one the agent sent.
+ */
+export function headline(drawn: Drawn[]): Headline | null {
+  const d = drawn[0];
+  if (!d) return null;
+  switch (d.kind) {
+    case "health":
+      if (d.noDebt || d.hf === null) return { label: "Health factor", value: "No debt", n: null };
+      // Two places, as the gauge draws it.
+      return { label: "Health factor", value: d.hf.toFixed(2), n: d.hf };
+    case "ranking": {
+      const top = d.rows[0];
+      return top ? { label: "Best rate", value: `${fig(top.pct)}% ${top.label}`, n: top.pct } : null;
+    }
+    case "grid": {
+      const hi = d.levels[0]!.price;
+      const lo = d.levels[d.levels.length - 1]!.price;
+      return { label: "Grid", value: `${d.levels.length} levels, ${fig(lo)} to ${fig(hi)}`, n: d.levels.length };
+    }
+    case "ranges": {
+      const open = d.rows.filter((r) => !r.closed);
+      const inside = open.filter((r) => r.inRange).length;
+      return { label: "In range", value: `${inside} of ${open.length}`, n: inside, of: open.length };
+    }
+    case "pick":
+      return { label: "Best rate", value: `${fig(d.pct)}% ${d.venue}`, n: d.pct };
+    case "preview":
+      return null;
+  }
+}
+
+/** Numbers that agree: every one within half a percent of the middle one. Needs two or more. */
+export function agree(values: number[]): boolean | null {
+  if (values.length < 2) return null;
+  const s = [...values].sort((a, b) => a - b);
+  const mid = s[Math.floor(s.length / 2)]!;
+  return s.every((v) => Math.abs(v - mid) <= Math.max(Math.abs(mid) * 0.005, 1e-9));
+}
+
+/** The figures that are facts about the wallet, which agents asked the same question should agree on. */
+export const FACTS = new Set(["Health factor", "In range"]);
+
+/**
+ * What agents asked the same question agree on, from their headlines:
+ *
+ *   same    every one read the same figure (a health factor within half a
+ *           percent, "No debt" only with "No debt"; positions by both counts)
+ *   counts  positions: the same number in range, out of different counts
+ *           (one agent counts closed positions, another does not)
+ *   split   they read different figures
+ *
+ * Null when fewer than two read it, or when the figure is a choice each agent
+ * makes (a best rate, a grid) rather than a fact about the wallet.
+ */
+export type Consensus = { kind: "same"; value: string } | { kind: "counts"; inside: number; totals: number[] } | { kind: "split" };
+
+export function consensus(heads: Headline[]): Consensus | null {
+  if (heads.length < 2) return null;
+  const first = heads[0]!;
+  if (!FACTS.has(first.label) || heads.some((h) => h.label !== first.label)) return null;
+  if (first.label === "Health factor") {
+    const nums = heads.map((h) => h.n);
+    if (nums.every((n) => n === null)) return { kind: "same", value: first.value };
+    if (nums.some((n) => n === null)) return { kind: "split" };
+    if (!agree(nums as number[])) return { kind: "split" };
+    // Agreeing within half a percent can still differ in the last place shown: say the span, not one of them.
+    const lo = Math.min(...(nums as number[])).toFixed(2);
+    const hi = Math.max(...(nums as number[])).toFixed(2);
+    return { kind: "same", value: lo === hi ? lo : `${lo} to ${hi}` };
+  }
+  if (new Set(heads.map((h) => h.n)).size > 1) return { kind: "split" };
+  const totals = [...new Set(heads.map((h) => h.of ?? 0))].sort((a, b) => a - b);
+  return totals.length === 1 ? { kind: "same", value: first.value } : { kind: "counts", inside: first.n ?? 0, totals };
+}
+
+/** Whether they agree outright: true only when every one read the same figure. */
+export function agreeOn(heads: Headline[]): boolean | null {
+  const c = consensus(heads);
+  return c === null ? null : c.kind === "same";
 }

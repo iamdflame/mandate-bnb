@@ -119,6 +119,12 @@ export async function searchMarket(params: { q?: string; job?: string; view?: st
   };
 }
 
+/** Every job's agents in one view, in the page's order: one read of the market for all four. */
+export async function marketByJob(view: string): Promise<Record<Category, MarketCard[]>> {
+  const all = await loaded();
+  return Object.fromEntries(CATEGORIES.map((c) => [c, applyQuery(all, parseQuery({ q: "", category: c, view })).shown.map((l) => card(l, hirePath(l)))])) as Record<Category, MarketCard[]>;
+}
+
 /** One agent, as its page states it. Null when it is not listed under one of the four jobs. */
 export async function marketAgent(tokenId: string): Promise<MarketAgent | null> {
   const l = (await loaded()).find((x) => x.tokenId === tokenId);

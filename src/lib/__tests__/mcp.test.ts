@@ -20,6 +20,7 @@ const READ_TOOLS = [
   "get_agent",
   "list_jobs",
   "try_agent",
+  "ask_every_agent",
   "get_price",
   "check_agent",
   "build_prompt",

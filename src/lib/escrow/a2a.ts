@@ -294,6 +294,9 @@ export async function notifyFunded(a2a: string, jobId: string, inputs: Record<st
 }
 
 /** The free answer an agent on BNB's SDK gives over A2A to a plain text task. */
+/** A free try the agent answered with a JSON-RPC error: it is up, and declined to do this free. */
+export class FreeRefused extends Error {}
+
 export async function tryFree(a2a: string, task: string): Promise<unknown> {
   const res = await safeFetch(a2a, {
     method: "POST",
@@ -303,7 +306,8 @@ export async function tryFree(a2a: string, task: string): Promise<unknown> {
     maxBytes: 256 * 1024,
   });
   const j = JSON.parse(res.text) as { result?: { artifacts?: { parts?: { kind?: string; text?: string; data?: unknown }[] }[]; parts?: { kind?: string; text?: string; data?: unknown }[] }; error?: { message?: string } };
-  if (j.error) throw new Error(j.error.message ?? "it answered with an error");
+  // It answered, and its answer was a refusal: up, but not doing this free.
+  if (j.error) throw new FreeRefused(j.error.message ?? "it answered with an error");
   const parts = [...(j.result?.artifacts?.flatMap((a) => a.parts ?? []) ?? []), ...(j.result?.parts ?? [])];
   const p = parts.find((x) => x.kind === "data" || x.kind === "text");
   if (!p) throw new Error("its answer carried no text or data");

@@ -40,6 +40,7 @@ import { payAndCall } from "@/lib/x402/pay-server";
 import { toJson } from "@/lib/chain/session-store";
 import { buildPrompt, promptUrl } from "@/lib/build/prompt";
 import { SITE } from "@/lib/site";
+import { consensus, drawAnswer, headline, parseAnswer } from "@/lib/view/answer";
 
 const HOST = SITE;
 
@@ -174,6 +175,87 @@ const listJobs: Handler = async () => {
 
 const tryAgent: Handler = async (a) =>
   site(`/api/try`, { method: "POST", body: { tokenId: tokenIdOf(a), inputs: inputsOf(a) } });
+
+type AskLine =
+  | { type: "asked"; wallet: string | null; demo: boolean; amount: string | null; at: string; agents: { tokenId: string; name: string; ours: boolean; price: string | null; hire: string }[] }
+  | { type: "answer"; tokenId: string; ms: number; result: { kind: string; task?: string; answer?: unknown; reason?: string } }
+  | { type: "done"; ms: number };
+
+/** An answer small enough to hand an assistant whole; a longer one is cut, and says so. */
+function clipped(v: unknown, max = 6000): unknown {
+  const text = typeof v === "string" ? v : JSON.stringify(v);
+  if (text === undefined || text.length <= max) return v;
+  return `${text.slice(0, max)}… (cut at ${max} characters; the agent sent ${text.length})`;
+}
+
+/**
+ * Every agent in a job asked the same question through /api/ask, read to the
+ * end of its stream: each one's answer, how long it took, what it leads with,
+ * and whether the ones that read the same fact agree.
+ */
+const askEveryAgent: Handler = async (a) => {
+  const job = jobOf(a);
+  if (!job) throw new Error(`job is required: one of ${CATEGORIES.join(", ")}.`);
+  const wallet = str(a, "wallet");
+  const amount = str(a, "amount");
+  const r = await fetch(`${HOST}/api/ask`, {
+    method: "POST",
+    headers: { accept: "application/x-ndjson", "user-agent": "mandate-mcp", "content-type": "application/json" },
+    body: JSON.stringify({ job, ...(wallet ? { wallet } : {}), ...(amount ? { amount } : {}) }),
+    signal: AbortSignal.timeout(58_000),
+  });
+  if (!r.ok) {
+    const j = (await r.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(j?.error ?? `MANDATE answered ${r.status}.`);
+  }
+  const lines = (await r.text())
+    .split("\n")
+    .filter((l) => l.trim())
+    .map((l) => JSON.parse(l) as AskLine);
+  const asked = lines.find((l): l is Extract<AskLine, { type: "asked" }> => l.type === "asked");
+  if (!asked) throw new Error("MANDATE sent no list of agents asked.");
+  const done = lines.find((l): l is Extract<AskLine, { type: "done" }> => l.type === "done");
+  const byId = new Map(asked.agents.map((x) => [x.tokenId, x]));
+  const answers = lines
+    .filter((l): l is Extract<AskLine, { type: "answer" }> => l.type === "answer")
+    .map((l) => {
+      const ag = byId.get(l.tokenId);
+      const res = l.result;
+      const lead = res.kind === "answer" ? headline(drawAnswer(parseAnswer(res.answer))) : null;
+      return {
+        tokenId: l.tokenId,
+        name: ag?.name ?? null,
+        ours: ag?.ours ?? false,
+        price: ag?.price ?? null,
+        ms: l.ms,
+        outcome: res.kind,
+        leadsWith: lead,
+        task: res.task ?? null,
+        ...(res.kind === "answer" ? { answer: clipped(res.answer) } : { reason: res.reason ?? null }),
+        hire: ag?.hire ?? `${HOST}/agents/${l.tokenId}#call`,
+      };
+    });
+  const leads = answers.map((x) => x.leadsWith).filter((h): h is NonNullable<typeof h> => h !== null);
+  const same = leads.filter((h) => h.label === leads[0]?.label);
+  const c = consensus(same);
+  const what = same[0]?.label.toLowerCase() ?? "figure";
+  return {
+    job,
+    about: asked.wallet ? (asked.demo ? `MANDATE's demo account ${asked.wallet}, since no wallet was named` : asked.wallet) : `$${asked.amount ?? "1000"}`,
+    askedAt: asked.at,
+    tookMs: done?.ms ?? null,
+    agents: answers,
+    agreement: !c
+      ? null
+      : c.kind === "same"
+        ? `Every agent that read the ${what} agrees: ${c.value}.`
+        : c.kind === "counts"
+          ? `They agree ${c.inside} of the positions are in range, but count ${c.totals.join(" or ")} positions.`
+          : `They read different figures for the ${what}; compare before hiring.`,
+    page: `${HOST}/ask/${job}`,
+    note: "Free: nothing was paid or signed, and nothing counts as a hire. Each answer is the agent's own, as it sent it.",
+  };
+};
 
 interface Quote {
   kind: string;
@@ -561,6 +643,22 @@ export const TOOLS: Array<ToolSpec & { handler: Handler }> = [
       "Try an agent free before paying, where it offers that: MANDATE's own agents, and agents built on BNB's agent SDK that answer a free message. Returns the agent's actual answer to the task a paid job would carry. Nothing is paid or signed, and it never counts as a hire.",
     inputSchema: { type: "object", properties: { tokenId: TOKEN_ID, inputs: INPUTS }, required: ["tokenId"], additionalProperties: false },
     handler: tryAgent,
+  },
+  {
+    name: "ask_every_agent",
+    description:
+      "Put one question to every agent in a job at once, free, and compare what each actually answers before hiring: health factor and rebalancing are asked about a wallet (MANDATE's demo account when none is given), yield optimisation and grid trading about an amount in dollars. Returns each agent's own answer, how long it took, the figure it leads with, and whether the agents that read the same fact (a health factor, positions in range) agree. Nothing is paid or signed.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        job: JOB,
+        wallet: { type: "string", description: "For health-factor and rebalancing: the 0x address to ask about. Optional." },
+        amount: { type: "string", description: "For yield-optimisation and grid-trading: the amount in US dollars, such as 2500. Optional; 1000 when left out." },
+      },
+      required: ["job"],
+      additionalProperties: false,
+    },
+    handler: askEveryAgent,
   },
   {
     name: "get_price",

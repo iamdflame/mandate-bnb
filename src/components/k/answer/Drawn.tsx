@@ -1,4 +1,4 @@
-import type { Drawn as DrawnShape, DrawnGrid, DrawnHealth, DrawnPreview, DrawnRanges, DrawnRanking } from "@/lib/view/answer";
+import type { Drawn as DrawnShape, DrawnGrid, DrawnHealth, DrawnPick, DrawnPreview, DrawnRanges, DrawnRanking } from "@/lib/view/answer";
 
 /**
  * An answer, drawn. Each figure lays out values the agent sent (lib/view/
@@ -160,8 +160,27 @@ function Preview({ d }: { d: DrawnPreview }) {
   );
 }
 
+function Pick({ d }: { d: DrawnPick }) {
+  return (
+    <figure className="k-draw k-draw--pick">
+      <div className="k-draw__head">
+        <span className="k-draw__big k-num">{d.pct.toLocaleString("en-US", { maximumFractionDigits: 2 })}%</span>
+        <span className="k-draw__cap">
+          {d.basis}
+          {d.sizeUsd !== null ? ` on ${usd(d.sizeUsd)}` : ""}
+        </span>
+      </div>
+      <p className="k-draw__text">
+        Its pick: <strong>{d.venue}</strong>
+      </p>
+      {d.declined ? <figcaption className="k-draw__note">In its words: &ldquo;{d.declined}&rdquo;</figcaption> : null}
+    </figure>
+  );
+}
+
 export default function Drawn({ d }: { d: DrawnShape }) {
   if (d.kind === "health") return <Health d={d} />;
+  if (d.kind === "pick") return <Pick d={d} />;
   if (d.kind === "ranking") return <Ranking d={d} />;
   if (d.kind === "grid") return <Grid d={d} />;
   if (d.kind === "ranges") return <Ranges d={d} />;

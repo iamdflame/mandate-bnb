@@ -154,11 +154,15 @@ export default async function Home() {
               </ul>
             </form>
             <p className="k-small h-hero__note k-rise" style={{ ["--i" as string]: 4 }}>
-              Paste a wallet in the box and we show what needs doing in it, and which agent can do it. No wallet to connect; see{" "}
+              Paste a wallet in the box and we show what needs doing in it, and which agent can do it; see{" "}
               <Link className="k-link" href={`/diagnose?q=${DEMO_ADDRESS}`}>
                 our demo wallet
               </Link>{" "}
-              first.
+              first. Or{" "}
+              <Link className="k-link" href="/ask">
+                ask every agent at once
+              </Link>{" "}
+              and compare what they answer.
             </p>
           </div>
 
