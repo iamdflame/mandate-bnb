@@ -1,9 +1,15 @@
 {
  "since": "2026-09-08",
- "generatedAt": "2026-12-09T14:59:52.498Z",
- "changes": 240,
+ "generatedAt": "2026-12-09T15:01:15.299Z",
+ "changes": 241,
  "days": 33,
  "entries": [
+  {
+   "sha": "2d897a6",
+   "at": "2026-12-09T15:01:05Z",
+   "title": "What we shipped: a public changelog of every change since the restart",
+   "note": "/changelog lists every change since 8 Sep, newest first and grouped by day, in the words it was committed with, each linked to its commit on GitHub: 240 changes on 33 days. The figures at the top are counted from the same history."
+  },
   {
    "sha": "83d8433",
    "at": "2026-12-09T14:52:37Z",

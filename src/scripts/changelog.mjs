@@ -12,7 +12,8 @@ import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
 const SINCE = "2026-09-08";
-const SKIP = /^(Merge |Revert |Tests?:|Smoke\b)/;
+// "Changelog data" commits only refresh the file this writes, so they are not changes to list.
+const SKIP = /^(Merge |Revert |Tests?:|Smoke\b|Changelog data)/;
 
 const raw = execFileSync("git", ["log", `--since=${SINCE}`, "--date=iso-strict", "--format=%H%x1f%ad%x1f%s%x1f%b%x1e"], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
 
