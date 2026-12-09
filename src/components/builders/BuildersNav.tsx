@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Code2, Gift, Hammer, ScanSearch, Stamp } from "lucide-react";
+import { Boxes, Code2, Gift, Hammer, ScanSearch, Stamp } from "lucide-react";
 import ShowCurrent from "./ShowCurrent";
 
-export type BuildersPlace = "build" | "check" | "quest" | "api" | "brand";
+export type BuildersPlace = "build" | "studio" | "check" | "quest" | "api" | "brand";
 
 const PLACES: { key: BuildersPlace; href: string; label: string; Icon: typeof Hammer }[] = [
   { key: "build", href: "/build", label: "Build an agent", Icon: Hammer },
+  { key: "studio", href: "/build/studio", label: "Built with Agent Studio", Icon: Boxes },
   { key: "check", href: "/check", label: "Check or list your agent", Icon: ScanSearch },
   { key: "quest", href: "/quest", label: "Set and Earn record", Icon: Gift },
   { key: "api", href: "/api", label: "API and MCP", Icon: Code2 },

@@ -151,3 +151,7 @@
   .rp-cols { gap: 4px; }
   .rp-cols__l { font-size: 0.625rem; transform: rotate(-35deg); transform-origin: top center; }
 }
+.sg-steps { margin: 18px 0 0; padding: 0; list-style: none; }
+.sg-n { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 6px; border-radius: 50%; font-size: 0.875rem; color: var(--c-accent-hi); box-shadow: inset 0 0 0 1px var(--c-accent-line); vertical-align: 2px; }
+.sg-check { max-width: 620px; margin-top: 8px; }
+.sg-steps code, .lg code { font-family: var(--f-mono); font-size: 0.875em; padding: 1px 5px; border-radius: 6px; background: rgba(255, 255, 255, 0.06); }
