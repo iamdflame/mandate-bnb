@@ -232,3 +232,24 @@
   .hj-head { flex-direction: column; align-items: flex-start; }
   .hj-art { width: 104px; height: 104px; }
 }
+
+/* --- what an agent has proven (components/k/TrustTimeline): five steps, four states ----------------------------------- */
+.mk-agent-trust { margin-top: clamp(8px, 2vw, 24px); margin-bottom: clamp(24px, 4vw, 48px); }
+.tt { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0; list-style: none; border-radius: 20px; background: var(--c-surface); box-shadow: var(--k-top-light), 0 0 0 1px var(--k-hair); overflow: hidden; }
+.tt__step { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 10px; row-gap: 6px; padding: 18px 18px 20px; border-right: 1px solid var(--k-hair); }
+.tt__step:last-child { border-right: 0; }
+.tt__mark { grid-row: span 2; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--c-text-3); background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px var(--k-hair-strong); }
+.tt__step[data-st="proven"] .tt__mark { color: #04140e; background: var(--c-accent-hi); box-shadow: 0 0 0 4px rgba(45, 212, 164, 0.14); }
+.tt__step[data-st="failed"] .tt__mark { color: #ff8a99; background: rgba(239, 94, 94, 0.12); box-shadow: inset 0 0 0 1px rgba(239, 94, 94, 0.4); }
+.tt__step[data-st="not-yet"] .tt__mark { color: var(--c-accent-hi); box-shadow: inset 0 0 0 1px var(--c-accent-line); }
+.tt__t { font: 600 0.9375rem/1.25 var(--f-display); letter-spacing: -0.01em; color: var(--c-text); }
+.tt__state { font-size: 0.75rem; color: var(--c-text-3); }
+.tt__step[data-st="proven"] .tt__state { color: var(--c-accent-hi); }
+.tt__step[data-st="failed"] .tt__state { color: #ff8a99; }
+.tt__d { grid-column: 1 / -1; font-size: 0.8125rem; line-height: 1.45; color: var(--c-text-2); }
+@media (max-width: 1023px) {
+  .tt { grid-template-columns: minmax(0, 1fr); }
+  .tt__step { border-right: 0; border-bottom: 1px solid var(--k-hair); grid-template-rows: auto auto auto; }
+  .tt__step:last-child { border-bottom: 0; }
+  .tt__d { grid-column: 2; }
+}

@@ -41,6 +41,8 @@ import { HOUSE_LEASHES } from "@/lib/chain/house";
 import { withTimeout } from "@/lib/cache";
 import { answeredAgo, poseOf } from "@/lib/view/state";
 import { replyRate } from "@/lib/census/days";
+import TrustTimeline, { type TrustStep } from "@/components/k/TrustTimeline";
+import { paidRatings } from "@/lib/market/ratings";
 import { fixtureDir } from "@/lib/view/fixtures";
 import { viewAgent } from "@/lib/view/market";
 
@@ -245,6 +247,67 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
   const stateLine = verdict.answeredMinutesAgo !== null ? answeredAgo(verdict.answeredMinutesAgo) : null;
   // Its record over a week (or a month while the week is short), from every call the census made.
   const replies = replyRate(l.reply);
+  const rated = (await withTimeout(paidRatings(l.tokenId).catch(() => null), 4_000)) ?? null;
+  /*
+    What it has proven, step by step, each in one of four states. A step is
+    "proven" only on a reading we made; one we could not make is "not enough
+    data", never a pass (docs/frontendprompt.md 15 and 16).
+  */
+  const proven: TrustStep[] = [
+    {
+      t: "Registered on ERC-8004",
+      d: l.registration?.block ? `Token #${l.tokenId}, minted at block ${l.registration.block.toLocaleString("en-GB")}.` : `Token #${l.tokenId} on BNB Chain's identity registry.`,
+      state: "proven",
+      href: l.registration ? `https://bscscan.com/tx/${l.registration.tx}` : `https://bscscan.com/nft/${IDENTITY_REGISTRY}/${l.tokenId}`,
+      link: "On BscScan",
+    },
+    {
+      t: "Answers our calls",
+      d: replies
+        ? `${replies.answers.toLocaleString("en-GB")} of ${replies.calls.toLocaleString("en-GB")} calls answered over ${replies.window} days${l.reply?.p50Ms != null ? `, in ${l.reply.p50Ms} ms` : ""}.`
+        : verdict.answeredMinutesAgo !== null
+          ? `It ${answeredAgo(verdict.answeredMinutesAgo)}; its record fills with every call.`
+          : l.liveness === "silent"
+            ? "It did not answer when we last called it."
+            : "We have not been able to call it.",
+      state: replies ? (replies.pct >= 90 ? "proven" : "failed") : verdict.answeredMinutesAgo !== null ? "proven" : l.liveness === "silent" ? "failed" : "unknown",
+    },
+    {
+      t: "Answer checked against the chain",
+      d:
+        conf?.verdict === "pass"
+          ? `Its answer matched our own reading of the chain${conf.block ? ` at block ${conf.block.toLocaleString("en-GB")}` : ""}.`
+          : conf?.verdict === "fail"
+            ? "Its answer did not match our own reading of the chain."
+            : conf?.verdict === "unreadable"
+              ? "Its answer could not be read well enough to check."
+              : "Not checked against the chain yet.",
+      state: conf?.verdict === "pass" ? "proven" : conf?.verdict === "fail" ? "failed" : conf?.verdict === "unreadable" ? "unknown" : "not-yet",
+      href: conf ? "#checks" : null,
+      link: "The checks",
+    },
+    {
+      t: "Paid work delivered",
+      // The same count as the track record below: work paid for by wallets we do not operate; our own tests are counted apart there.
+      // A failure that still bars it is a failure; one it has delivered past (the hire law lets it back) is history, said as such.
+      d:
+        grave && !verdict.ok
+          ? "It took a payment and returned nothing, and has not delivered since; that stays on the record."
+          : record.delivered > 0
+            ? `${record.delivered} of ${record.paid} paid ${record.paid === 1 ? "job" : "jobs"} delivered, for ${record.buyers} ${record.buyers === 1 ? "buyer" : "buyers"}${deliveredIn ? `, typically in ${deliveredIn.seconds < 120 ? `${deliveredIn.seconds} s` : `${Math.round(deliveredIn.seconds / 60)} min`}` : ""}.${grave ? " An earlier failed payment stays on the record." : ""}`
+            : probes.delivered > 0
+              ? `Delivered ${probes.delivered} of our own paid tests; no outside buyer has paid it yet.${grave ? " An earlier failed payment stays on the record." : ""}`
+              : grave
+                ? "An earlier payment returned nothing; it has answered since, and that failure stays on the record."
+                : "No paid work through MANDATE yet.",
+      state: grave && !verdict.ok ? "failed" : record.delivered > 0 ? "proven" : "not-yet",
+    },
+    {
+      t: "Rated by a buyer who paid",
+      d: rated && rated.count > 0 && rated.stars !== null ? `${rated.stars.toFixed(1)} of 5 from ${rated.count} ${rated.count === 1 ? "buyer" : "buyers"} who paid it, on the ERC-8004 registry.` : rated ? "No buyer who paid has rated it here yet." : "The ratings could not be read just now.",
+      state: rated && rated.count > 0 ? "proven" : rated ? "not-yet" : "unknown",
+    },
+  ];
 
   return (
     <AppShell>
@@ -352,6 +415,11 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
             </ul>
           </div>
         </div>
+      </section>
+
+      {/* What it has proven, before the detail: the brief's timeline, each step with its evidence. */}
+      <section className="k-wrap mk-agent-trust" aria-label="What this agent has proven">
+        <TrustTimeline steps={proven} />
       </section>
 
       <div className="k-wrap mk-agent-body">
