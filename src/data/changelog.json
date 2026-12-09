@@ -1,7 +1,7 @@
 {
  "since": "2026-09-08",
- "generatedAt": "2026-12-09T17:18:26.637Z",
- "changes": 242,
+ "generatedAt": "2026-12-09T17:18:52.283Z",
+ "changes": 244,
  "days": 33,
  "entries": [
   {
@@ -1455,6 +1455,18 @@
    "at": "2026-09-08T17:28:37Z",
    "title": "Rail 2 funds an escrow, and the SDK's own address was the thing stopping it",
    "note": "prove-hire scores 7 proven, 0 failed, 1 inconclusive on testnet. Five intents simulated before anything is signed, then sent; job 1139 exists on the ERC-8183 kernel carrying the quoted terms character for character; one $U left the buyer and sits in the escrow; the kernel reports FUNDED."
+  },
+  {
+   "sha": "db7fbc6",
+   "at": "2026-09-08T16:36:10Z",
+   "title": "Rail 3 is proven: the leash holds, and it was our reading that was broken",
+   "note": "prove-scope now scores 9 proven, 0 failed, 1 inconclusive against a session that existed on BNB Smart Chain. Grant an allowlist derived from what the chain shows a wallet actually doing; an in-scope selector is permitted; an out-of-scope target is refused by name; a deliberately withheld selector is refused;…"
+  },
+  {
+   "sha": "da22878",
+   "at": "2026-09-08T16:14:03Z",
+   "title": "BENCH replaces MANDATE, and the instruments get checked first",
+   "note": "The rebuild: three rails of authority, call it for a cent, hire it against an escrow it can only open by delivering, or mandate it with a capped, expiring, revocable session. MANDATE's capital market, its bonds and slashing and assay office, are deleted."
   }
  ]
 }

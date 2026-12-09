@@ -15,7 +15,8 @@ const SINCE = "2026-09-08";
 // "Changelog data" commits only refresh the file this writes, so they are not changes to list.
 const SKIP = /^(Merge |Revert |Tests?:|Smoke\b|Changelog data)/;
 
-const raw = execFileSync("git", ["log", `--since=${SINCE}`, "--date=iso-strict", "--format=%H%x1f%ad%x1f%s%x1f%b%x1e"], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
+// A bare date means that day at the current time of day to git, so 8 Sep's first commits fell out as the clock moved: midnight UTC, said outright.
+const raw = execFileSync("git", ["log", `--since=${SINCE}T00:00:00Z`, "--date=iso-strict", "--format=%H%x1f%ad%x1f%s%x1f%b%x1e"], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
 
 /** The body's first paragraph as a sentence or two: no trailers, no lists, cut at a sentence end. */
 function noteOf(body) {
