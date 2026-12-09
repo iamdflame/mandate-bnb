@@ -485,9 +485,9 @@ export async function missedEscrowJobs(): Promise<Map<string, { jobId: string; a
     record behind the chain never costs a seller its listing.
   */
   const rows = (await pg`
-    select distinct on (token_id) token_id, job_id, status, submitted_at, expired_at, note
+    select distinct on (token_id) token_id, job_id, provider, status, submitted_at, expired_at, note
     from escrow_jobs where slug = '' order by token_id, created_at desc
-  `) as { token_id: string; job_id: string; status: string; submitted_at: string | number | null; expired_at: string | number | null; note: string | null }[];
+  `) as { token_id: string; job_id: string; provider: string; status: string; submitted_at: string | number | null; expired_at: string | number | null; note: string | null }[];
   // Without the window no deadline can be told; an empty answer here would put every seller that missed one back on sale.
   const window = await disputeWindow();
   const now = BigInt(Math.floor(Date.now() / 1000));
@@ -501,9 +501,38 @@ export async function missedEscrowJobs(): Promise<Map<string, { jobId: string; a
     // Only a reading that shows it delivered clears it: a job the chain could not be asked about stays missed, as our record has it.
     const job = await readJob(BigInt(r.job_id)).catch(() => null);
     if (job && job.status !== "FUNDED" && job.status !== "EXPIRED") continue;
+    // It missed ours; a later job it delivered on the kernel, for another buyer, says it delivers again.
+    if (await deliveredSince(r.provider, r.job_id, r.token_id).catch(() => null)) continue;
     out.set(r.token_id, { jobId: r.job_id, at: new Date(Number(deadline) * 1000).toISOString() });
   }
   return out;
+}
+
+/**
+ * A job a seller delivered on the kernel after the one it missed here, opened
+ * by a buyer other than the seller itself (its provider wallet or the agent's
+ * owner): the chain's word that it delivers again, whichever marketplace the
+ * job came from. Plinth keeper missed our job 57041 on 21 Oct and completed
+ * 57045 for another buyer; until 9 Dec only a later job of ours could clear
+ * it. Kernel job ids rise with time, so "later" is a higher id. The newest
+ * five are read from the chain; a reading that fails clears nothing.
+ */
+async function deliveredSince(provider: string | null, missedJobId: string, tokenId: string): Promise<string | null> {
+  if (!pg || !provider) return null;
+  const seller = provider.toLowerCase();
+  const owner = await readRegistryEntry(tokenId).then((e) => e?.owner.toLowerCase() ?? null, () => null);
+  const later = (await pg`
+    select job_id, client from kernel_jobs
+    where lower(provider) = ${seller} and job_id::numeric > ${missedJobId}::numeric
+    order by job_id::numeric desc limit 5
+  `) as { job_id: string; client: string }[];
+  for (const k of later) {
+    const client = k.client.toLowerCase();
+    if (client === seller || client === owner) continue;
+    const j = await readJob(BigInt(k.job_id)).catch(() => null);
+    if (j && (j.status === "COMPLETED" || j.status === "SUBMITTED")) return k.job_id;
+  }
+  return null;
 }
 
 /** The answer our agent gives for a job: its service's own run, about the job's subject. Canonical JSON, so its hash can be re-derived. */

@@ -251,7 +251,7 @@ export function hirePath(
     if (failure) return refuse(failure.reason, failure.short);
     if (missed) {
       return refuse(
-        `Escrowed job #${missed.jobId} reached its deadline on ${shortDate(missed.at)} with nothing delivered, so its buyer can take the budget back. It comes back once it delivers a job again.`,
+        `Escrowed job #${missed.jobId} reached its deadline on ${shortDate(missed.at)} with nothing delivered, so its buyer can take the budget back. It comes back once the chain shows it delivered a job again, here or for any other buyer.`,
         "Missed an escrowed job",
       );
     }
