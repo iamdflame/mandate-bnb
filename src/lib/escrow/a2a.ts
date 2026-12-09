@@ -111,7 +111,22 @@ export function findData(v: unknown, has: (o: Record<string, unknown>) => boolea
 
 /** The seller's A2A endpoint, from its agent card, when the card says it sells through escrow, and whether it wants telling. */
 export async function escrowSeller(services: { name?: string; endpoint?: string }[]): Promise<{ url: string; notify: boolean; skill: string; examples: string[] } | null> {
-  const a2a = services.find((s) => /^a2a$/i.test(s.name ?? "") && /^https:/i.test(s.endpoint ?? ""))?.endpoint;
+  /*
+    A registration that is itself an A2A agent card names its endpoint as
+    the card's `url`, not as an "a2a" service: Agent Souk's Health Guard
+    (#404603) sells escrowed jobs that way, and was never asked for a price
+    (9 Dec). An endpoint whose path ends in /a2a is taken for one.
+  */
+  const endsA2a = (u: string | undefined) => {
+    try {
+      return Boolean(u) && /\/a2a\/?$/i.test(new URL(u!).pathname);
+    } catch {
+      return false;
+    }
+  };
+  const a2a =
+    services.find((s) => /^a2a$/i.test(s.name ?? "") && /^https:/i.test(s.endpoint ?? ""))?.endpoint ??
+    services.find((s) => /^(url|endpoint)$/i.test(s.name ?? "") && /^https:/i.test(s.endpoint ?? "") && endsA2a(s.endpoint))?.endpoint;
   if (!a2a) return null;
   const listed = services.find((s) => /agent.?card/i.test(s.name ?? "") && /^https:/i.test(s.endpoint ?? ""))?.endpoint;
   const at = new URL(a2a);
@@ -128,7 +143,16 @@ export async function escrowSeller(services: { name?: string; endpoint?: string 
   // Some cards list the agent card itself as the A2A service.
   const isCard = /\/\.well-known\/agent(-card)?\.json$/i.test(bare);
   // The agent's own card before its host's: one host can serve several agents, each under its own path.
-  const tries = [listed, isCard ? a2a : null, `${bare.replace(/\/$/, "")}/.well-known/agent-card.json`, `${origin}/.well-known/agent-card.json`].filter(Boolean) as string[];
+  // Beside the endpoint too: Agent Souk serves /api/souk-grid/a2a with its card at /api/souk-grid/.well-known (9 Dec).
+  const trimmed = bare.replace(/\/$/, "");
+  const parent = trimmed.replace(/\/[^/]+$/, "");
+  const tries = [
+    listed,
+    isCard ? a2a : null,
+    `${trimmed}/.well-known/agent-card.json`,
+    !isCard && parent.length > origin.length ? `${parent}/.well-known/agent-card.json` : null,
+    `${origin}/.well-known/agent-card.json`,
+  ].filter(Boolean) as string[];
   let read = false;
   for (const url of tries) {
     const res = await safeFetch(url, { timeoutMs: TIMEOUT, headers: { accept: "application/json" } }).catch(() => null);

@@ -89,7 +89,10 @@ async function main() {
   for (const x of SWAPS) {
     const amountIn = parseUnits(x.amount, 18);
     const path = encodePacked(["address", "uint24", "address", "uint24", "address"], [USDT as Address, FEE, WBNB as Address, FEE, x.to]);
-    const h = await payer.writeContract({ address: SWAP_ROUTER as Address, abi: ROUTER, functionName: "exactInput", args: [{ path, recipient: pool.address, amountIn, amountOutMinimum: (amountIn * 97n) / 100n }] });
+    const args = [{ path, recipient: pool.address, amountIn, amountOutMinimum: (amountIn * 97n) / 100n }] as const;
+    // A margin on the estimate: the swap before it moves the pool, and the USD1 swap ran out of gas at 99.5% of an exact estimate (9 Dec).
+    const est = await pub.estimateContractGas({ account: pool, address: SWAP_ROUTER as Address, abi: ROUTER, functionName: "exactInput", args });
+    const h = await payer.writeContract({ address: SWAP_ROUTER as Address, abi: ROUTER, functionName: "exactInput", args, gas: (est * 14n) / 10n });
     console.log(`  ${x.amount} USDT to ${x.sym}: ${(await pub.waitForTransactionReceipt({ hash: h })).status}, https://bscscan.com/tx/${h}`);
   }
   console.log("");

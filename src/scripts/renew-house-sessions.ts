@@ -37,6 +37,11 @@ async function main() {
       continue;
     }
     const until = r.expiry ? new Date(r.expiry * 1000).toISOString().slice(0, 16) : "?";
+    // A paused agent's leash is left to run out on purpose; it is not "live" (it said so of grid-1, lapsed two months, on 9 Dec).
+    if (!r.renewed && (r as { skipped?: string }).skipped === "paused") {
+      console.log(`${r.slug}: paused on purpose, its leash left to run out (${r.expiry && r.expiry * 1000 < Date.now() ? `ran out ${until}` : `runs out ${until}`})`);
+      continue;
+    }
     if (!r.renewed) {
       console.log(`${r.slug}: already live until ${until}, left alone`);
       continue;

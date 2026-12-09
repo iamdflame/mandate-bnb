@@ -113,6 +113,20 @@ export function supersededOf(rec: { meta?: Record<string, unknown> } | null | un
  * grant costs a registration transaction, so renewing early on every tick
  * would spend real BNB to change nothing.
  */
+/**
+ * Why a grant failed, in one line with its reason. The relay's error reads
+ * "An error occurred while executing calls." on its first line and names the
+ * contract error under it and in its cause; the first line alone (9 Dec) left
+ * nothing to act on.
+ */
+export function whyFailed(e: unknown): string {
+  const err = e as { message?: string; shortMessage?: string; details?: string; abiError?: { name?: string }; cause?: { message?: string; shortMessage?: string; abiError?: { name?: string }; data?: unknown } };
+  const lines = String(err.message ?? e).split("\n").map((l) => l.trim()).filter(Boolean);
+  const reason = err.abiError?.name ?? err.cause?.abiError?.name ?? lines.find((l) => /^Reason:/i.test(l))?.replace(/^Reason:\s*/i, "") ?? null;
+  const cause = err.cause?.shortMessage ?? err.cause?.message?.split("\n")[0] ?? err.details ?? null;
+  return [lines[0] ?? "failed", reason ? `reason: ${reason}` : null, cause && cause !== lines[0] ? `cause: ${cause}` : null].filter(Boolean).join("; ").slice(0, 400);
+}
+
 export async function renewHouseSessions(opts: { days?: number; withinDays?: number; only?: string[]; register?: boolean; max?: number } = {}): Promise<RenewalOutcome[]> {
   const days = Math.max(1, Math.min(60, opts.days ?? 21));
   const withinDays = opts.withinDays ?? 3;
@@ -178,7 +192,7 @@ export async function renewHouseSessions(opts: { days?: number; withinDays?: num
       });
       out.push({ slug: leash.slug, was, renewed: true, expiry: rec.expiry, registrationTx: rec.registrationTx ?? null });
     } catch (e) {
-      out.push({ slug: leash.slug, was, renewed: false, expiry: current?.expiry ?? null, error: (e as Error).message.split("\n")[0].slice(0, 160) });
+      out.push({ slug: leash.slug, was, renewed: false, expiry: current?.expiry ?? null, error: whyFailed(e) });
     }
   }
   return out;
