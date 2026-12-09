@@ -167,8 +167,8 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
     };
   });
 
-  // "0.002 BNB · 0.05 USDT a day" rather than repeating the period per token.
-  const compact = (caps: string[]) => (caps.length && caps.every((c) => c.endsWith(" a day")) ? `${caps.map((c) => c.slice(0, -6)).join(" · ")} a day` : caps.join(" · "));
+  // "0.002 BNB and 0.05 USDT a day" rather than repeating the period per token.
+  const compact = (caps: string[]) => (caps.length && caps.every((c) => c.endsWith(" a day")) ? `${caps.map((c) => c.slice(0, -6)).join(" and ")} a day` : caps.join(", "));
 
   const revoked = one("revoked");
   const error = one("error");

@@ -287,7 +287,7 @@ export default function LeashWizard({
           <span className="ac-stage__wa k-mono">{wallet ? `${wallet.slice(0, 6)}…${wallet.slice(-4)}` : "not made yet"}</span>
           {bal ? (
             <span className="ac-stage__wb k-num">
-              {Number(formatEther(bal.bnb)).toFixed(4)} BNB · {Number(formatUnits(bal.usdt, 18)).toFixed(2)} USDT
+              {Number(formatEther(bal.bnb)).toFixed(4)} BNB and {Number(formatUnits(bal.usdt, 18)).toFixed(2)} USDT
             </span>
           ) : null}
         </div>

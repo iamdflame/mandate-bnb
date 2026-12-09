@@ -185,8 +185,8 @@ export default async function ComparePage({
                       bestChecks,
                       <span key={c.l.tokenId} className="x-mono">
                         {c.trust.counts.proven} proven
-                        {c.trust.counts.unproven ? <span className="x-dim"> · {c.trust.counts.unproven} not yet</span> : null}
-                        {c.trust.counts.failed ? <span className="x-dim"> · {c.trust.counts.failed} failed</span> : null}
+                        {c.trust.counts.unproven ? <span className="x-dim">, {c.trust.counts.unproven} not yet</span> : null}
+                        {c.trust.counts.failed ? <span className="x-dim">, {c.trust.counts.failed} failed</span> : null}
                       </span>,
                     ),
                   )}

@@ -84,7 +84,7 @@ export default function Price({
       </span>
     );
   }
-  const sub = [p.exact, rail].filter(Boolean).join(" · ");
+  const sub = [p.exact, rail].filter(Boolean).join(", ");
   return (
     <span className={`x-price x-price--${size}`} title="Read from the agent's own payment response">
       <span className="x-price__main">

@@ -194,7 +194,9 @@ export default function Palette() {
           )}
         </ul>
         <p className="pal__foot mark-label">
-          ↑↓ move · ⏎ open or copy · esc close
+          <span>↑↓ move</span>
+          <span>⏎ open or copy</span>
+          <span>esc close</span>
         </p>
       </div>
     </div>

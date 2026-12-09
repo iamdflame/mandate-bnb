@@ -541,7 +541,7 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
               <div>
                 <dt>Header</dt>
                 <dd className="x-mono">
-                  {offer.x402.header} · x402 v{offer.x402.version}
+                  {offer.x402.header}, x402 v{offer.x402.version}
                 </dd>
               </div>
             </dl>

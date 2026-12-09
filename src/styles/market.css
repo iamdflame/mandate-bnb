@@ -6,6 +6,7 @@
 .mk-head__in { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: center; }
 .mk-head__copy { display: flex; flex-direction: column; gap: 16px; }
 .mk-head__copy .k-src { display: inline-flex; align-items: center; gap: 8px; }
+.mk-asked { margin: 0; font: 500 1rem/1.4 var(--f-sans); color: var(--c-text-2); overflow-wrap: anywhere; }
 .mk-head__ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0; }
 .mk-head__art { display: grid; place-items: center; width: 220px; height: 200px; background: radial-gradient(50% 50% at 50% 75%, color-mix(in oklab, var(--job) 20%, transparent), transparent 70%); }
 
@@ -77,6 +78,8 @@
   .mk-doors { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--w-gutter); scrollbar-width: none; }
   .mk-doors::-webkit-scrollbar { display: none; }
   .mk-door { flex: none; width: 210px; scroll-snap-align: start; }
+  /* On a phone the rail opens on the job you are in, not on the first door. */
+  .mk-door[aria-current="page"] { order: -1; }
   .mk-groups { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {

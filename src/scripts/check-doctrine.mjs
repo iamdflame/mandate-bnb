@@ -83,6 +83,20 @@ for (const f of surfaces) {
 }
 if (!fail.some((x) => x.startsWith("em dash"))) pass.push("no em dashes in rendered copy");
 
+/*
+  The design rules: no middle-dot meta strings ("0.01 $U · held in escrow"),
+  which read as a template's metadata line; facts go in their own spans or a
+  sentence. Scanned across every surface a person reads, components included.
+*/
+const dotted = [...surfaces, ...walk("src/components").filter((f) => f.endsWith(".tsx") && !f.includes("src/components/x/"))];
+for (const f of dotted) {
+  const body = stripComments(read(f));
+  body.split("\n").forEach((line, i) => {
+    if (/ · |·\s*\{|\}\s*·/.test(line)) fail.push(`middle dot in rendered copy: ${f}:${i + 1}`);
+  });
+}
+if (!fail.some((x) => x.startsWith("middle dot"))) pass.push("no middle-dot meta strings in rendered copy");
+
 /* -------------------------------------------------------- hallmarks */
 
 // A mark is only struck on an agent that earned it; below 375 nothing shows.

@@ -188,7 +188,7 @@ export function PasskeyHost() {
   return (
     <div className="x-approve" role="dialog" aria-modal="true" aria-labelledby="x-approve-h">
       <div className="x-approve__card">
-        <p className="m-label">Passkey wallet · {wait.kind === "transaction" ? "approve a transaction" : "approve a signature"}</p>
+        <p className="m-label">Passkey wallet: {wait.kind === "transaction" ? "approve a transaction" : "approve a signature"}</p>
         <h2 id="x-approve-h" className="x-approve__h">
           {wait.d.title}
         </h2>

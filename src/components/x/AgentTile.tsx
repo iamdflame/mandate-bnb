@@ -98,7 +98,7 @@ export default function AgentTile({ l, forPosition }: { l: Listing; forPosition?
             {verdict.ok ? (
               <p className="x-agent__state x-agent__state--ok">
                 <Check size={13} strokeWidth={2.5} aria-hidden="true" />
-                <span>{proof ? `Hireable · ${proof}` : "Hireable"}</span>
+                <span>{proof ? `Hireable, ${proof}` : "Hireable"}</span>
               </p>
             ) : (
               <p className="x-agent__state x-agent__state--no" title={verdict.reason ?? undefined}>
@@ -120,7 +120,7 @@ export default function AgentTile({ l, forPosition }: { l: Listing; forPosition?
                   <strong className="x-agent__fig">{price.value}</strong>
                   <span className="x-agent__cap">
                     {price.unit === "/ job" ? "per job" : "per call"}
-                    {rail ? ` · ${rail}` : ""}
+                    {rail ? `, ${rail}` : ""}
                   </span>
                 </>
               ) : (

@@ -198,7 +198,7 @@ export default function Ticket({
     <section className="ticket" aria-labelledby="ticket-title">
       <header className="ticket__head">
         <h2 id="ticket-title" className="mark-label">
-          Ticket · open a mandate
+          Ticket: open a mandate
         </h2>
         <Observation size="small" block={blockNumber ?? undefined} at={readAt ?? undefined} />
       </header>
@@ -286,7 +286,7 @@ export default function Ticket({
         <div className="ticket__scopehead">
           <span className="mark-label">Session allowlist</span>
           <span className="mark-label">
-            {scope.allowed.length} call{scope.allowed.length === 1 ? "" : "s"} granted ·{" "}
+            {scope.allowed.length} call{scope.allowed.length === 1 ? "" : "s"} granted,{" "}
             {scope.withheld.length} withheld
           </span>
         </div>

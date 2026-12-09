@@ -116,3 +116,6 @@ html[data-strip="off"] .x-strip { display: none; }
 .k-foot__legal { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.8125rem; }
 .k-foot__legal a { color: var(--c-text-3); text-decoration: none; }
 .k-foot__legal a:hover { color: var(--c-text); }
+
+/* The command palette's keys, each its own phrase rather than joined with middle dots. */
+.pal__foot { display: flex; flex-wrap: wrap; gap: 4px 16px; }

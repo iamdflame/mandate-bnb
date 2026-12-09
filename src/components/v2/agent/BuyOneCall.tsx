@@ -423,10 +423,11 @@ export default function BuyOneCall({
             <a className="x-link" href={`https://pancakeswap.finance/swap?chain=bsc&outputCurrency=${req!.asset}`} target="_blank" rel="noreferrer">
               Get {sym} on PancakeSwap
             </a>
-            {" · "}
+            , or{" "}
             <a className="x-link" href="/help#tokens">
-              Other ways to get it
+              other ways to get it
             </a>
+            .
           </p>
         </div>
       ) : needsApproval ? (

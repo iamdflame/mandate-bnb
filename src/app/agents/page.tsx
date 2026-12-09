@@ -209,6 +209,7 @@ export default async function AgentsPage({
 
   const sortLabel = SORTS.find((s) => s.id === q.sort)?.label ?? "Recommended";
   const cat = q.category;
+  const asked = typeof sp.asked === "string" ? sp.asked.trim().slice(0, 120) : "";
 
   return (
     <AppShell>
@@ -221,6 +222,8 @@ export default async function AgentsPage({
                 <span aria-current="page">{CATEGORY_LABEL[cat]}</span>
               </nav>
             ) : null}
+            {/* The words the home box was given, shown back: the page answers them (app/go). */}
+            {cat && asked ? <p className="mk-asked k-rise">Agents for “{asked}”</p> : null}
             <h1 className="k-display k-rise" style={{ ["--i" as string]: 0 }}>
               {cat ? CATEGORY_LABEL[cat] : "Hire an agent"}
             </h1>
