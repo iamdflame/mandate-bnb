@@ -5,7 +5,7 @@ import Agent from "@/components/characters/Agent";
 import NetworkBadge from "./NetworkBadge";
 
 /*
-  Seventeen links in four columns, from twenty-three (9 Dec). The pages taken
+  Eighteen links in four columns, from twenty-three (9 Dec). The pages taken
   off are still served and still linked from their section: the record, the
   trust page and the builders' pages each lead to their own.
 */
@@ -26,6 +26,7 @@ const COLUMNS: { h: string; links: { href: string; label: string; ext?: boolean 
     links: [
       { href: "/report", label: "State of agents on BNB Chain" },
       { href: "/trust", label: "How we check" },
+      { href: "/altana", label: "Built on Altana" },
       { href: "/record", label: "The record" },
       { href: "/graveyard", label: "What failed" },
       { href: "/status", label: "Status" },

@@ -47,6 +47,9 @@ type Line =
   | { type: "answer"; tokenId: string; ms: number; result: Result }
   | { type: "done"; ms: number };
 
+/** Our agents that can also act on a user's own wallet, through an Altana session (/leash). */
+const LEASHED: Record<string, string> = { "344123": "guard-1", "344122": "yield-1" };
+
 const secs = (ms: number) => (ms < 10_000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms / 1000)} s`);
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -507,6 +510,11 @@ export default function AskBoard({
                   <Link className="k-btn k-btn--sm" href={a.hire}>
                     {a.priceUsd !== null ? `Hire for ${dollars(a.priceUsd)}` : "Hire"}
                   </Link>
+                  {LEASHED[a.tokenId] ? (
+                    <Link className="k-btn k-btn--ghost k-btn--sm" href={`/leash?agent=${LEASHED[a.tokenId]}`} title="Let it act on your own wallet, within a daily cap you set, through an Altana session you can revoke in one tap">
+                      Put it on a leash
+                    </Link>
+                  ) : null}
                   <Link className="k-btn k-btn--ghost k-btn--sm" href={`/agents/${a.tokenId}`}>
                     View agent
                   </Link>

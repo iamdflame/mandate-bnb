@@ -158,3 +158,35 @@ const LEASE_SECONDS = 90;
 export function withAgentLease<T>(slug: HouseSlug, fn: () => Promise<T>): Promise<T | null> {
   return withLease(`house:${slug}`, LEASE_SECONDS, fn);
 }
+
+/** Each agent's live record: how often it looked, how often it acted, and how many transactions that sent. */
+export interface HouseTotals {
+  slug: HouseSlug;
+  looked: number;
+  acted: number;
+  txs: number;
+  firstActed: string | null;
+  lastActed: string | null;
+  since: string | null;
+}
+
+/**
+ * Every live run, counted per agent: the record of our agents working through
+ * their sessions (/altana). Null when the database cannot be read, which is
+ * never shown as zero.
+ */
+export async function houseTotals(): Promise<HouseTotals[] | null> {
+  if (!pg || !(await ensureTables())) return null;
+  const rows = (await pg`
+    select slug,
+      count(*)::int as looked,
+      count(*) filter (where outcome in ('acted', 'partial'))::int as acted,
+      coalesce(sum(jsonb_array_length(txs)) filter (where outcome in ('acted', 'partial')), 0)::int as txs,
+      min(at) filter (where outcome in ('acted', 'partial')) as first_acted,
+      max(at) filter (where outcome in ('acted', 'partial')) as last_acted,
+      min(at) as since
+    from house_runs where mode = 'live' group by slug order by slug
+  `) as { slug: HouseSlug; looked: number; acted: number; txs: number; first_acted: Date | string | null; last_acted: Date | string | null; since: Date | string | null }[];
+  const iso = (v: Date | string | null) => (v === null ? null : new Date(v).toISOString());
+  return rows.map((r) => ({ slug: r.slug, looked: r.looked, acted: r.acted, txs: r.txs, firstActed: iso(r.first_acted), lastActed: iso(r.last_acted), since: iso(r.since) }));
+}

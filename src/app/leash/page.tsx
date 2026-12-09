@@ -59,7 +59,7 @@ export default async function LeashPage({ searchParams }: { searchParams: Promis
               <span className="ac-steps__i" aria-hidden="true">
                 <Wallet size={18} />
               </span>
-              <span>The wallet is a smart account unlocked by your passkey. Only you can move its funds out.</span>
+              <span>The wallet is a smart account unlocked by your passkey, an Altana Smart Agentic Wallet. Only you can move its funds out.</span>
             </li>
             <li>
               <span className="ac-steps__i" aria-hidden="true">
@@ -82,6 +82,10 @@ export default async function LeashPage({ searchParams }: { searchParams: Promis
             {"  "}
             <Link className="k-link ac-gap" href="/contracts">
               Contracts
+            </Link>
+            {"  "}
+            <Link className="k-link ac-gap" href="/altana">
+              Every leash our agents hold, read live
             </Link>
           </p>
         </div>

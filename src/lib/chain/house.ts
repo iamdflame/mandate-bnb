@@ -48,10 +48,11 @@ export const HOUSE_LEASHES: HouseLeash[] = [
     category: "rebalancing",
     calls: RANGE_CALLS.map((c) => ({ to: c.to, signature: c.signature })),
     /*
-      0.05 USDT was spent by November, and a re-centre moves both tokens of a
-      position, so Range-1 could no longer fix the demo account's out-of-range
-      positions. 1 USDT lets it work; RecipientBound still pays only the account
-      it works for, whatever the cap.
+      Each limit is a day's (the session's spend periods are "day"). A
+      re-centre re-mints both tokens of a position, and 0.05 USDT a day is
+      less than the demo account's positions hold, so it could not move one;
+      1 USDT a day lets it. RecipientBound still pays only the account it
+      works for, whatever the cap.
     */
     tokenSpend: [
       { token: USDT, limit: parseUnits("1", 18) },

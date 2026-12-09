@@ -159,3 +159,38 @@ export async function movedTodayOn(leashId: string): Promise<LeashRun[]> {
   }[];
   return rows.map((r) => ({ ...r, at: iso(r.at) }));
 }
+
+/** Leashes users granted on their own wallets, counted: ours (a team wallet granted it) counted apart. */
+export interface LeashTotals {
+  granted: number;
+  live: number;
+  revoked: number;
+  ours: number;
+  /** Turns on a leashed wallet that sent a transaction, and how many transactions. */
+  acted: number;
+  txs: number;
+  lastActed: string | null;
+}
+
+/** Null when the database cannot be read, which is never shown as zero. */
+export async function leashTotals(isOurs: (wallet: string) => boolean): Promise<LeashTotals | null> {
+  if (!pg) return null;
+  await ensureTables();
+  const now = Math.floor(Date.now() / 1000);
+  const rows = (await pg`select wallet, owner, expiry, revoked_at from user_leashes`) as { wallet: string; owner: string | null; expiry: string | number; revoked_at: Date | string | null }[];
+  const [runs] = (await pg`
+    select count(*) filter (where jsonb_array_length(txs) > 0)::int as acted,
+      coalesce(sum(jsonb_array_length(txs)), 0)::int as txs,
+      max(at) filter (where jsonb_array_length(txs) > 0) as last_acted
+    from leash_runs
+  `) as { acted: number; txs: number; last_acted: Date | string | null }[];
+  return {
+    granted: rows.length,
+    live: rows.filter((r) => !r.revoked_at && Number(r.expiry) > now).length,
+    revoked: rows.filter((r) => r.revoked_at).length,
+    ours: rows.filter((r) => isOurs(r.wallet) || (r.owner !== null && isOurs(r.owner))).length,
+    acted: runs?.acted ?? 0,
+    txs: runs?.txs ?? 0,
+    lastActed: runs?.last_acted ? new Date(runs.last_acted).toISOString() : null,
+  };
+}
