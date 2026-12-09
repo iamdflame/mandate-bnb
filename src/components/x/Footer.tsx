@@ -55,6 +55,7 @@ const LEGAL = [
   { href: "/privacy", label: "Privacy" },
   { href: "/risk", label: "Risk" },
   { href: "/adopt", label: "Running MANDATE" },
+  { href: "/changelog", label: "Changelog" },
 ];
 
 /**

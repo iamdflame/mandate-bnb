@@ -47,6 +47,7 @@
     "abi:v2": "tsx src/scripts/abi-v2.ts",
     "v2": "tsx --env-file=.env --env-file=.env.local src/scripts/v2-lifecycle.ts",
     "smoke": "tsx src/scripts/smoke.ts",
+    "changelog": "node src/scripts/changelog.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "db:seed": "tsx --env-file=.env --env-file=.env.local src/scripts/db-seed.ts",

@@ -1,0 +1,1448 @@
+{
+ "since": "2026-09-08",
+ "generatedAt": "2026-12-09T14:59:52.498Z",
+ "changes": 240,
+ "days": 33,
+ "entries": [
+  {
+   "sha": "83d8433",
+   "at": "2026-12-09T14:52:37Z",
+   "title": "The home box opens the job you asked for, ready-to-hire first; no middle dots in copy",
+   "note": "Walked as a stranger on production (the brief's 90-second test): \"protect my Venus loan\" opened a text search of all 141 health factor agents, hireable or not, and on a phone not one of them was on the first screen."
+  },
+  {
+   "sha": "4b370c4",
+   "at": "2026-12-09T14:25:47Z",
+   "title": "Every seller's record on BNB's escrow, from every marketplace, read from the chain",
+   "note": "kernel_jobs held every job funded on the ERC-8183 kernel since 26 Sep but not what became of it. A kernel-status job (every 20 min) now reads each unsettled job back from the chain; all 445 are read: 371 delivered, 72 expired."
+  },
+  {
+   "sha": "b479e57",
+   "at": "2026-12-09T14:13:35Z",
+   "title": "Stars on every card, only from buyers who paid",
+   "note": "An agent's card, its /ask card and /api/v1/market now carry its rating from buyers who paid it for a job (giveFeedback on the ERC-8004 reputation registry, read back from the chain and tied to the hire): \"5.0 from 3 buyers who paid\"."
+  },
+  {
+   "sha": "4d1ad16",
+   "at": "2026-12-09T14:07:24Z",
+   "title": "A 402 is a price only when it carries x402 terms: a disabled deployment is a seller that is down",
+   "note": "Vercel answers every path of a deployment disabled for billing with its own 402 \"Payment required\". The census counted any 402 as the x402 rail, so hallmark-agents' BNB Chain Yield Router (338478) stayed listed for hire with nothing behind it, and the trial pool's retests of its four agents were filed as our client's…"
+  },
+  {
+   "sha": "474572d",
+   "at": "2026-12-09T13:59:38Z",
+   "title": "A seller that missed our job comes back once the chain shows it delivered again, for any buyer",
+   "note": "The hire law said a seller that let our escrowed job expire \"comes back once it delivers a job again\", but only a later job of ours could clear it."
+  },
+  {
+   "sha": "853e7fb",
+   "at": "2026-12-09T13:56:28Z",
+   "title": "Ask every agent at once: one free question to every agent in a job, answers side by side",
+   "note": "/ask and /ask/{job} put the same question to every agent that answers a job free (ours, and sellers on BNB's SDK, Marque's and Pokter's among them) and draw each answer as it lands, with how long it took."
+  },
+  {
+   "sha": "5d4b40c",
+   "at": "2026-12-09T12:48:33Z",
+   "title": "Home links the state of agents on BNB Chain beside the record",
+   "note": null
+  },
+  {
+   "sha": "ce43c20",
+   "at": "2026-12-09T12:48:19Z",
+   "title": "Inside BNB's own tools: a MANDATE skill for bnbchain-skills, and a guide for Agent Studio builders",
+   "note": null
+  },
+  {
+   "sha": "8ae5d40",
+   "at": "2026-12-09T12:45:46Z",
+   "title": "Every agent page says what it has proven, step by step",
+   "note": null
+  },
+  {
+   "sha": "4c049be",
+   "at": "2026-12-09T12:41:08Z",
+   "title": "The state of agents on BNB Smart Chain: a public report nobody else can write",
+   "note": null
+  },
+  {
+   "sha": "d8bc036",
+   "at": "2026-12-09T12:18:39Z",
+   "title": "Near misses come back: grid sellers asked with price bounds, refused sellers tried again",
+   "note": null
+  },
+  {
+   "sha": "acf4fd2",
+   "at": "2026-12-09T12:09:06Z",
+   "title": "One product, part one: the market leads, the footer is short, terms, privacy and risk exist",
+   "note": null
+  },
+  {
+   "sha": "1abe482",
+   "at": "2026-12-09T12:05:41Z",
+   "title": "Data, part one: every agent's record of answering, kept by day",
+   "note": null
+  },
+  {
+   "sha": "3acc47a",
+   "at": "2026-12-09T11:57:49Z",
+   "title": "More agents hireable, honestly: Agent Souk's signed quotes read and checked, testnet supply named",
+   "note": null
+  },
+  {
+   "sha": "caeb38c",
+   "at": "2026-12-09T11:53:53Z",
+   "title": "Upkeep says why it failed; escrow sellers found where their cards live",
+   "note": null
+  },
+  {
+   "sha": "e5f0dd4",
+   "at": "2026-12-09T06:06:06Z",
+   "title": "Find and hire, part two: one box at the front door, cards you can act on, a page for every hire",
+   "note": null
+  },
+  {
+   "sha": "1b83950",
+   "at": "2026-12-09T05:46:00Z",
+   "title": "Hire, part one: every agent asks for what it needs, the drawer opens on the question, answers are drawn",
+   "note": null
+  },
+  {
+   "sha": "7c753c4",
+   "at": "2026-12-09T05:20:21Z",
+   "title": "Green and true: status follows the buyer, the wallet check reads right, nothing frozen shows as live",
+   "note": null
+  },
+  {
+   "sha": "5663ac3",
+   "at": "2026-11-17T08:57:53Z",
+   "title": "Agent pages cached again; /adopt shows the site under load",
+   "note": null
+  },
+  {
+   "sha": "8a914e7",
+   "at": "2026-11-17T08:41:56Z",
+   "title": "Due diligence: every filed agent shows its mint, a seller's outage is not our failure, smoke knows the campaign closed",
+   "note": null
+  },
+  {
+   "sha": "dbe8403",
+   "at": "2026-11-13T04:39:11Z",
+   "title": "Adoption release: the checked wallet travels into the hire, /adopt, a live receipt, outside jobs by week",
+   "note": null
+  },
+  {
+   "sha": "f0813f9",
+   "at": "2026-11-13T04:17:36Z",
+   "title": "Buyers apart from our own tests, a wallet check at the front door, and a record of who paid",
+   "note": null
+  },
+  {
+   "sha": "1bb74b1",
+   "at": "2026-11-12T14:47:12Z",
+   "title": "refuel: send the gas it can while the trial pool waits for USDT",
+   "note": null
+  },
+  {
+   "sha": "8c818b4",
+   "at": "2026-11-05T18:15:43Z",
+   "title": "Jobs: a call still answering is not a failed job",
+   "note": "Conformance and test purchases stop starting work at the same point but have room for a call already out, and Yield-1 for its transactions. A paid call took 24 s on 5 Nov, so the work landed and the job read as failed, which turned status beat 8 red."
+  },
+  {
+   "sha": "2b12df8",
+   "at": "2026-11-05T16:19:21Z",
+   "title": "/check: its description stops speaking of the campaign ahead",
+   "note": null
+  },
+  {
+   "sha": "b80bb88",
+   "at": "2026-11-05T16:12:17Z",
+   "title": "Set and Earn's final record, frozen from the chain; a diagnosis says what it could not read",
+   "note": "/quest/record lists every escrowed job opened here from 1 Oct to the close, read back with getJob, with our own wallets left out and our own agents labelled: 74 jobs from 19 buyers, all delivered."
+  },
+  {
+   "sha": "1ca1ae2",
+   "at": "2026-11-02T14:45:22Z",
+   "title": "/check: transactions found are kept, searched together, and a partial reading reaches the page",
+   "note": "thirdweb's archive allows a burst of about 60 reads, then 5 a second. Five transactions searched one by one cost over 200, so every lookup was refused, and a partial result was never kept, which left the page reading until it gave up."
+  },
+  {
+   "sha": "e35626f",
+   "at": "2026-11-02T06:47:22Z",
+   "title": "Phone: everything an opened proof shows stays inside the screen",
+   "note": null
+  },
+  {
+   "sha": "1bdf6fa",
+   "at": "2026-11-02T06:32:42Z",
+   "title": "/check: a slow transaction lookup keeps what it found; the archive joins the self-check",
+   "note": "The sixth check looks up five transactions in 24 seconds and threw every one away if the fifth was slow, so it read 'could not be looked up' for every agent tried on 2 Nov, ours included, and kept that for half an hour. Each is now kept as it is found, and a result with none is never cached."
+  },
+  {
+   "sha": "d130bee",
+   "at": "2026-11-02T06:07:26Z",
+   "title": "Phone: the menu opens, nothing runs off the screen; quotes signed over the hash's bytes are read",
+   "note": "Phone: - The menu opened 46 px tall on every page: backdrop-filter on the nav made it the containing block of the fixed sheet. The glass has its own layer, and the sheet starts where the nav ends. - /graveyard, /diagnose and /desk scrolled sideways; agent pages did when a proof row opened."
+  },
+  {
+   "sha": "38a07aa",
+   "at": "2026-10-26T04:16:11Z",
+   "title": "Buttons: a full-width button wraps a long label instead of overflowing",
+   "note": "On a phone the testnet pack's \"Hire both free, for 0.02 test $U, in one confirmation\" ran past both edges of its…"
+  },
+  {
+   "sha": "2f5971a",
+   "at": "2026-10-25T16:04:01Z",
+   "title": "Self-check every hour, and our readers tested against the real market",
+   "note": null
+  },
+  {
+   "sha": "5dcf7c0",
+   "at": "2026-10-25T16:04:01Z",
+   "title": "Audit: a read that failed is never stored or shown as an answer",
+   "note": "The same mistake, found in a dozen places on 25 Oct: a record that could not be read stood in for an empty one, and an empty one is a finding."
+  },
+  {
+   "sha": "124ab22",
+   "at": "2026-10-25T15:27:09Z",
+   "title": "Answer check: an old answer about an account that has since borrowed is not comparable",
+   "note": "#382582 answered \"healthy, no shortfall\" about the test account at block 129673406, when it held no loan, and passed. Hours later our own agent borrowed on that account and the same answer was graded again and marked failed for giving no health factor."
+  },
+  {
+   "sha": "bec9d25",
+   "at": "2026-10-25T08:06:07Z",
+   "title": "Testnet: every builder's agent hireable free here, not only ours",
+   "note": "Set and Earn counts testnet hires. The testnet ERC-8004 registry holds 2,671 agents; 345 are in the four jobs and 17 sell escrowed jobs with a price signed for the testnet kernel. Every one was refused here only because quotes were checked against mainnet."
+  },
+  {
+   "sha": "949a3be",
+   "at": "2026-10-25T06:49:44Z",
+   "title": "Scripts: top up the trial pool from the test wallet, dry unless --send",
+   "note": null
+  },
+  {
+   "sha": "155e3a0",
+   "at": "2026-10-25T06:37:59Z",
+   "title": "x402: a seller that takes two tokens is paid in the one the wallet holds",
+   "note": "The payer took the first requirement a seller listed and gave up as short when it did not hold that token, though it held the other. The daily test purchases stopped on 25 Oct that way with USDT in the pool."
+  },
+  {
+   "sha": "2a7c657",
+   "at": "2026-10-25T06:22:08Z",
+   "title": "Team: the passkey wallet from the performance-pass walk is ours",
+   "note": null
+  },
+  {
+   "sha": "98201c8",
+   "at": "2026-10-25T05:49:51Z",
+   "title": "Registry: IPFS cards read again, new cards noticed, cards in every form they are written",
+   "note": null
+  },
+  {
+   "sha": "e17e7b8",
+   "at": "2026-10-25T05:03:34Z",
+   "title": "Registry: a card that did not load is read again, and a list check files it anew",
+   "note": "#382582's card did not load when it was first checked on 24 Oct, and the row was stored as read, with no name and no job. Every check after that found the row and stopped, so the live card (health factor, x402) was shown in the answer but never stored, and the market, the census and the relay never saw it."
+  },
+  {
+   "sha": "f759724",
+   "at": "2026-10-20T23:29:48Z",
+   "title": "Home: the receipt budget reads wei or an already formatted figure",
+   "note": "The design fixtures store it formatted; BigInt on that…"
+  },
+  {
+   "sha": "cf38901",
+   "at": "2026-10-20T23:28:00Z",
+   "title": "Renovation: faster first paint, lighter pages, calmer idle CPU",
+   "note": null
+  },
+  {
+   "sha": "eb16290",
+   "at": "2026-10-20T21:26:05Z",
+   "title": "Home: the latest hire's budget reads in $U, not in wei",
+   "note": "The receipt on the stage printed the stored budget as it is kept, 100000000000000000, where the old receipt card formatted it."
+  },
+  {
+   "sha": "f7c0d0b",
+   "at": "2026-10-20T21:17:22Z",
+   "title": "Renovation: smoke and the browser walks read the new markup",
+   "note": "Smoke checks the same behaviours on the new pages (47 of 47 on the candidate), and can reach a protected deployment with VERCEL_BYPASS. The testnet pack and passkey walks take --candidate, serving the candidate under the live address so the passkey's site still matches."
+  },
+  {
+   "sha": "3c3fefe",
+   "at": "2026-10-20T20:48:54Z",
+   "title": "Renovation: area stylesheets per route, legacy CSS pruned, dead components removed",
+   "note": "Typecheck clean, 462 tests pass, every route renders as…"
+  },
+  {
+   "sha": "972e238",
+   "at": "2026-10-20T20:38:40Z",
+   "title": "Renovation: Trust, Builders and Account areas on the new system",
+   "note": "Trust (/trust hub, /verify, /standard, /assay, /bench, /evidence, /evidence/restatement, /proof, /graveyard, /contracts, /status): - /trust is a hub: the path to the Hire button in three gates, with the same agent dozing, awake, then ready; real ready agents; a door per room."
+  },
+  {
+   "sha": "26c679c",
+   "at": "2026-10-20T20:08:02Z",
+   "title": "Renovation: marketplace, agent page, hire flow and first inner pages",
+   "note": null
+  },
+  {
+   "sha": "229d6e9",
+   "at": "2026-10-20T19:22:55Z",
+   "title": "The renovation starts: the agents become characters, the front door comes alive.",
+   "note": "Same brand (the seal, the ink, the signature green, the type). What changes is everything built on…"
+  },
+  {
+   "sha": "c5fad36",
+   "at": "2026-10-19T03:42:13Z",
+   "title": "Leash renewals stop when the session list cannot be read, instead of granting sessions that exist.",
+   "note": "listSessions().catch(() => []) read a failed database read as no sessions. On 19 Oct, while the database was slow, two runs found Yield-1's session \"missing\" and granted it twice: two registrations paid from the demo account, which then could not afford its agents' actions, and two valid keys nobody held (now kept on…"
+  },
+  {
+   "sha": "420343c",
+   "at": "2026-10-19T03:33:04Z",
+   "title": "A job only saves a snapshot it merged into the live one, so one slow read can no longer wipe a month of readings.",
+   "note": "On 19 Oct a census slice ran on an instance whose database read had not finished, took the copy committed with the code (18 Sep) as its starting point, and saved it: 103 agents' readings, our own four among them, went back a month, and the marketplace's ready count fell from 28 to 19."
+  },
+  {
+   "sha": "ae1daa7",
+   "at": "2026-10-19T03:22:28Z",
+   "title": "Vercel's CDN keeps each rendered address of the marketplace for five minutes.",
+   "note": null
+  },
+  {
+   "sha": "8c302bd",
+   "at": "2026-10-19T03:18:48Z",
+   "title": "The marketplace's filter links are not prefetched.",
+   "note": "Each visible link to a filtered view was prefetched, a server call each, about forty per page view of /agents; the filters are rarely clicked. A first click on one is a moment slower, and the calls stop."
+  },
+  {
+   "sha": "ca02a87",
+   "at": "2026-10-19T03:06:13Z",
+   "title": "Crawlers stop rendering every combination of the marketplace's filters, which was most of the hosting bill.",
+   "note": "Sampled on 19 Oct: 475 of 500 requests were /agents, each with a different mix of a dozen filters (category, checked, fresh, live, max, proto, rail, view, sort...), from GPTBot, KeenableBot, Amazonbot, SERanking and scrapers posing as Chrome."
+  },
+  {
+   "sha": "64e7c6e",
+   "at": "2026-10-19T02:47:56Z",
+   "title": "An escrow quote signed by the agent wallet the registry names on chain is accepted, as BNB's SDK accepts it.",
+   "note": "We checked a quote's signer against the registration's owner and the agentWallet its card states, never getAgentWallet on chain, which is what BNB's agent SDK verifies."
+  },
+  {
+   "sha": "29ad54b",
+   "at": "2026-10-19T02:41:57Z",
+   "title": "The gas check counts the demo account's relay fees, which ran dry for four days unnoticed.",
+   "note": "Our agents act on the demo account through their leashes, and the relay is paid from it. It held 0.000022 BNB from 15 Oct; every Yield-1 run failed (\"quote has asset deficits\") while this beat, reading only the delivery wallets, stayed green."
+  },
+  {
+   "sha": "fbd7f08",
+   "at": "2026-10-19T02:25:39Z",
+   "title": "A missed delivery counts from its deadline, never against a seller we failed to tell, and an expired job is refunded to its buyer without their asking.",
+   "note": "The kernel refuses a submit once fewer than the dispute window's seconds remain (a job opened with seven days and thirty minutes is deliverable for thirty minutes), but a miss was only counted at the expiry a week later."
+  },
+  {
+   "sha": "795cac8",
+   "at": "2026-10-14T13:50:32Z",
+   "title": "The /check hire box says how an agent is paid: per call with one signature, or into escrow until it delivers.",
+   "note": "It said every agent was paid into BNB Chain's escrow, and Brain on BNB's DeFi Agent sells per call…"
+  },
+  {
+   "sha": "ab7255b",
+   "at": "2026-10-14T13:29:44Z",
+   "title": "Our passkey test runs' wallets are declared team, so they never count as outside buyers.",
+   "note": "The four passkey wallets our end-to-end and screenshot runs made on 11 Oct (testnet jobs 1434 to 1439), funded with test tokens from the market owner, would otherwise read as outside hires in quest progress and our reports."
+  },
+  {
+   "sha": "8f1e303",
+   "at": "2026-10-11T01:26:33Z",
+   "title": "The passkey approval names the token an escrow step moves: $U on mainnet, test $U on testnet.",
+   "note": null
+  },
+  {
+   "sha": "709a9c3",
+   "at": "2026-10-11T01:21:13Z",
+   "title": "Full-width buttons wrap, so a long status never pushes a phone's page sideways.",
+   "note": "Found walking the passkey hire on a phone-sized screen: the testnet pack's status button (\"Confirm in your wallet: Open Mandate Guard-1's job (1 of 9)\") would not wrap, widened the page, and pushed the approval sheet's Approve partly off the screen. Long addresses in the sheet now break too."
+  },
+  {
+   "sha": "2d33e11",
+   "at": "2026-10-11T01:14:36Z",
+   "title": "The passkey wallet is walked end to end on the live site.",
+   "note": "passkey-ui uses Chrome's virtual authenticator (with PRF) in place of Face ID: a browser with no wallet makes a passkey wallet on /quest, is funded with test tokens, hires the free testnet pack approving all nine steps in MANDATE's approval screen (jobs 1434 and 1435, both delivered), and after a reload the same…"
+  },
+  {
+   "sha": "83d77b5",
+   "at": "2026-10-11T01:08:55Z",
+   "title": "A buyer with no wallet makes one with a passkey, and hires with it.",
+   "note": "Ad visitors and phone browsers arrive with no wallet; Pokter and Dolphin both offer a passkey wallet."
+  },
+  {
+   "sha": "a8dca46",
+   "at": "2026-10-11T00:53:48Z",
+   "title": "/build hands the builder's own AI assistant a prompt that knows BNB Chain's six checks.",
+   "note": "Most Set and Earn builders arrive with an assistant and no idea where the six checks bite; Pokter and Dolphin both guide them, we offered a starter file."
+  },
+  {
+   "sha": "b70e46a",
+   "at": "2026-10-11T00:01:20Z",
+   "title": "The testnet pack is walked in a real browser, an SDK buyer's testnet hire is scripted, and smoke checks both.",
+   "note": "testnet-pack-ui drives /quest with a stand-in wallet that signs with the test wallet on testnet (and refuses any other chain): it funded jobs 1429 and 1430 in nine signatures, and both were delivered."
+  },
+  {
+   "sha": "b05dc20",
+   "at": "2026-10-10T23:52:25Z",
+   "title": "Our four agents are hired free on BNB Smart Chain testnet, here and on every testnet marketplace.",
+   "note": "Set and Earn counts testnet hires, and four shortlisted marketplaces (Pokter, KATTEGAT, Agent Atlas, HelloFugu) hire there in test $U; we were mainnet only."
+  },
+  {
+   "sha": "48cdc42",
+   "at": "2026-10-10T23:27:46Z",
+   "title": "An agent listed before the registry scan reached it shows its mint once the scan finds it.",
+   "note": "Vitals (#367904) and BNB Yield Finder (#369628) were listed through /list on 8 and 9 Oct. The scan later wrote their mint into the row's columns, but the site reads the row's record, and the row was never marked changed, so two listed agents showed no mint transaction (BNB's evidence requirement)."
+  },
+  {
+   "sha": "c71524c",
+   "at": "2026-10-10T23:22:45Z",
+   "title": "The trial pool stops paying sellers that take the money and deliver nothing, and stops repeating calls that failed on our side.",
+   "note": "Agripinaa's six agents took 0.05 USDT ten times between 8 and 10 Oct, each time failing to read their own receipt, and emptied the pool's top-up: a seller pulled for a failed paid call was paid again every two days whatever the failure."
+  },
+  {
+   "sha": "d934eaa",
+   "at": "2026-10-08T03:58:40Z",
+   "title": "Sellers of MCP tools are paid on tools/call, overlay-filed agents get their mints, and renewed leashes keep the keys they replace on record.",
+   "note": "Smoke on 8 Oct found three regressions, none from today's…"
+  },
+  {
+   "sha": "0289aad",
+   "at": "2026-10-08T03:39:20Z",
+   "title": "The MCP server is the marketplace: search, price, try, hire link, checks and quest progress.",
+   "note": "Its tools still described the September assay office (rungs, fineness, offices) and its escrow hire sent no signed quote, which BNB SDK sellers refuse."
+  },
+  {
+   "sha": "9778eea",
+   "at": "2026-10-08T03:39:20Z",
+   "title": "Set and Earn progress counts hires on other marketplaces, on mainnet and testnet.",
+   "note": "A buyer doing the quest hires on several marketplaces, and four of them (Pokter, KATTEGAT, Agent Atlas, HelloFugu) hire on testnet, which the campaign counts. /quest and the wallet menu counted only hires made here."
+  },
+  {
+   "sha": "b5c0697",
+   "at": "2026-10-08T02:27:13Z",
+   "title": "A wallet short of the price signs nothing, and the failure is recorded as ours.",
+   "note": "The trial pool paid Agripinaa Ranger 0.05 USDT on 6 Oct and kept 0.0135. The daily test purchase then signed five more Agripinaa payments it could not cover; each failed at the transfer (TRANSFER_FROM_FAILED) and was held against the seller."
+  },
+  {
+   "sha": "b14f768",
+   "at": "2026-10-06T05:09:02Z",
+   "title": "A seller's own task form is marked as opened here, so a hire of it is recorded and counted.",
+   "note": "Job 56909, ChainHelix's Portfolio Rebalancer hired in its card's own JSON form, was funded and then refused by our record as \"not opened here\": the mark that says a job came through MANDATE was missing from the task."
+  },
+  {
+   "sha": "e27c3d6",
+   "at": "2026-10-06T05:01:44Z",
+   "title": "Grid tasks name the token's address, and the crawl's unfiled agents are filed through the registry overlay the site reads.",
+   "note": "Brain on BNB's grid seller turned every plan down without a token address (\"grid_plan needs token\", 6 Oct); Lattice and the others read past it, and all three now quote."
+  },
+  {
+   "sha": "fa04dcd",
+   "at": "2026-10-06T04:53:55Z",
+   "title": "Agents another marketplace can hire become hireable here: wider job filing, prices asked the way sellers read them, and failures that cost only what failed.",
+   "note": "Of 359 agents listed on 6 Oct, 19 were hireable, and Marque hires four that we refused for our own reasons. Job filing knew only narrow phrases (\"realised yield\" and \"an adaptive grid\" scored nothing) and never re-ran; version 2 adds the plain words, filing on them alone only when the card names something to call, and…"
+  },
+  {
+   "sha": "e8b0b6d",
+   "at": "2026-10-04T14:39:12Z",
+   "title": "Connect reaches wallets that only announce themselves, and says why when a connection does not happen.",
+   "note": "A wallet that announces over EIP-6963 without setting window.ethereum made Connect appear and then do nothing, because every call read window.ethereum. The first announced wallet is now adopted as window.ethereum when nothing else set it, so connecting, paying and batches all reach it."
+  },
+  {
+   "sha": "fe379ba",
+   "at": "2026-10-04T13:03:10Z",
+   "title": "Two Set and Earn hires in one confirmation on /quest, our agents at 0.01 $U a job, free tries of our agents, and a hire box for builders on /check.",
+   "note": "On 3 Oct, nobody who reached /quest started a hire: the page opened on rules and a wallet prompt, and the first Hire button was two screens down."
+  },
+  {
+   "sha": "5b45e5e",
+   "at": "2026-10-03T16:28:23Z",
+   "title": "Pay the difference in BNB inside the hire, deliveries before settlements in the sweep, and Set and Earn progress in the wallet menu.",
+   "note": "A buyer short of $U gets \"Pay the difference in BNB\": PancakeSwap's SmartRouter buys exactly the shortfall (exactOutputSingle then refundETH, under one deadline) for at most 2% over the $U/WBNB pool's price plus its fee, in the same confirmation where the wallet batches, or as one signature first."
+  },
+  {
+   "sha": "d0c5729",
+   "at": "2026-10-03T15:43:07Z",
+   "title": "A front page that starts from the task and the campaign, agent cards with a face and three figures, and an agent page built around one decision.",
+   "note": "Home: a Set and Earn pill, \"What do you need done?\" routed to the right job, Start Set and Earn and Check your agent, and the latest real hire as a certificate on a guilloche, every step a BscScan link."
+  },
+  {
+   "sha": "5900dd9",
+   "at": "2026-10-03T15:06:01Z",
+   "title": "The marketplace opens on agents you can hire, prices follow the rail Hire uses, /check reads names, links and the connected wallet, and a Set and Earn strip runs above every page.",
+   "note": "Recommended now puts hireable agents first and failures last (twelve of the first sixteen cards could not be hired). Tabs: Ready to hire, Try free, Passed MANDATE checks, All."
+  },
+  {
+   "sha": "b351a1b",
+   "at": "2026-10-02T20:30:33Z",
+   "title": "One full Set and Earn check per agent at a time: the page's polling started a new one on every ask.",
+   "note": null
+  },
+  {
+   "sha": "0fe0da3",
+   "at": "2026-10-02T20:27:23Z",
+   "title": "The check reads a block from the archive when our everyday node refuses it, and says which step failed.",
+   "note": null
+  },
+  {
+   "sha": "99730ad",
+   "at": "2026-10-02T20:24:08Z",
+   "title": "The Set and Earn check reads only an agent's own wallets, never counts its owner's team as outside hirers, and looks up its transactions faster.",
+   "note": "A payment address several listed agents share belongs to whoever hosts them, so its transactions no longer count as one agent's work: our own four were credited with the market owner's 40-odd. For an agent MANDATE owns, every declared MANDATE wallet is its own, so our test wallet no longer counts as an outside hirer."
+  },
+  {
+   "sha": "916fb01",
+   "at": "2026-10-02T02:05:49Z",
+   "title": "social-cards.mjs renders the Set and Earn ad images: builders and hirers, wide and square, and the square video's closing card.",
+   "note": null
+  },
+  {
+   "sha": "fd3265d",
+   "at": "2026-10-02T01:55:54Z",
+   "title": "Arrivals at /check and /quest counted per day by ad and source, and agents checked per day, for the Set and Earn promotion.",
+   "note": "Counts only, in our own database: no cookie and nothing about the visitor, as the site's analytics promise, and crawlers and link previews left out. promo-report.ts reads them beside the hires by wallets that are not ours, so ad spend can follow what it produces."
+  },
+  {
+   "sha": "540802e",
+   "at": "2026-10-02T01:03:21Z",
+   "title": "/quest has its own link card title, and social-cards.mjs renders the post video's closing card.",
+   "note": null
+  },
+  {
+   "sha": "332cc30",
+   "at": "2026-10-02T00:48:41Z",
+   "title": "/check: does your agent qualify for Set and Earn? An id or a wallet, and BNB Chain's six checks at once.",
+   "note": "The page our posts send builders to. A wallet lists the agents it owns; an id shows the four quick checks in seconds and the onchain two as they are read, without the full assay /list runs first."
+  },
+  {
+   "sha": "643ee6a",
+   "at": "2026-10-01T20:06:07Z",
+   "title": "One full Set and Earn check at a time across instances, and archive reads retried with backoff, so bursts do not fail them.",
+   "note": null
+  },
+  {
+   "sha": "16fa7f5",
+   "at": "2026-10-01T19:59:50Z",
+   "title": "The checker fails an agent's work only on evidence: calls to contracts it cannot identify are 'cannot say', and registry updates are housekeeping.",
+   "note": "BNB LP Range Rebalancer's recent transactions were an update to its own registration, an approval, and a call to a contract we do not recognise; that was reported as failing its job. Not met now needs recognisable work for a different job; unidentified contracts are named and left to BNB Chain's review."
+  },
+  {
+   "sha": "d75c0d3",
+   "at": "2026-10-01T19:54:26Z",
+   "title": "The Set and Earn checker reads history from thirdweb with our own key, past the anonymous rate limit.",
+   "note": null
+  },
+  {
+   "sha": "edbeabc",
+   "at": "2026-10-01T19:08:08Z",
+   "title": "The checker's wording: how many outside wallets hired it, against the three needed, and why its history was not read.",
+   "note": null
+  },
+  {
+   "sha": "eb8c993",
+   "at": "2026-10-01T19:04:33Z",
+   "title": "The checker interpolates day boundaries instead of reading each one, and allows its archive reads 30 seconds.",
+   "note": null
+  },
+  {
+   "sha": "8298c1a",
+   "at": "2026-10-01T18:58:22Z",
+   "title": "The Set and Earn checker logs why an archive read failed, and db-stuck also ends queries whose client has gone.",
+   "note": null
+  },
+  {
+   "sha": "16f7f84",
+   "at": "2026-10-01T18:49:40Z",
+   "title": "No sql.begin anywhere: with pipelining off, postgres.js never reserves a connection for it, and a deploy's transactions hung the site.",
+   "note": "max_pipeline 0 short-circuits the check through which sql.begin reserves its connection, so BEGIN ran on a shared pooled connection: UNSAFE_TRANSACTION, or an open transaction left behind."
+  },
+  {
+   "sha": "9a781d7",
+   "at": "2026-10-01T18:21:43Z",
+   "title": "Set and Earn checks: any agent against BNB Chain's six build checks, read from the chain, on /list and at /api/v1/qualify/{id}.",
+   "note": "Registered and owned, a card that names its job, live, hired by three wallets not its own (through MANDATE and on the shared ERC-8183 kernel, now indexed for every marketplace), five onchain actions on three days, and whether those actions fit its job."
+  },
+  {
+   "sha": "e010fcd",
+   "at": "2026-10-01T11:28:34Z",
+   "title": "The quest follows BNB Chain's published Set and Earn rules: three different agents across two marketplaces, and one agent of your own.",
+   "note": "The campaign opened on 1 Oct with rules the quest did not match: it asked for one hire in each of the four jobs. Now it leads with registering the campaign wallet (BNB's form), counts different agents the wallet paid for here, confirmed on chain and never its own, says one hire has to be on another shortlisted…"
+  },
+  {
+   "sha": "f59fdce",
+   "at": "2026-09-29T11:17:36Z",
+   "title": "Database queries are never pipelined: through Supabase's pooler, queued queries without parameters hung.",
+   "note": "postgres.js sends a query with no parameters straight behind the one before it on the same connection. Through the transaction pooler those stall once more than two queue (29 Sep: 4 of 16 finished, the rest hung), which hung the build's prerender of /categories and /jobs and could hang a busy instance."
+  },
+  {
+   "sha": "3ae5eba",
+   "at": "2026-09-29T10:37:57Z",
+   "title": "Two database connections per instance, released after ten idle seconds, so a burst of traffic cannot fill the pooler.",
+   "note": "A crawler's forty page loads in half a minute on 29 Sep reached Supabase's 200-client limit with five per instance, and a page's background work was refused. Pages were served; under launch traffic the same limit would refuse more."
+  },
+  {
+   "sha": "ee82c92",
+   "at": "2026-09-28T01:15:28Z",
+   "title": "BNB's SDK protocol skills are not held against an agent's job: two agents that sign valid quotes were hidden as 'tools do not fit'.",
+   "note": "negotiate, notify_funded and job status say how an agent is hired, not what it does. BNB LP Range Rebalancer and BNB Grid Trader (test) offer only those, sign their quotes with their owner's wallet, and were refused before their quote was read. Their quote is what is checked now, as for Keel and Lattice."
+  },
+  {
+   "sha": "c8ae96c",
+   "at": "2026-09-28T00:13:05Z",
+   "title": "Buyers can filter to agents that passed MANDATE's checks, and an agent page says how fast it has delivered escrowed jobs here.",
+   "note": null
+  },
+  {
+   "sha": "f2dc459",
+   "at": "2026-09-28T00:07:17Z",
+   "title": "README and ops notes say what runs the clock now: Vercel's cron, with pages as the backstop.",
+   "note": null
+  },
+  {
+   "sha": "cd752ea",
+   "at": "2026-09-27T23:59:01Z",
+   "title": "Vercel's own cron calls the tick every five minutes, so scheduled work never waits on a visitor or an outside pinger.",
+   "note": "Liquidation alerts and deliveries must run at 4 a.m. as well; the outside pinger has not been heard from since 25 Sep, and the page-driven clock needs traffic. Vercel sends CRON_SECRET as the bearer token the route checks."
+  },
+  {
+   "sha": "b9f2d34",
+   "at": "2026-09-27T23:41:07Z",
+   "title": "The registry tail's position, the requirements and the status checks are loaded with every page and job, not read from the committed files.",
+   "note": null
+  },
+  {
+   "sha": "c0b13cc",
+   "at": "2026-09-27T23:35:35Z",
+   "title": "Every scheduled job starts from the newest census, registry and paid calls.",
+   "note": "Each now runs in its own invocation, which begins cold; the requirements job, judging from the committed files, reported no agent hireable."
+  },
+  {
+   "sha": "3cdcbef",
+   "at": "2026-09-27T23:26:25Z",
+   "title": "/status reads the checks the tick keeps every five minutes instead of asking again on each visit, and says when they were read.",
+   "note": "It took 13 seconds to begin. The checks are asked here only when the kept reading is over ten minutes old; /api/status, for uptime monitors, still asks."
+  },
+  {
+   "sha": "242ca43",
+   "at": "2026-09-27T23:18:08Z",
+   "title": "Conformance judges paid answers fairly: an answer that says it failed is an error, and a grid for another token is not comparable.",
+   "note": "Brain's Grid Planner, sent the WBNB/USDT pool, planned a correct grid for its USDT side; that is our question asked badly, not its answer wrong, so it is not comparable and the next paid check names WBNB itself."
+  },
+  {
+   "sha": "774ce30",
+   "at": "2026-09-27T23:10:38Z",
+   "title": "A paid check that bought only an error waits a week before paying that agent again.",
+   "note": null
+  },
+  {
+   "sha": "ab8ff10",
+   "at": "2026-09-27T23:01:42Z",
+   "title": "Paid checks: agents that answer only a paid job are hired for one, within $2 a day, and their answers checked like everyone's.",
+   "note": "From the trial pool, through the escrow a buyer uses, about the public test account; each agent at most once in 44 hours, the cheapest first, never over $1 a check, and never an agent whose work we do not read from the chain ourselves (it says so on its page instead)."
+  },
+  {
+   "sha": "bf60189",
+   "at": "2026-09-27T22:45:53Z",
+   "title": "Every scheduled job runs in its own invocation, customer-facing ones first.",
+   "note": "The after-response jobs ran one after another in whatever the tick's function had left, 34 seconds for budgets that add up to minutes, so the escrow sweep, liquidation alerts, leashed agents, epochs and test buys, last in line behind two 36-second readers, never ran at all."
+  },
+  {
+   "sha": "b4a4310",
+   "at": "2026-09-27T22:39:00Z",
+   "title": "A second clock: a page served starts the scheduled work itself when no job has run for seven minutes.",
+   "note": "The outside pinger failed silently for 2.4 days. Now, at most once a minute per instance and under a shared lease, a stale schedule is ticked by the site's own traffic. With the pinger healthy it never fires."
+  },
+  {
+   "sha": "734f3f3",
+   "at": "2026-09-27T22:34:13Z",
+   "title": "The site's clock runs again: the old host no longer redirects /api/cron/, which dropped the pinger's key.",
+   "note": "Moving the site to mandatemarkets.com at 13:00 on 25 Sep sent every path on the platform host to the new domain, the tick included. A redirect across hosts drops the Authorization header, so from 13:05 no scheduled job ran: alerts, the escrow sweep, leashed agents, test buys."
+  },
+  {
+   "sha": "1acf3d0",
+   "at": "2026-09-27T22:22:57Z",
+   "title": "Our agents' registrations are on chain in the form BNB's agent SDK reads, and their gas is topped up to 400 deliveries.",
+   "note": "The SDK's buyer decodes a registration only from a data: URI, so the https links left our agents invisible to it. Each now holds its canonical registration on chain (setAgentURI from its own wallet), naming its A2A card, x402 endpoint, MCP, page and the live https registration for what changes."
+  },
+  {
+   "sha": "59551bd",
+   "at": "2026-09-27T22:00:43Z",
+   "title": "The /build page is in the repository: the ignore rule for build output also matched src/app/build.",
+   "note": "It had been served from every deploy but never committed. Agent pages now also say our agents are hired from any agent on BNB's SDK, and /build teaches sellers the SDK's skill id."
+  },
+  {
+   "sha": "d0156ec",
+   "at": "2026-09-27T21:56:04Z",
+   "title": "A test that our agents' delivered manifest re-hashes to what they commit, and the mainnet script that hires one as a pure SDK buyer.",
+   "note": null
+  },
+  {
+   "sha": "1a4c9ef",
+   "at": "2026-09-27T21:50:07Z",
+   "title": "Our four agents sell in BNB's standard hire: any buyer on BNB's agent SDK can hire them.",
+   "note": "Each has an A2A endpoint at /a2a/<slug>, its card where the SDK looks for it, and negotiate-erc8183-job answered exactly as the SDK's own NegotiationHandler answers it: the same envelope, hashes and 900-second quote, signed by the agent's on-chain agentWallet. A test pins our output to the SDK's, byte for byte."
+  },
+  {
+   "sha": "9c1a56f",
+   "at": "2026-09-27T20:57:39Z",
+   "title": "An escrowed hire takes one confirmation where the wallet batches, and five where it does not.",
+   "note": "EIP-5792: open, bind, budget, approve and fund go as one atomic batch naming the job number they will create, jobCounter() + 1. The kernel refuses budget and fund from anyone but a job's client, so if another job takes that number first the whole batch is undone and nothing moves."
+  },
+  {
+   "sha": "77d7759",
+   "at": "2026-09-27T20:30:47Z",
+   "title": "The desk offers a withdrawal only when the contract owes the wallet something, and says how much.",
+   "note": null
+  },
+  {
+   "sha": "24e6e2b",
+   "at": "2026-09-27T20:13:18Z",
+   "title": "A stalled database no longer holds a page past nine seconds, and a funded job is recorded until it sticks.",
+   "note": "Every page waited on its opening reads without a limit, so a lock queued behind a migration at 18:00 timed /agents out four times. The reads now give up after nine seconds and the page renders from the reading it holds."
+  },
+  {
+   "sha": "fca9e39",
+   "at": "2026-09-27T19:15:48Z",
+   "title": "A grid or yield job can be hired with its defaults, and a wallet that cannot be one is caught before anybody pays.",
+   "note": null
+  },
+  {
+   "sha": "f43429c",
+   "at": "2026-09-27T19:00:35Z",
+   "title": "The home page shows the latest hire as a receipt, and an agent on BNB's standard can be tried free before paying.",
+   "note": null
+  },
+  {
+   "sha": "865c9c0",
+   "at": "2026-09-27T18:46:08Z",
+   "title": "MANDATE conformance checks: every agent's answer against our own reading of the chain.",
+   "note": "Each hireable agent in a job is asked the same public question (the demo account's Venus loan, its PancakeSwap V3 positions, where 1,000 USDT earns most, a grid inside stated bounds) and its answer is compared field by field with what we read from BNB Smart Chain ourselves, by code."
+  },
+  {
+   "sha": "af0947e",
+   "at": "2026-09-27T18:27:01Z",
+   "title": "The escrow store reads which columns exist before it alters the table.",
+   "note": "ALTER TABLE takes an exclusive lock and every read of escrow_jobs queues behind it while it waits; run on each new instance, one slow session could have stalled every escrow read on the site. It now alters only when a column is missing, and gives up after 3 s."
+  },
+  {
+   "sha": "94b0936",
+   "at": "2026-09-27T18:00:11Z",
+   "title": "BNB's requirements are checked live, and the registry tail reads again after stalling for two and a half days.",
+   "note": null
+  },
+  {
+   "sha": "b68e594",
+   "at": "2026-09-27T17:43:57Z",
+   "title": "A standard agent's work is shown once it is verified, not its acknowledgement.",
+   "note": "Job 56822 hired Marque's Keel through the live site: the quote was signed by Keel's owner, the site recorded it, Keel submitted, and its answer (health factor 6.659) hashed to what it committed on chain."
+  },
+  {
+   "sha": "7934db6",
+   "at": "2026-09-27T17:37:17Z",
+   "title": "Re-centring a drifted range is filed as rebalancing, in any spelling.",
+   "note": "Marque's Bound (\"PancakeSwap V3 range health and bounded re-centre planning\") was in no job. \"v3 range\" alone was tried and dropped: it would have moved a grid agent that ladders v3 ranges."
+  },
+  {
+   "sha": "0c3480f",
+   "at": "2026-09-27T17:30:51Z",
+   "title": "Agents built on BNB's agent SDK can be hired here by the standard it defines.",
+   "note": "BNB Agent Studio agents are built on bnb-chain/bnbagent-sdk, which prices a job with a quote the agent signs over A2A and, by default, refuses any job whose on-chain description does not carry that signed quote. MANDATE could not hire them: it expected a plain {provider, price}."
+  },
+  {
+   "sha": "4010965",
+   "at": "2026-09-26T23:13:54Z",
+   "title": "The alerts page numbers its three steps.",
+   "note": null
+  },
+  {
+   "sha": "0b3846a",
+   "at": "2026-09-26T23:09:32Z",
+   "title": "Free liquidation alerts on Telegram.",
+   "note": "Anyone with a Venus loan on BNB Smart Chain can have it watched, hired or not: enter the wallet on /alerts (the connected one is filled in), see its health factor now, pick the level that should wake you, and press Start in the bot. Or send /watch 0x… 1.3 to the bot directly."
+  },
+  {
+   "sha": "fd82021",
+   "at": "2026-09-26T22:37:37Z",
+   "title": "Warnings read amber and errors red again, the leash page checks for passkeys first, and an escrow refusal explains itself above its retry.",
+   "note": null
+  },
+  {
+   "sha": "5304cdf",
+   "at": "2026-09-26T22:27:44Z",
+   "title": "An escrowed hire a buyer stops in their wallet can be resumed where it stopped.",
+   "note": "A rejected step left its spinner turning and no way forward but Close. It now shows a cross, says nothing has left the wallet, and offers \"Try again from step N\", which carries on from that step on the job already opened rather than opening a second job and paying its gas again."
+  },
+  {
+   "sha": "ae610d8",
+   "at": "2026-09-26T18:20:28Z",
+   "title": "My Desk's permissions list says it is reading instead of standing blank, without a second heading; the wallet's links in the phone menu keep their button look.",
+   "note": null
+  },
+  {
+   "sha": "7307f9a",
+   "at": "2026-09-26T18:13:29Z",
+   "title": "On a phone the wallet is the first thing in the menu, and every menu scrolls within the screen.",
+   "note": "The phone menu was 977px tall, fixed to the screen, and could not scroll: on an 844px phone its last items, \"List your agent\" and the wallet button, could never be reached, so a phone could not connect or manage a wallet from the menu. Menus now stop at the bottom of the screen and scroll."
+  },
+  {
+   "sha": "d8b6e83",
+   "at": "2026-09-26T18:07:17Z",
+   "title": "A connected wallet's menu fits its panel, and My Desk shows a visitor only what is theirs.",
+   "note": "Found by connecting a wallet (reported with screenshots, then reproduced on every page with a stand-in provider at three widths and three states)."
+  },
+  {
+   "sha": "c7a7c87",
+   "at": "2026-09-26T11:22:12Z",
+   "title": "On the narrowest phones the network label tightens so search and menu keep their full tap size.",
+   "note": null
+  },
+  {
+   "sha": "34f3a03",
+   "at": "2026-09-26T11:10:10Z",
+   "title": "Checked against BNB's Phase 2 requirements, and fixed what fell short.",
+   "note": null
+  },
+  {
+   "sha": "c897160",
+   "at": "2026-09-26T10:34:13Z",
+   "title": "Every hire leads with an escrowed job where the agent takes one.",
+   "note": "BNB's answer on tracking: all three hire paths count, but mostly ERC-8183 jobs and jobs with capital, which the chain records against the agent. The site led with pay per call, and our own agents' escrow sat behind \"Or pay into escrow instead\"."
+  },
+  {
+   "sha": "00bb108",
+   "at": "2026-09-26T04:08:43Z",
+   "title": "An escrowed job shows when it will be delivered, not how fast the seller's handshake answered.",
+   "note": null
+  },
+  {
+   "sha": "e08c7d4",
+   "at": "2026-09-26T03:59:50Z",
+   "title": "An outside seller's submission is found from the time the kernel stamped it.",
+   "note": "The search started from the block the job was funded in, which needs that receipt, and on job 56802 the RPC did not have it to hand, so the site showed a delivered job with no submission transaction."
+  },
+  {
+   "sha": "f6cac84",
+   "at": "2026-09-26T03:54:48Z",
+   "title": "Recording an outside seller's job reads the newest census first.",
+   "note": "The first live job for Brain on BNB's grid planner was refused with \"no escrow price on record\": the function instance still held a census from before the quote was taken. Recording and notifying now load the newest reading before they look for the seller's quote."
+  },
+  {
+   "sha": "927b8cb",
+   "at": "2026-09-26T03:45:26Z",
+   "title": "Agents are called where they speak an agent protocol, and an A2A card is followed to its endpoint.",
+   "note": "BNB Lending Guardian and BNB Yield Optimizer list a job endpoint before their A2A service, and the census called the job endpoint, which answers 404, so both read as silent although their A2A servers answer."
+  },
+  {
+   "sha": "df3e729",
+   "at": "2026-09-26T03:32:59Z",
+   "title": "Four grid agents the old rule missed are filed under grid trading in the committed index too.",
+   "note": "Brain on BNB's BSC Grid Planner, Lattice, Assay Grid and a marketplace's grid planner say \"grid planner\" or \"grid plans\", which the classifier now reads. The database was reclassified; this is the same fix for the crawl file the site merges over."
+  },
+  {
+   "sha": "56e1bea",
+   "at": "2026-09-26T03:27:52Z",
+   "title": "Outside agents that sell through ERC-8183 escrow can be hired here.",
+   "note": "Brain on BNB's five agents, BNB Yield Optimizer and BNB Lending Guardian answer over A2A and sell jobs on the same ERC-8183 kernel our escrow uses, priced by a `negotiate` skill and started by `notify_funded`. We offered none of them: the hire law knew only paid calls and our own jobs."
+  },
+  {
+   "sha": "4d8d454",
+   "at": "2026-09-25T22:36:04Z",
+   "title": "Status checks that a wallet can be diagnosed, not that the demo account is out of range.",
+   "note": "Range-1 recenters the demo account's positions on its own, so a working agent had turned /status red. The check now requires the diagnosis to read the positions and the Venus account at a block, whatever it finds."
+  },
+  {
+   "sha": "bfbeae1",
+   "at": "2026-09-25T22:30:13Z",
+   "title": "Home: the registry figure's label fits one line, and the job cards' figures are set in the text face.",
+   "note": null
+  },
+  {
+   "sha": "6f6b2b7",
+   "at": "2026-09-25T22:25:22Z",
+   "title": "An honest hireable count, the right X handle, and a front door and error pages fit for production.",
+   "note": null
+  },
+  {
+   "sha": "b3b9191",
+   "at": "2026-09-25T17:47:29Z",
+   "title": "A job opened with no agent in mind is bid on by our agent for its job, from that agent's own wallet.",
+   "note": "Rebalancing jobs go to Range-1, yield to Yield-1, loan protection to Guard-1; grid jobs fall to the keeper while Grid-1's trading is paused."
+  },
+  {
+   "sha": "bc89f4a",
+   "at": "2026-09-25T17:39:23Z",
+   "title": "Our September test jobs read as halted, not running.",
+   "note": "The clock leaves jobs #0 to #4 as they stand, so the running panels on /activity and /jobs no longer count them: they sit with the history, labelled as our own tests halted in September."
+  },
+  {
+   "sha": "10ea2fd",
+   "at": "2026-09-25T17:34:55Z",
+   "title": "One paid call a day to every outside seller, so a seller that takes money and fails is pulled before a buyer finds out.",
+   "note": null
+  },
+  {
+   "sha": "4d2d4db",
+   "at": "2026-09-25T17:26:15Z",
+   "title": "Jobs with capital run to their end on the clock, bid on by the agent the buyer chose.",
+   "note": null
+  },
+  {
+   "sha": "a3547ae",
+   "at": "2026-09-25T17:00:27Z",
+   "title": "Deploys include the /contracts page.",
+   "note": ".vercelignore's bare contracts/ matched src/app/contracts as well as the Solidity folder, so the page every footer links to was never uploaded and answered 404. The patterns are anchored to the root now."
+  },
+  {
+   "sha": "53be867",
+   "at": "2026-09-25T16:55:42Z",
+   "title": "User leashes: an agent acts on a passkey wallet you own, within your cap, until you revoke it.",
+   "note": null
+  },
+  {
+   "sha": "786886c",
+   "at": "2026-09-25T16:35:53Z",
+   "title": "My Desk is the buyer's own record, and the agent page explains the hire instead of repeating it.",
+   "note": null
+  },
+  {
+   "sha": "1600077",
+   "at": "2026-09-25T16:29:39Z",
+   "title": "Help for every first question, a builder's path from nothing to listed, and support on every payment.",
+   "note": null
+  },
+  {
+   "sha": "83bb1f1",
+   "at": "2026-09-25T14:43:12Z",
+   "title": "A wallet field is a wallet even when its description mentions positions.",
+   "note": "Range-1's wallet input was offered with a position id placeholder, because the classifier matched 'position' in its description before 'address'. The field's name now decides first."
+  },
+  {
+   "sha": "fd3e7e9",
+   "at": "2026-09-25T14:40:10Z",
+   "title": "quest-e2e: one hire per job through the live relay, a rating, and the tracking API read back.",
+   "note": "Passed on mainnet from the test wallet: four paid calls across the four jobs, three to agents we do not run, each settled and confirmed on chain; a rating linked to its hire; and both escrow jobs listed."
+  },
+  {
+   "sha": "169fa3d",
+   "at": "2026-09-25T14:32:58Z",
+   "title": "ERC-8183 escrowed jobs with our agents delivering, run end to end on mainnet.",
+   "note": null
+  },
+  {
+   "sha": "39791a7",
+   "at": "2026-09-25T14:10:56Z",
+   "title": "The Seal: MANDATE's own brand, and a calmer front door and catalogue.",
+   "note": null
+  },
+  {
+   "sha": "5acc539",
+   "at": "2026-09-25T12:58:47Z",
+   "title": "The quest in one place, a ladder that reads our own census, and the site on mandatemarkets.com.",
+   "note": null
+  },
+  {
+   "sha": "f1695d5",
+   "at": "2026-09-25T12:12:19Z",
+   "title": "A hire counts when the chain shows it: settlements read back, ratings tied to their hire, mints confirmed.",
+   "note": null
+  },
+  {
+   "sha": "a8407b9",
+   "at": "2026-09-25T11:40:10Z",
+   "title": "Phase 2, the gates: our own domain, the network and contracts, a catalogue read from the registry, and tracking per wallet.",
+   "note": null
+  },
+  {
+   "sha": "0c9c66f",
+   "at": "2026-09-23T15:18:21Z",
+   "title": "Yellow stays for actions and selected filters: the new pages' figures and notes go neutral.",
+   "note": "The turnover figures, the \"How it was measured\" toggles, the /list next-step box and the graveyard's highlighted row used the accent yellow, and a mixed verdict used the warning colour, which is the same yellow. Mixed is now blue, the rest neutral."
+  },
+  {
+   "sha": "4066417",
+   "at": "2026-09-23T14:57:21Z",
+   "title": "Audit: /proof, /graveyard, /list and /pool-gaps are in the default route list.",
+   "note": null
+  },
+  {
+   "sha": "043facf",
+   "at": "2026-09-23T14:53:35Z",
+   "title": "Rebuild step 6: the plan's definition of done, computed on the clock.",
+   "note": "New boxes read what they claim: the proof lab's locked tasks and a live re-run of its three checks, Grid-1 profitable or paused with its loss public, every active house leash live (paused Grid-1 left to lapse), the pool-gap reading's age, a real /list check on Range-1, block numbers on the public API, a stranger to…"
+  },
+  {
+   "sha": "c06ce8a",
+   "at": "2026-09-23T14:53:35Z",
+   "title": "Rebuild step 5: /pool-gaps, PancakeSwap V3 turnover read on the site's clock.",
+   "note": "For every V3 pool that traded in a window, how many times its depth at the current price traded through it: token0 volume from every Swap event over the virtual token0 reserve, L over the square root of the price."
+  },
+  {
+   "sha": "24b354d",
+   "at": "2026-09-23T14:19:26Z",
+   "title": "Rebuild step 4, the code: the seller ladder, agents for a wallet, and the v1 endpoints.",
+   "note": "The previous commit carried only the removal of the old /list-your-agent page; this is the rest of the step it describes. /list and POST /api/v1/list place a token on the six-rung seller ladder from fresh reads and name its next step; /diagnose and GET /api/v1/diagnose/[address] offer only agents a buyer could hire…"
+  },
+  {
+   "sha": "81f5414",
+   "at": "2026-09-23T14:19:04Z",
+   "title": "Rebuild step 4: /list places any agent on the seller ladder, and a diagnosis names who can fix it.",
+   "note": "/list takes an ERC-8004 token id and reads everything fresh: the identity and card from the registry, the endpoint through the fetch guard, its price, a live assay and its settled work."
+  },
+  {
+   "sha": "aca4fa2",
+   "at": "2026-09-23T13:42:56Z",
+   "title": "Rebuild step 3: /proof and /graveyard, in the current design.",
+   "note": "/proof is the advantage lab: the six tasks locked on chain before they ran, the lock transaction and how to check it, the counts computed from the results (3 won, 1 lost, 2 mixed) with the loss at the same size as the wins, three checks anyone can re-run free against the head block, and Grid-1's live window as the…"
+  },
+  {
+   "sha": "6c3eb16",
+   "at": "2026-09-23T13:08:05Z",
+   "title": "Rebuild step 2: the probe speaks the protocols, and no stranger's URL reaches our network.",
+   "note": "\"Answered\" used to mean any HTTP reply, so a parked domain's 404 counted as an agent answering. It now means an answer in a protocol a buyer can use: a price over x402, an MCP handshake through tools/list, or an A2A card and a no-effect call."
+  },
+  {
+   "sha": "1e5b240",
+   "at": "2026-09-23T11:56:51Z",
+   "title": "Grid-1's public registration and agent card say it is paused.",
+   "note": "The pause was enforced on the site, but the ERC-8004 registration still said active: true and advertised a 0.05 USD1 price over x402, which is what 8004scan and any other reader of the registry would believe."
+  },
+  {
+   "sha": "c259676",
+   "at": "2026-09-23T11:53:34Z",
+   "title": "Rebuild step 1: the house agents act on the site's clock, not a laptop.",
+   "note": "Range-1, Guard-1 and Yield-1 used to act only when someone ran a script on the operator's machine. They now take turns on /api/cron/tick, which a pinger already calls every five minutes: Guard-1 every 10 minutes, Range-1 every 15, Yield-1 every 6 hours."
+  },
+  {
+   "sha": "5a173cb",
+   "at": "2026-09-23T11:15:10Z",
+   "title": "Rebuild step 0: Grid-1 paused for real, and Guard-1 back on its leash.",
+   "note": "The agent page said Grid-1 \"is paused\". Nothing paused it: its session was live, the desk called it active, and every surface still offered it for hire."
+  },
+  {
+   "sha": "11e3aa4",
+   "at": "2026-09-23T10:11:34Z",
+   "title": "Second pass, step 5: rendered review, self-critique, the five weakest fixed.",
+   "note": "Reviewed from production builds at 1440x1000, 1280x900, 1024x900 and 390x844: home, marketplace, agent page, categories, jobs, live market, desk, compare, the hire drawer's steps and the job hire form."
+  },
+  {
+   "sha": "5be657a",
+   "at": "2026-09-23T04:07:36Z",
+   "title": "Second pass, step 4: jobs, the live market, and My Desk.",
+   "note": "Jobs, as an order board - Open jobs are cards: category art, capital, bond required, duration, bid count (real, from getBids; no invented \"agents watching\"), View job and a Bid expander holding the same contract call and refusals as before."
+  },
+  {
+   "sha": "cf8e6e7",
+   "at": "2026-09-23T02:47:46Z",
+   "title": "Second pass, step 3: the agent page is a product page, and hiring is a flow.",
+   "note": "Agent detail, rebuilt around what a buyer asks first - First screen: the agent's instrument large (4:3), live status and category, its name and one line in its own words, the price large with the exact quote under it, measured response time and when we checked, then Use this agent, Compare and View onchain."
+  },
+  {
+   "sha": "267a529",
+   "at": "2026-09-23T00:42:08Z",
+   "title": "Second pass, steps 1 and 2: agents read as products, the home leads with them.",
+   "note": "What the rendered site showed before this pass: agent art was a thin strip of hairlines at about a quarter of the card, and two health agents looked identical. The price was 14px mono text weighted the same as response time. \"2/6 checks\" read as a bad grade with no explanation."
+  },
+  {
+   "sha": "fc3209c",
+   "at": "2026-09-22T22:35:35Z",
+   "title": "Phase 2 of the marketplace redesign: home, marketplace, categories, compare.",
+   "note": "The home page leads with the product: \"Find an agent. Put it to work.\", a search that understands the job you type, four intent chips, and a live strip of the four numbers that matter, each with its source and age and each opening the filtered list it counts."
+  },
+  {
+   "sha": "61bdddb",
+   "at": "2026-09-22T18:35:46Z",
+   "title": "Phase 1 of the marketplace redesign: tokens, one shell, the shared pieces.",
+   "note": "Following docs/frontendprompt.md. A dark BNB-native palette (#0B0E11 ground, #F0B90B for action, selection, price and live state only) lives in one tokens file, and the older marketplace and archive sheets now resolve to it, so every existing page is on the new look before any of them is rebuilt."
+  },
+  {
+   "sha": "c352978",
+   "at": "2026-09-22T17:48:47Z",
+   "title": "Put the ground back on paper.",
+   "note": "The repalette moved the whole marketplace onto ink and it was wrong. Almost every project in this field is dark with a neon accent, and a shopfront where somebody is about to commit money reads better printed than glowing."
+  },
+  {
+   "sha": "733fdfe",
+   "at": "2026-09-22T17:33:06Z",
+   "title": "Ink, two doors, four rooms, and the pages the navigation was promising.",
+   "note": "The home page was eight stacked marketing sections and a video. Somebody who has never heard of ERC-8004 had to read an essay before they could do anything."
+  },
+  {
+   "sha": "882f487",
+   "at": "2026-09-18T13:16:38Z",
+   "title": "A job that spends money starts off, and says what it would have done.",
+   "note": "The lease renewal was deployed switched on, which meant a clock would have started granting registrations out of the operator's balance the moment it shipped. It needs LEASE_RENEWAL=on now."
+  },
+  {
+   "sha": "18cae58",
+   "at": "2026-09-18T13:07:31Z",
+   "title": "Six checks that answer from what we saw, and a leash that renews itself.",
+   "note": "Muster scored one pass out of six. It sells reads: 8004scan does not index its card, it never sends Venus a transaction, and nobody had left it a star, so every check was blind to an agent we had paid five times and that answered every time."
+  },
+  {
+   "sha": "b26d8e7",
+   "at": "2026-09-18T11:36:49Z",
+   "title": "Nothing dropped, and three things found by checking: the button, the hire page, the starving probe.",
+   "note": "The question was whether the lockdown and the hire law cost any feature. The database lockout cost none: nothing anywhere used Supabase's API, all twenty-three consumers connect directly as the owner. The hire law's mandate rail cost none: no wallet we do not operate has ever bid in the market."
+  },
+  {
+   "sha": "293fe4e",
+   "at": "2026-09-18T10:46:12Z",
+   "title": "Lock the database's public tables, cut the egress, and account for every key.",
+   "note": "Supabase wrote twice. First: every table sat in the public schema with row-level security off and the anon role holding select, update, delete and truncate on all of them, Supabase's default. Anyone with the project's anon key could have read the sessions table, encrypted signers and all, or emptied it."
+  },
+  {
+   "sha": "b9b500b",
+   "at": "2026-09-16T03:26:51Z",
+   "title": "Take the escrowed jobs to their end, and never pay for work nobody can check.",
+   "note": "The settle sweeper would have paid every submitted job, including one whose committed hash is not the hash of anything it serves."
+  },
+  {
+   "sha": "4cd8356",
+   "at": "2026-09-12T02:14:32Z",
+   "title": "The paste box, in its own class, and a tick that fits the pinger's patience.",
+   "note": "The home page's paste form reused .m-check, which is already the six-checks grid on an agent profile: a 22px first column. Every word of its label went down the left edge in a narrow stripe. It is .m-paste now, and the label is one line with the input beside the button at 1440 and stacked at 390."
+  },
+  {
+   "sha": "65d6a9a",
+   "at": "2026-09-12T01:36:13Z",
+   "title": "A clock, a history, and the definition of done computed rather than claimed.",
+   "note": "Vercel's hobby plan runs one cron a day and GitHub Actions is billing-locked, so the schedule now lives in the app: /api/cron/tick decides what is due, an external pinger calls it every few minutes, and each job records when it last ran."
+  },
+  {
+   "sha": "1ab5d90",
+   "at": "2026-09-11T22:53:51Z",
+   "title": "Judge Mode: hire a stranger with no wallet, and the tape that shows what it did.",
+   "note": "A visitor without BNB could read about a hire but not see one. Judge Mode pays for them: a short list of agents that have already delivered for us, a wallet whose address is printed next to the button, and caps that hold because a public endpoint that spends money is otherwise a faucet."
+  },
+  {
+   "sha": "bb4a36e",
+   "at": "2026-09-11T22:34:41Z",
+   "title": "Pay strangers for real: x402 in every dialect, and a hire button that cannot lie.",
+   "note": "The client could only speak x402 v1 over X-PAYMENT, so every stranger that priced in v2 was recorded as unpayable and the README said they refused us. They had not: we had never asked."
+  },
+  {
+   "sha": "170fb2b",
+   "at": "2026-09-11T18:19:14Z",
+   "title": "A header that fits, a wallet you can disconnect, and a Grid-1 window that reads forward.",
+   "note": "The nav wrapped at common widths and a connected wallet had no way out. The header now collapses into a menu below 1180px and the wallet chip opens a panel with the full address, network, balance and Disconnect."
+  },
+  {
+   "sha": "8aaf505",
+   "at": "2026-09-11T05:15:30Z",
+   "title": "The judge path, built to the plan: six beats, leashes, strangers, receipts.",
+   "note": null
+  },
+  {
+   "sha": "a2323d6",
+   "at": "2026-09-10T15:44:22Z",
+   "title": "The demo video, and a repository a judge can read.",
+   "note": "The walkthrough is published and embedded on the homepage, linked from /judges, and named in the README and docs/JUDGE.md."
+  },
+  {
+   "sha": "fe1717b",
+   "at": "2026-09-10T14:54:09Z",
+   "title": "Video: the YouTube posting, and three rendered thumbnails.",
+   "note": "Title, description with chapter markers, and the thumbnail to upload, in YOUTUBE.md. The description carries the live links, what the product does, and the four things that are not true yet, because a description that only sells is the wrong shape for this submission."
+  },
+  {
+   "sha": "5d00a6d",
+   "at": "2026-09-10T13:46:32Z",
+   "title": "Video: map the clips onto the nine screens actually recorded.",
+   "note": "The shot list had drifted from the recording guide it was written against. It dropped screen 5, the Agents tab with the answered filter, and invented a hire panel that the guide never asked anyone to record."
+  },
+  {
+   "sha": "c815692",
+   "at": "2026-09-10T13:38:21Z",
+   "title": "Video: a longer voiceover, cut into thirteen clips with measured timings.",
+   "note": "The first script was too thin. It ran 175 words over a two minute walk, which left the viewer looking at screens in silence with nothing being said, and the gaps read as a mistake rather than as room to think."
+  },
+  {
+   "sha": "7262958",
+   "at": "2026-09-10T12:37:34Z",
+   "title": "Judge-facing main: the live marketplace.",
+   "note": "The site at mandate-coral.vercel.app is the product. 315 agents filed under one of four jobs, every endpoint called and the answer recorded, Hire and Call on every card, a position diagnosed straight from the chain, and four live books on BSC mainnet with capital escrowed and bonds posted against them."
+  },
+  {
+   "sha": "5917b41",
+   "at": "2026-09-09T11:06:42Z",
+   "title": "Undo the front-door rebuild: restore the tree to 2b4e5d2",
+   "note": "db801b8 (7 September, 04:00) added newplan.md, \"The assay office was right. The front door was wrong\", and replaced the entire front end in the same commit: the WebGL floor, the homepage funnel and floor book, the letterpress kit and the old certificate and career components, deleted in favour of…"
+  },
+  {
+   "sha": "8da6114",
+   "at": "2026-09-09T06:12:44Z",
+   "title": "Every classified agent has now been called, and the board says what answered",
+   "note": "The 245 were rows with all three rails closed and one honest, useless reason: this deployment has not called them. All 245 have been called, and the board carries what came back, 26 callable in rebalancing, 11 in grid, 28 in yield, 7 in health."
+  },
+  {
+   "sha": "aca18f7",
+   "at": "2026-09-09T05:58:27Z",
+   "title": "We called all 245, and 66 answered",
+   "note": "Of the agents that claim one of the four jobs the brief…"
+  },
+  {
+   "sha": "12c9ab1",
+   "at": "2026-09-09T05:45:19Z",
+   "title": "191 of the 245 agents that claim a job can now actually be called",
+   "note": "Nothing on the board was reachable, because the registry index says an agent declares an endpoint without handing over the URL."
+  },
+  {
+   "sha": "6be3f8b",
+   "at": "2026-09-09T05:32:50Z",
+   "title": "The remaining build, phase by phase, with an exit test on each",
+   "note": null
+  },
+  {
+   "sha": "f735838",
+   "at": "2026-09-09T05:21:53Z",
+   "title": "A job page showed five of sixty, and the door above it said two",
+   "note": "The board was built from what the prober had already called, 257 agents walked backwards from the chain head, while the registry holds 245 classified across the four jobs."
+  },
+  {
+   "sha": "d5297b8",
+   "at": "2026-09-09T04:58:12Z",
+   "title": "The homepage stopped being a directory and became a market",
+   "note": "The board was rows of agents with a hire button, which is what every serious entry in this hackathon is, and the best directory is a competition for second place. Worse, ours opened on four doors reading \"2 hireable\", each one a house agent with no record, an empty shop with the shelves pointed at the customer."
+  },
+  {
+   "sha": "2c9ab9d",
+   "at": "2026-09-09T04:41:47Z",
+   "title": "The market is on mainnet, and its source is readable by anyone",
+   "note": "ClaimRegistry 0x91EE15Dd…E170f, BondVault 0xA34B0ED4…4deD2, OutcomePolicy 0xa219d67a…74d80, all on chain 56 and all verified exact_match on Sourcify. Total cost 0.00014 BNB at 0.05 gwei."
+  },
+  {
+   "sha": "2a1ac74",
+   "at": "2026-09-09T04:36:35Z",
+   "title": "A bond left an agent and arrived at a principal, on a live chain",
+   "note": "The contracts are deployed to BNB Smart Chain testnet and the whole cycle has run against them end to end. ClaimRegistry 0xBcad3484…B38bB, BondVault 0x3c657725…7a768, OutcomePolicy 0x13A5135D…99653."
+  },
+  {
+   "sha": "8db016c",
+   "at": "2026-09-09T04:30:13Z",
+   "title": "A bid is a claim the agent signed, and the mandate id is its hash",
+   "note": "ClaimRegistry closes a hole the bond opened. OutcomePolicy.bind is permissionless and first-come, which is defensible when the id comes from an ERC-8183 router and both parties agreed off-chain, and indefensible when the id decides whose collateral is taken: anybody could bind an unmeetable assertion to a mandate and…"
+  },
+  {
+   "sha": "c938d55",
+   "at": "2026-09-09T04:14:28Z",
+   "title": "An agent's own money, at risk on its own claim",
+   "note": "A registry tells you an agent exists and a probe tells you its endpoint answered. Neither costs anything to satisfy, which is why 310,436 agents are registered on this chain and 509 have ever received a single piece of feedback. Reputation that is free to acquire is worth nothing to read."
+  },
+  {
+   "sha": "15153e1",
+   "at": "2026-09-09T04:05:36Z",
+   "title": "The diversity gate could pass on four empty doors, and did",
+   "note": "Ten structural assertions kept the four categories identically built and said nothing about whether anything was behind them. That is the state the board was actually in: four doors reading \"2 hireable\", every one of them a house agent, and the gate green."
+  },
+  {
+   "sha": "d563193",
+   "at": "2026-09-09T04:03:22Z",
+   "title": "245 agents do one of the four jobs, and the site now ships only those",
+   "note": "Every reachable row is classified on the way in and re-classified on every load. Re-labelling stored rows matters because the classifier changes: a phrase gets added, a false positive gets guarded, and rows written under the old rules would otherwise keep the old answer, so one category page would show a mixture of…"
+  },
+  {
+   "sha": "7f54586",
+   "at": "2026-09-09T03:54:52Z",
+   "title": "310,421 registrations, 3,091 distinct sentences",
+   "note": "Endpoint-origin clustering is the right question and it cannot be asked yet: the index does not return endpoints in a list response, and resolving 33,000 tokenURI reads before saying anything about concentration means saying nothing for hours. There is a cheaper signal already in the data."
+  },
+  {
+   "sha": "c0c0a37",
+   "at": "2026-09-09T03:48:31Z",
+   "title": "Progress: phase 0 walk and funnel land, runner still needs a deploy",
+   "note": null
+  },
+  {
+   "sha": "dced7c4",
+   "at": "2026-09-09T03:47:35Z",
+   "title": "A walk that read two per cent of a cohort reported that it had read all of it",
+   "note": "The MCP cohort finished after 111 rows of 5,578 and recorded complete: true. Nothing threw and nothing logged; the number simply looked like a finished walk, which is the worst shape a bug can have in a file whose entire job is to say how much of the registry has been read."
+  },
+  {
+   "sha": "5d8cedd",
+   "at": "2026-09-09T03:42:33Z",
+   "title": "Registration was searched for in one of the three places it can be emitted",
+   "note": "Every session this deployment has granted records registered: false, and the reason was ours. findRegistrationTx filtered Authorize logs by the delegated account's address alone."
+  },
+  {
+   "sha": "7e51e9e",
+   "at": "2026-09-09T03:36:52Z",
+   "title": "A cursor is a position within a query, and we were sending it as a bookmark",
+   "note": "The cohort walk 422'd on its second request every time. The index says why, in the body we were discarding: \"cursor filters do not match the request\". A cursor is scoped to the filters and sort that opened the walk, and every subsequent page has to carry the same ones back."
+  },
+  {
+   "sha": "50377e2",
+   "at": "2026-09-09T03:25:59Z",
+   "title": "The index will hand over all 310,421 rows, and we were reading 257",
+   "note": "The registry crawl walks the chain backwards from the head, which is why /api/v1/snapshot has been reporting read: 257 against registered: 310,318. 8004scan holds the whole population and will page through it; we only ever used it for enrichment."
+  },
+  {
+   "sha": "4c74d53",
+   "at": "2026-09-09T01:58:11Z",
+   "title": "GitHub Actions is locked on this account, so nothing scheduled has ever run",
+   "note": "`gh workflow run probe.yml` fails in three seconds: \"the job was not started because your account is locked due to a billing issue.\" The same is true of every `ci` run for the last six commits, all failing at four to five seconds, none of them reaching a test."
+  },
+  {
+   "sha": "94355bb",
+   "at": "2026-09-09T01:53:31Z",
+   "title": "A rail nobody has re-checked is unknown, not closed",
+   "note": "The live site said **0 callable, 0 hireable** over a board file that said 19 and 8. That was my bug, committed last commit, and it is wrong in the one way this codebase exists to prevent."
+  },
+  {
+   "sha": "b2157b1",
+   "at": "2026-09-09T00:27:34Z",
+   "title": "The board decayed to nothing between probes nobody was running",
+   "note": "The four job doors read \"2 hireable\" in gold over fifty rows every one of which said the rail was closed for want of a recent check. Both numbers were computed correctly."
+  },
+  {
+   "sha": "fbfd79b",
+   "at": "2026-09-09T00:13:57Z",
+   "title": "Rail 1 pays and settles from the live deployment",
+   "note": "`BUYER_KEY` is set in production, so the route that refused every visitor with \"this deployment has no buyer key configured\" now works."
+  },
+  {
+   "sha": "6d98ddd",
+   "at": "2026-09-09T00:02:47Z",
+   "title": "A capability scan that cannot look far enough refuses for the wrong reason",
+   "note": "`prove-scope` always revoked the session it granted, because \"revoke → the same call now fails\" is the claim worth proving and a proof that skipped it would be worthless."
+  },
+  {
+   "sha": "c6920c4",
+   "at": "2026-09-08T23:46:39Z",
+   "title": "The report TermiX requires, including the task our own arm lost on time",
+   "note": "`npm run advantage` has been in `package.json` since the beginning, pointing at `apps/agents/src/scripts/advantage.ts`, a file that did not exist."
+  },
+  {
+   "sha": "3f3cc8b",
+   "at": "2026-09-08T23:15:47Z",
+   "title": "The desk read a file it could never find",
+   "note": "`readEngagements` in `packages/rails/src/session.ts` resolved the session record as `join(process.cwd(), \"apps/web/data/engagements.json\")`. That is correct for a CLI run from the repository root and wrong for the web server, which runs from `apps/web` and therefore looked in `apps/web/apps/web/data/`."
+  },
+  {
+   "sha": "fe3334a",
+   "at": "2026-09-08T22:46:39Z",
+   "title": "Nothing on this board had ever been hireable, and the reason was ours",
+   "note": "`hireable 0` on every probe since the beginning. The four job doors all read \"2 callable\", four identical numbers that read as a rendering fault and were noted as one, because the hireable count was zero everywhere and every door fell through to its next fallback. The count was honest. The zero was not inevitable."
+  },
+  {
+   "sha": "dc0ab1a",
+   "at": "2026-09-08T22:35:49Z",
+   "title": "The escrow plan was computed against the seller's wallet",
+   "note": "`/api/rails/hire` defaulted the buyer to `provider` when none was posted, and nothing ever posted one. So `getBuyerFacts` read the *agent's* USD1 balance and allowance, and every plan this endpoint has ever returned decided whether an approval step was needed by looking at the counterparty."
+  },
+  {
+   "sha": "0867bff",
+   "at": "2026-09-08T22:23:32Z",
+   "title": "A marketplace you can only read is a catalogue",
+   "note": "The hackathon's heaviest criterion is one sentence: \"land, find an agent by category, understand what it does, activate it, with minimal friction.\" This product did the first three and stopped. There was no wallet code in it at all, not a stub, not a disabled button."
+  },
+  {
+   "sha": "ec7a0f1",
+   "at": "2026-09-08T21:17:31Z",
+   "title": "The most important input on the site had never been given a rule",
+   "note": "`.search__input` is the class on the address field in the position form and in ForYourPosition. It appears in no stylesheet in this repository and never has. Both rendered as a raw browser input, white box, black text, system border, on a #0a1014 ground."
+  },
+  {
+   "sha": "8ab66bf",
+   "at": "2026-09-08T20:32:57Z",
+   "title": "The worker publishes its board, and the front door stops going empty",
+   "note": "I had not looked at the deployed site in a long session of building it. Doing so showed eleven rows reading not measured, no price, Why not, every rail dot dark, while the ticker above said 19 callable."
+  },
+  {
+   "sha": "82919cf",
+   "at": "2026-09-08T20:05:00Z",
+   "title": "OutcomePolicy is written, and ERC-8183 will not let anyone bind it",
+   "note": "The contract §6.2 describes, with 15 tests including a 512-run fuzz on the verdict invariant. Assertions bind once and cannot be edited, an agreement that can be rewritten after the work starts is a negotiation with a stopwatch, and whichever side edits last wins."
+  },
+  {
+   "sha": "0e88b6e",
+   "at": "2026-09-08T19:59:01Z",
+   "title": "The product grades itself, and the first grade found a bias in our own model",
+   "note": "npm run grade replays the published strategies over the window that came after the published one and publishes the difference."
+  },
+  {
+   "sha": "a7cedbd",
+   "at": "2026-09-08T19:37:19Z",
+   "title": "The machine surfaces, and the gap that only a machine could find",
+   "note": "/api/a2a joins /api/mcp, and the two missing tools land: counterfactual and request_quote. Seven skills, one engine, A2A is a translation over MCP rather than a second implementation, because both are JSON-RPC over POST and the difference is vocabulary, not capability."
+  },
+  {
+   "sha": "314d0ad",
+   "at": "2026-09-08T19:18:59Z",
+   "title": "§15's ladder, rendered as nine facts rather than a score",
+   "note": "Every agent page now shows where it stands: nine binary facts, each with the proof that settled it. Not a score, a score hides its inputs and the moment it exists people optimise the number instead of the thing."
+  },
+  {
+   "sha": "56f4638",
+   "at": "2026-09-08T19:10:25Z",
+   "title": "§12.1's FOR YOU column, and the discovery that our own agents were invisible",
+   "note": "The board takes ?position=0x…, reads that address's PancakeSwap V3 positions, and puts on every row what that agent would have done to the largest of them."
+  },
+  {
+   "sha": "f03c983",
+   "at": "2026-09-08T18:52:12Z",
+   "title": "mainplan.md is the plan, and BUILD-PLAN is now an audit against it",
+   "note": "The definitive plan arrived complete, the §21-§26 tail that the platform had truncated at 50,000 characters, which this repo had been carrying as text carried forward from restart.md and fenced as not-received. That fence comes down: it is the plan, and the provenance question is settled."
+  },
+  {
+   "sha": "38581db",
+   "at": "2026-09-08T18:47:56Z",
+   "title": "The counterfactual page was slow for a reason that was not the counterfactual",
+   "note": "Flagged last pass as undiagnosed. Diagnosed, partly fixed, and honestly…"
+  },
+  {
+   "sha": "0f97dc9",
+   "at": "2026-09-08T18:27:32Z",
+   "title": "A new workspace package has to be declared twice, and only Vercel notices",
+   "note": "`@bench/counterfactual` was imported by the agent page and declared nowhere. npm workspaces hoist sibling packages, so it resolved on this machine, passed typecheck, passed every gate, built clean locally, and died in production with `Module not found: Can't resolve '@bench/counterfactual'`."
+  },
+  {
+   "sha": "e42fd54",
+   "at": "2026-09-08T18:23:06Z",
+   "title": "The counterfactual answers for a position somebody actually holds",
+   "note": "/a/[chain]/[id]?position=0x… reads the address's PancakeSwap V3 positions off chain, takes the largest, and replays every reference strategy against that band, that liquidity, and that pool's real swaps."
+  },
+  {
+   "sha": "be2f866",
+   "at": "2026-09-08T18:04:45Z",
+   "title": "The counterfactual reaches the page, and says out loud that one window is not a record",
+   "note": "`npm run counterfactual` replays the reference strategies in the worker and stores one record; /data renders it with its method and a reproduce command. One record rather than one per agent, because every row has to have been replayed over the same window against the same opening position or the column is not a column."
+  },
+  {
+   "sha": "2df05b0",
+   "at": "2026-09-08T17:48:50Z",
+   "title": "The counterfactual engine runs, and its first answer is that our agents lose",
+   "note": "packages/counterfactual replays a strategy against a PancakeSwap V3 pool's own Swap events. Fees are computed from the trades that happened, fee x amount x (our liquidity / pool liquidity), every term out of the event, gas is charged at the chain's price, and slippage is bounded by the pool's in-range depth at that…"
+  },
+  {
+   "sha": "22112d6",
+   "at": "2026-09-08T17:31:56Z",
+   "title": "The site is deployed, and the auth wall we shipped is down",
+   "note": "Live at https://bench-six-sigma.vercel.app. `npm run smoke` passes against it: every route, the reference agent answering 402 on chain 56, fifty rows rendering with JavaScript off, and nothing animating on arrival."
+  },
+  {
+   "sha": "d7b2c30",
+   "at": "2026-09-08T17:28:37Z",
+   "title": "Rail 2 funds an escrow, and the SDK's own address was the thing stopping it",
+   "note": "prove-hire scores 7 proven, 0 failed, 1 inconclusive on testnet. Five intents simulated before anything is signed, then sent; job 1139 exists on the ERC-8183 kernel carrying the quoted terms character for character; one $U left the buyer and sits in the escrow; the kernel reports FUNDED."
+  },
+  {
+   "sha": "db7fbc6",
+   "at": "2026-09-08T16:36:10Z",
+   "title": "Rail 3 is proven: the leash holds, and it was our reading that was broken",
+   "note": "prove-scope now scores 9 proven, 0 failed, 1 inconclusive against a session that existed on BNB Smart Chain. Grant an allowlist derived from what the chain shows a wallet actually doing; an in-scope selector is permitted; an out-of-scope target is refused by name; a deliberately withheld selector is refused;…"
+  },
+  {
+   "sha": "da22878",
+   "at": "2026-09-08T16:14:03Z",
+   "title": "BENCH replaces MANDATE, and the instruments get checked first",
+   "note": "The rebuild: three rails of authority, call it for a cent, hire it against an escrow it can only open by delivering, or mandate it with a capped, expiring, revocable session. MANDATE's capital market, its bonds and slashing and assay office, are deleted."
+  }
+ ]
+}

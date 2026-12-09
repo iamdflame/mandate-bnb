@@ -5,7 +5,7 @@ import { live } from "@/lib/data/live";
 
 export const revalidate = 3600;
 
-const PAGES = ["", "/agents", "/record", "/adopt", "/quest", "/quest/record", "/build", "/leash", "/alerts", "/standard", "/help", "/categories", "/activity", "/desk", "/list", "/jobs", "/trust", "/proof", "/graveyard", "/contracts", "/status", "/pool-gaps", "/api", "/brand", "/terms", "/privacy", "/risk", "/report", "/build/studio", "/ask", "/ask/health-factor", "/ask/rebalancing", "/ask/yield-optimisation", "/ask/grid-trading"];
+const PAGES = ["", "/agents", "/record", "/adopt", "/quest", "/quest/record", "/build", "/leash", "/alerts", "/standard", "/help", "/categories", "/activity", "/desk", "/list", "/jobs", "/trust", "/proof", "/graveyard", "/contracts", "/status", "/pool-gaps", "/api", "/brand", "/terms", "/privacy", "/risk", "/report", "/build/studio", "/ask", "/ask/health-factor", "/ask/rebalancing", "/ask/yield-optimisation", "/ask/grid-trading", "/changelog"];
 
 /** The pages, and every agent listed under one of the four jobs. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
