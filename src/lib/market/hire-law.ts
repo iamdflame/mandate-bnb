@@ -45,7 +45,7 @@ import { houseSlug } from "@/lib/market/performance";
 import { humanAmount } from "@/lib/x402/quote";
 
 /** The wallet one of our reference agents takes escrowed jobs from, when it takes them. */
-function houseProvider(tokenId: string): string | null {
+export function houseProvider(tokenId: string): string | null {
   const slug = houseSlug(tokenId);
   return slug ? (providerFor(slug)?.owner ?? null) : null;
 }

@@ -43,6 +43,9 @@ import { answeredAgo, poseOf } from "@/lib/view/state";
 import { replyRate } from "@/lib/census/days";
 import TrustTimeline, { type TrustStep } from "@/components/k/TrustTimeline";
 import { paidRatings } from "@/lib/market/ratings";
+import { kernelRecordOf } from "@/lib/escrow/kernel-record";
+import { houseProvider } from "@/lib/market/hire-law";
+import { recordDetail, recordLine } from "@/lib/view/record";
 import { fixtureDir } from "@/lib/view/fixtures";
 import { viewAgent } from "@/lib/view/market";
 
@@ -248,6 +251,8 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
   // Its record over a week (or a month while the week is short), from every call the census made.
   const replies = replyRate(l.reply);
   const rated = (await withTimeout(paidRatings(l.tokenId).catch(() => null), 4_000)) ?? null;
+  // Its jobs on BNB's escrow kernel from every marketplace, read from the chain: evidence beyond what was bought here.
+  const kernel = kernelRecordOf(l.escrowQuote?.provider ?? houseProvider(l.tokenId));
   /*
     What it has proven, step by step, each in one of four states. A step is
     "proven" only on a reading we made; one we could not make is "not enough
@@ -294,13 +299,15 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
         grave && !verdict.ok
           ? "It took a payment and returned nothing, and has not delivered since; that stays on the record."
           : record.delivered > 0
-            ? `${record.delivered} of ${record.paid} paid ${record.paid === 1 ? "job" : "jobs"} delivered, for ${record.buyers} ${record.buyers === 1 ? "buyer" : "buyers"}${deliveredIn ? `, typically in ${deliveredIn.seconds < 120 ? `${deliveredIn.seconds} s` : `${Math.round(deliveredIn.seconds / 60)} min`}` : ""}.${grave ? " An earlier failed payment stays on the record." : ""}`
-            : probes.delivered > 0
+            ? `${record.delivered} of ${record.paid} paid ${record.paid === 1 ? "job" : "jobs"} delivered, for ${record.buyers} ${record.buyers === 1 ? "buyer" : "buyers"}${deliveredIn ? `, typically in ${deliveredIn.seconds < 120 ? `${deliveredIn.seconds} s` : `${Math.round(deliveredIn.seconds / 60)} min`}` : ""}.${kernel ? ` Across every marketplace on BNB Chain's escrow${kernel.agents > 1 ? `, at the wallet its operator's ${kernel.agents} agents share` : ""}: ${recordLine(kernel).replace(/^./, (c) => c.toLowerCase())}, for ${kernel.buyers} ${kernel.buyers === 1 ? "buyer" : "buyers"}.` : ""}${grave ? " An earlier failed payment stays on the record." : ""}`
+            : kernel && kernel.delivered > 0
+              ? `None through MANDATE yet. On BNB Chain's escrow, from every marketplace${kernel.agents > 1 ? `, at the wallet its operator's ${kernel.agents} agents share` : ""}: ${recordLine(kernel).replace(/^./, (c) => c.toLowerCase())}, for ${kernel.buyers} ${kernel.buyers === 1 ? "buyer" : "buyers"}, read from the chain.${grave ? " An earlier failed payment stays on the record." : ""}`
+              : probes.delivered > 0
               ? `Delivered ${probes.delivered} of our own paid tests; no outside buyer has paid it yet.${grave ? " An earlier failed payment stays on the record." : ""}`
               : grave
                 ? "An earlier payment returned nothing; it has answered since, and that failure stays on the record."
                 : "No paid work through MANDATE yet.",
-      state: grave && !verdict.ok ? "failed" : record.delivered > 0 ? "proven" : "not-yet",
+      state: grave && !verdict.ok ? "failed" : record.delivered > 0 || (kernel?.delivered ?? 0) > 0 ? "proven" : "not-yet",
     },
     {
       t: "Rated by a buyer who paid",

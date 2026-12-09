@@ -41,6 +41,7 @@ import { warmOutcomes } from "@/lib/market/hire-law";
 import { refreshEscrowQuotes } from "@/lib/census/quotes";
 import { watchTestnet } from "@/lib/campaign/testnet";
 import { sweepTestnet } from "@/lib/escrow/testnet-jobs";
+import { refreshKernelStatuses } from "@/lib/escrow/kernel-record";
 
 export interface Job {
   name: string;
@@ -109,6 +110,14 @@ export const JOBS: Job[] = [
       await store("reply-stats", stats);
       return { agents: Object.keys(stats).length };
     },
+  },
+  {
+    // What became of each job on BNB's escrow kernel, whichever marketplace opened it: a seller's delivered and expired jobs, from the chain.
+    name: "kernel-status",
+    everyMinutes: 20,
+    budgetMs: 40_000,
+    afterResponse: true,
+    run: async () => refreshKernelStatuses({ budgetMs: 35_000 }),
   },
   {
     // The hot set: every agent that answered in the last day, from the endpoint we know, so "answered" on a card is minutes old rather than hours.

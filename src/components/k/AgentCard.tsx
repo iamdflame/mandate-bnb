@@ -4,6 +4,7 @@ import Agent from "@/components/characters/Agent";
 import { answeredAgo, poseOf } from "@/lib/view/state";
 import { priceUsd } from "@/components/x/Price";
 import type { MarketCard } from "@/lib/market/market-api";
+import { recordDetail, recordLine } from "@/lib/view/record";
 
 /** The token amount as quoted, with $U written one way: sellers' quotes said "U" and ours "$U" (9 Dec). */
 const exact = (label: string) => label.replace(/(\d)\s+U$/, "$1 $U");
@@ -14,7 +15,7 @@ const exact = (label: string) => label.replace(/(\d)\s+U$/, "$1 $U");
  * so agents from many builders read as one shelf and differ only by what is
  * true of them. Styles: src/styles/agents.css.
  */
-export default function AgentCard({ a, i = 0, slot = "card" }: { a: Pick<MarketCard, "tokenId" | "name" | "job" | "jobLabel" | "ours" | "hireable" | "price" | "priceUsd" | "whyNot" | "checked" | "delivers" | "answeredMinutesAgo" | "what" | "reply"> & Partial<Pick<MarketCard, "rating">>; i?: number; slot?: string }) {
+export default function AgentCard({ a, i = 0, slot = "card" }: { a: Pick<MarketCard, "tokenId" | "name" | "job" | "jobLabel" | "ours" | "hireable" | "price" | "priceUsd" | "whyNot" | "checked" | "delivers" | "answeredMinutesAgo" | "what" | "reply"> & Partial<Pick<MarketCard, "rating" | "record">>; i?: number; slot?: string }) {
   const pose = poseOf(a);
   return (
     // An article, not one big link: the name's link covers the card, and the two actions sit above it (docs/frontendprompt.md 5).
@@ -52,6 +53,11 @@ export default function AgentCard({ a, i = 0, slot = "card" }: { a: Pick<MarketC
               <span>
                 from {a.rating.count} {a.rating.count === 1 ? "buyer" : "buyers"} who paid
               </span>
+            </span>
+          ) : null}
+          {a.record && a.record.agents <= 1 ? (
+            <span className="k-agent__record k-num" title={recordDetail(a.record)}>
+              {recordLine(a.record)}
             </span>
           ) : null}
           {a.reply ? (

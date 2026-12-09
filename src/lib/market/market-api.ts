@@ -15,7 +15,9 @@ import { CATEGORIES, CATEGORY_LABEL, type Category } from "@/lib/config";
 import { replyRate } from "@/lib/census/days";
 import { listings, type Listing } from "@/lib/market/listing";
 import { hireCounts } from "@/lib/market/hires";
-import { hireHref, hirePath, primaryRail, type HireVerdict, type Rail } from "@/lib/market/hire-law";
+import { hireHref, hirePath, houseProvider, primaryRail, type HireVerdict, type Rail } from "@/lib/market/hire-law";
+import { kernelRecordOf } from "@/lib/escrow/kernel-record";
+import type { KernelRecord } from "@/lib/view/record";
 import { applyQuery, hirePriceUsd, parseQuery, tryFreeKind } from "@/lib/market/catalogue";
 import { live } from "@/lib/data/live";
 import { paidRatingOf } from "@/lib/market/ratings";
@@ -50,6 +52,8 @@ export interface MarketCard {
   reply?: { pct: number; calls: number; answers: number; window: 7 | 30; p50Ms: number | null } | null;
   /** Ratings on the ERC-8004 reputation registry from buyers who paid for a job, out of five; null when none has. */
   rating?: { count: number; stars: number } | null;
+  /** Its paid jobs on BNB's escrow kernel from every marketplace, read from the chain (lib/escrow/kernel-record); null when it has none decided. */
+  record?: KernelRecord | null;
   page: string;
   hire: string;
 }
@@ -89,6 +93,7 @@ export function card(l: Listing, v: HireVerdict = hirePath(l)): MarketCard {
       return r ? { ...r, p50Ms: l.reply?.p50Ms ?? null } : null;
     })(),
     rating: paidRatingOf(l.tokenId),
+    record: kernelRecordOf(l.escrowQuote?.provider ?? houseProvider(l.tokenId)),
     page: `${SITE}/agents/${l.tokenId}`,
     hire: `${SITE}${hireHref(l.tokenId, v) ?? `/agents/${l.tokenId}`}`,
   };

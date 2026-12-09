@@ -388,6 +388,15 @@ const STATEMENTS: { name: string; run: () => Promise<unknown> }[] = [
       await pg!`create index if not exists ratings_wallet on ratings (wallet)`;
     },
   },
+  {
+    // What became of each job on the kernel, read back from the chain, for every marketplace's sellers (lib/escrow/kernel-record).
+    name: "kernel_jobs_status",
+    run: async () => {
+      await pg!`alter table kernel_jobs add column if not exists status text`;
+      await pg!`alter table kernel_jobs add column if not exists expires_at bigint`;
+      await pg!`alter table kernel_jobs add column if not exists status_at timestamptz`;
+    },
+  },
 ];
 
 let once: Promise<boolean> | null = null;
