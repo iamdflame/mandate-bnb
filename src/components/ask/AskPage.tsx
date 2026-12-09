@@ -30,6 +30,7 @@ export default async function AskPage({ job }: { job: Category }) {
           price: a.price,
           priceUsd: a.priceUsd,
           reply: a.reply ? { pct: a.reply.pct, calls: a.reply.calls, p50Ms: a.reply.p50Ms } : null,
+          rating: a.rating ?? null,
           answeredMinutesAgo: a.answeredMinutesAgo,
           hireable: a.hireable,
           checked: a.checked,

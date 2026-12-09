@@ -12,6 +12,7 @@ import { warmRegistry } from "@/lib/registry/tail";
 import { warmOutcomes } from "@/lib/market/hire-law";
 import { withTimeout } from "@/lib/cache";
 import { keepClock } from "@/lib/ops/self-clock";
+import { warmPaidRatings } from "@/lib/market/ratings";
 
 /**
  * `names` adds to the defaults; it never replaces them. It used to replace
@@ -29,6 +30,7 @@ export async function live(names: SnapshotName[] = []): Promise<void> {
       warm([...new Set([...DEFAULT_WARM, ...names])]).catch(() => undefined),
       warmRegistry().catch(() => undefined),
       warmOutcomes().catch(() => undefined),
+      warmPaidRatings().catch(() => undefined),
     ]),
     9_000,
   );

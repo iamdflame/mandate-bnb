@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Wallet } from "lucide-react";
+import { ArrowRight, Star, Wallet } from "lucide-react";
 import Agent, { type CharacterState } from "@/components/characters/Agent";
 import AnswerView from "@/components/k/AnswerView";
 import { consensus, drawAnswer, headline, parseAnswer, type Consensus, type Headline } from "@/lib/view/answer";
@@ -19,6 +19,8 @@ export interface AskAgent {
   price: string | null;
   priceUsd: number | null;
   reply: { pct: number; calls: number; p50Ms: number | null } | null;
+  /** Ratings from buyers who paid, out of five. */
+  rating?: { count: number; stars: number } | null;
   answeredMinutesAgo: number | null;
   hireable: boolean;
   checked: string | null;
@@ -425,6 +427,13 @@ export default function AskBoard({
                         </span>
                       ) : null}
                       {a.price ? <span className="ak-card__tok">{a.price}</span> : null}
+                      {a.rating ? (
+                        <span className="k-agent__rated" title={a.rating.count === 1 ? "One rating, from a buyer who paid it for a job" : `The average of ${a.rating.count} ratings, each from a buyer who paid it for a job`}>
+                          <Star size={13} aria-hidden="true" />
+                          <span className="k-num">{a.rating.stars.toFixed(1)}</span>
+                          <span>from {a.rating.count} who paid</span>
+                        </span>
+                      ) : null}
                     </p>
                   </div>
                 </header>

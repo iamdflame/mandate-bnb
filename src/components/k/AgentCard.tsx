@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Star } from "lucide-react";
 import Agent from "@/components/characters/Agent";
 import { answeredAgo, poseOf } from "@/lib/view/state";
 import { priceUsd } from "@/components/x/Price";
@@ -13,7 +14,7 @@ const exact = (label: string) => label.replace(/(\d)\s+U$/, "$1 $U");
  * so agents from many builders read as one shelf and differ only by what is
  * true of them. Styles: src/styles/agents.css.
  */
-export default function AgentCard({ a, i = 0, slot = "card" }: { a: Pick<MarketCard, "tokenId" | "name" | "job" | "jobLabel" | "ours" | "hireable" | "price" | "priceUsd" | "whyNot" | "checked" | "delivers" | "answeredMinutesAgo" | "what" | "reply">; i?: number; slot?: string }) {
+export default function AgentCard({ a, i = 0, slot = "card" }: { a: Pick<MarketCard, "tokenId" | "name" | "job" | "jobLabel" | "ours" | "hireable" | "price" | "priceUsd" | "whyNot" | "checked" | "delivers" | "answeredMinutesAgo" | "what" | "reply"> & Partial<Pick<MarketCard, "rating">>; i?: number; slot?: string }) {
   const pose = poseOf(a);
   return (
     // An article, not one big link: the name's link covers the card, and the two actions sit above it (docs/frontendprompt.md 5).
@@ -44,6 +45,15 @@ export default function AgentCard({ a, i = 0, slot = "card" }: { a: Pick<MarketC
               (a.price ? exact(a.price) : "No price")
             )}
           </span>
+          {a.rating ? (
+            <span className="k-agent__rated" title={a.rating.count === 1 ? "One rating on BNB Chain's reputation registry, from a buyer who paid it for a job" : `The average of ${a.rating.count} ratings on BNB Chain's reputation registry, each from a buyer who paid it for a job`}>
+              <Star size={13} aria-hidden="true" />
+              <span className="k-num">{a.rating.stars.toFixed(1)}</span>
+              <span>
+                from {a.rating.count} {a.rating.count === 1 ? "buyer" : "buyers"} who paid
+              </span>
+            </span>
+          ) : null}
           {a.reply ? (
             <span className="k-agent__reply k-num" title={`${a.reply.answers.toLocaleString("en-GB")} of ${a.reply.calls.toLocaleString("en-GB")} calls answered over ${a.reply.window} days`}>
               Answers {a.reply.pct >= 99.95 ? "100" : a.reply.pct.toFixed(a.reply.pct >= 99 ? 1 : 0)}% of our calls

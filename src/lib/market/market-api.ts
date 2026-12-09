@@ -18,6 +18,7 @@ import { hireCounts } from "@/lib/market/hires";
 import { hireHref, hirePath, primaryRail, type HireVerdict, type Rail } from "@/lib/market/hire-law";
 import { applyQuery, hirePriceUsd, parseQuery, tryFreeKind } from "@/lib/market/catalogue";
 import { live } from "@/lib/data/live";
+import { paidRatingOf } from "@/lib/market/ratings";
 import { SITE } from "@/lib/site";
 
 export interface MarketCard {
@@ -47,6 +48,8 @@ export interface MarketCard {
   delivers: { seconds: number; jobs: number } | null;
   /** How often it answered our calls, from twenty or more of them, and its median time to answer (lib/census/days). */
   reply?: { pct: number; calls: number; answers: number; window: 7 | 30; p50Ms: number | null } | null;
+  /** Ratings on the ERC-8004 reputation registry from buyers who paid for a job, out of five; null when none has. */
+  rating?: { count: number; stars: number } | null;
   page: string;
   hire: string;
 }
@@ -85,6 +88,7 @@ export function card(l: Listing, v: HireVerdict = hirePath(l)): MarketCard {
       const r = replyRate(l.reply);
       return r ? { ...r, p50Ms: l.reply?.p50Ms ?? null } : null;
     })(),
+    rating: paidRatingOf(l.tokenId),
     page: `${SITE}/agents/${l.tokenId}`,
     hire: `${SITE}${hireHref(l.tokenId, v) ?? `/agents/${l.tokenId}`}`,
   };
