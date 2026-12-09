@@ -21,7 +21,7 @@
  * One request carries the fields both read.
  */
 
-import { getAddress, isAddress, type Address } from "viem";
+import { getAddress, isAddress, recoverMessageAddress, type Address, type Hex } from "viem";
 import { safeFetch } from "@/lib/net/safe-fetch";
 import { ESCROW, ESCROW_TESTNET } from "./contracts";
 import { checkSdkQuote, isSdkQuote, type SdkQuote } from "./sdk";
@@ -214,7 +214,20 @@ export async function negotiateFull(a2a: string, ask: string, opts: { signers: s
       const r = (no.response as { reason?: unknown; reason_code?: unknown } | undefined) ?? {};
       throw new Declined(String(no.reason ?? r.reason ?? r.reason_code ?? no.reason_code ?? "it declined the task").slice(0, 240));
     }
-    return { quote: { ...quoteFrom(result, a2a), kind: "simple", notify: opts.notify ?? true }, sdk: null };
+    const quote: EscrowQuote = { ...quoteFrom(result, a2a), kind: "simple", notify: opts.notify ?? true };
+    /*
+      A plain quote that is signed is held to its signature: the hash it
+      signed must recover to the provider it names (EIP-191 over the raw hash,
+      as Agent Souk signs), and that provider must be one of the wallets the
+      agent's registration names. Unsigned plain quotes are read as before.
+    */
+    const signed = findData(result, (o) => typeof o.negotiation_hash === "string" && typeof o.provider_sig === "string");
+    if (signed && !quote.unpayable) {
+      const by = await recoverMessageAddress({ message: { raw: signed.negotiation_hash as Hex }, signature: signed.provider_sig as Hex }).catch(() => null);
+      if (!by || getAddress(by) !== quote.provider) quote.unpayable = "its quote is signed by a wallet other than the provider it names";
+      else if (opts.signers.length && !opts.signers.some((w) => isAddress(w) && getAddress(w) === quote.provider)) quote.unpayable = "it names a provider wallet its registration does not";
+    }
+    return { quote, sdk: null };
   }
   // A testnet seller quotes for BNB's testnet kernel in test $U; each network's quote is checked against its own kernel and token.
   const kernel = opts.chainId === 97 ? ESCROW_TESTNET : ESCROW;
@@ -232,14 +245,17 @@ export async function negotiateFull(a2a: string, ask: string, opts: { signers: s
 
 /** A seller's answer to `negotiate`, read as a quote a buyer here can or cannot fund. Pure, for tests. */
 export function quoteFrom(result: unknown, a2a: string): EscrowQuote {
-  const q = findData(result, (o) => typeof o.provider === "string" && (typeof o.price === "string" || typeof o.price === "number"));
+  // Some sellers name the provider `provider_address` and the token by its address in `currency` (Agent Souk, 9 Dec).
+  const q = findData(result, (o) => (typeof o.provider === "string" || typeof o.provider_address === "string") && (typeof o.price === "string" || typeof o.price === "number"));
   if (!q) throw new Error("its answer names no provider and price");
   if (q.accepted === false) throw new Error("it declined to quote");
-  if (!isAddress(String(q.provider))) throw new Error("the provider it named is not an address");
+  // Some sellers' addresses are not checksummed (Agent Souk's mixes case): read the address, not its capitals.
+  const named = String(q.provider ?? q.provider_address).toLowerCase();
+  if (!isAddress(named)) throw new Error("the provider it named is not an address");
   const price = BigInt(String(q.price));
-  const token = typeof q.payment_token === "string" ? q.payment_token : null;
+  const token = typeof q.payment_token === "string" ? q.payment_token : typeof q.currency === "string" && isAddress(q.currency.toLowerCase()) ? q.currency.toLowerCase() : null;
   const kernel = typeof q.verifying_contract === "string" ? q.verifying_contract : String(q.payment ?? "").match(/0x[0-9a-fA-F]{40}/)?.[0] ?? null;
-  const currency = String(q.currency ?? "").replace(/^\$/, "");
+  const currency = token ? "" : String(q.currency ?? "").replace(/^\$/, "");
   const chain = q.chain_id === undefined ? 56 : Number(q.chain_id);
   const unpayable =
     price <= 0n
@@ -258,7 +274,7 @@ export function quoteFrom(result: unknown, a2a: string): EscrowQuote {
   const id = typeof q.service === "string" && /^[a-z0-9_-]{1,40}$/i.test(q.service) ? q.service : null;
   return {
     a2a,
-    provider: getAddress(String(q.provider)),
+    provider: getAddress(named),
     price: price.toString(),
     service: id,
     serviceName: typeof q.name === "string" ? q.name.slice(0, 80) : !id && typeof q.service === "string" ? q.service.slice(0, 80) : null,

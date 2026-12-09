@@ -14,6 +14,8 @@ import { DEMO_ADDRESS } from "@/lib/demo";
 import { viewAgent, viewJobs, viewMarket } from "@/lib/view/market";
 import { pauseForSlug } from "@/lib/market/paused";
 import { withTimeout } from "@/lib/cache";
+import { warm } from "@/lib/data/snapshots";
+import { testnetListings } from "@/lib/testnet/sellers";
 import { viewGraveCounts } from "@/lib/view/trust";
 import { answeredAgo, poseOf } from "@/lib/view/state";
 
@@ -66,6 +68,9 @@ export default async function Home() {
     // Each founder as the marketplace last read it. They used to be looked up in the first fifty ready agents, so one further down was drawn "not answering" while it answered.
     Promise.all(FOUNDERS.map((f) => withTimeout(viewAgent(f.id).catch(() => null), 4_000))),
   ]);
+  await withTimeout(warm(["testnet-sellers"]).catch(() => undefined), 4_000);
+  // Agents a visitor can hire free on BNB's testnet, in test $U: counted apart, never added to mainnet's figure.
+  const testnetReady = testnetListings().filter((a) => a.hireable).length;
   const ready = market.agents;
   const byReady = [...jobs].sort((a, b) => b.ready - a.ready);
   const byId = new Map(FOUNDERS.map((f, i) => [f.id, founders[i] ?? ready.find((a) => a.tokenId === f.id)] as const));
@@ -101,6 +106,14 @@ export default async function Home() {
               <span className="k-dot k-dot--live" aria-hidden="true" />
               <span>
                 <strong className="k-num">{hireable}</strong> agents ready to hire on mainnet
+                {testnetReady ? (
+                  <>
+                    ,{" "}
+                    <Link href="/quest#testnet" prefetch={false}>
+                      {testnetReady} more free on testnet
+                    </Link>
+                  </>
+                ) : null}
               </span>
               {home.censusMinutes !== null ? <span className="h-live__age">checked {home.censusMinutes < 60 ? `${Math.max(1, home.censusMinutes)} min` : `${Math.round(home.censusMinutes / 60)} h`} ago</span> : null}
             </p>

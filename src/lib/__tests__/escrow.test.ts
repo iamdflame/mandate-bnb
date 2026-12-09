@@ -94,6 +94,22 @@ describe("an outside seller's escrow quote", () => {
     );
     expect(task).toMatchObject({ price: "5000000000000000000", service: null, serviceName: "Venus liquidation-risk report", unpayable: null });
   });
+  it("reads a flat quote that names its provider `provider_address` and its token by address (Agent Souk, 9 Dec)", async () => {
+    const { quoteFrom } = await import("../escrow/a2a");
+    const souk = {
+      status: "quoted",
+      price: "10000000000000000",
+      currency: "0xcE24439F2D9C6a2289F741120FE202248B666666",
+      provider_address: "0x84fedaBd1B83443Ad86796C15619494878B64180",
+      valid_until: 1796818868,
+      negotiation_hash: "0xcc02439de20b81185140ac9e6fa459ea620e26cbbf44f0c49e345cae30cdbd87",
+      provider_sig: "0x8fe76a6a8951142552d1a03dbccdade3e6c9d3e9d9b200fc81e76a34cab0ccc84a2f56a8ef528fb546b773a3f5f3941e75dd5f8eb9e8fc093af78f173d8a38e61b",
+      agent_id: 404603,
+    };
+    expect(quoteFrom({ jsonrpc: "2.0", id: 1, result: souk }, A2A)).toMatchObject({ provider: "0x84FEDaBd1B83443Ad86796C15619494878B64180", price: "10000000000000000", unpayable: null });
+    // A token named by address must still be $U.
+    expect(quoteFrom({ ...souk, currency: "0x55d398326f99059fF775485246999027B3197955" }, A2A).unpayable).toMatch(/token other than \$U/);
+  });
   it("cannot be funded here in another token, on another kernel, or on another chain", async () => {
     const { quoteFrom } = await import("../escrow/a2a");
     const base = { provider: "0x73809F69916FcF7Ddc5BB1315fBdf96A569a5963", price: "100000000000000000" };
