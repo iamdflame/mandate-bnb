@@ -1,9 +1,21 @@
 {
  "since": "2026-09-08",
- "generatedAt": "2026-12-09T17:18:52.283Z",
- "changes": 244,
+ "generatedAt": "2026-12-09T17:59:26.742Z",
+ "changes": 246,
  "days": 33,
  "entries": [
+  {
+   "sha": "0bfd6fa",
+   "at": "2026-12-09T17:59:26Z",
+   "title": "A stranger's leash on the home page, one path to pay first, and a cheaper record lookup",
+   "note": null
+  },
+  {
+   "sha": "4ea362f",
+   "at": "2026-12-09T17:39:50Z",
+   "title": "A receipt from a stranger leads: outside buyers apart from our tests, and Grid-1 off the market",
+   "note": "An outside review asked that every recommendation rest on a delivery for a buyer that is neither the seller nor us. Checked against the chain first: Brain on BNB has such deliveries (16 jobs for 7 outside buyers on its shared wallet), so the rule ranks it honestly rather than dropping it."
+  },
   {
    "sha": "a316bdc",
    "at": "2026-12-09T17:18:26Z",
