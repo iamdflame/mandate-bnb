@@ -90,7 +90,8 @@ async function main() {
   await page("/", [
     // One box for what you need since 9 Dec (docs/frontendprompt.md 8); a wallet pasted into it opens the wallet check.
     { name: "the front door is one box for what you need", test: (h) => /<form[^>]*action="\/go"/.test(h) && h.includes("What do you want an agent to do?") },
-    { name: "the nav leads with the check, and has the record", test: (h) => h.indexOf('href="/diagnose"') > -1 && h.indexOf('href="/diagnose"') < h.indexOf('href="/agents"') && h.includes('href="/record"') },
+    // The market leads since 9 Dec (the brief: marketplace first), the wallet check next to it.
+    { name: "the nav leads with the agents, and has the check and the record", test: (h) => h.indexOf('href="/agents"') > -1 && h.indexOf('href="/agents"') < h.indexOf('href="/diagnose"') && h.includes('href="/record"') },
   ]);
   await page("/activity", [{ name: "our own tests are under their own filter", test: (h) => h.includes("/activity?kind=ours") }]);
   await page("/record", [

@@ -90,3 +90,12 @@
 .x-src.k-src { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 6px 0 0; }
 .x-src__k { color: var(--c-text-2); font-weight: 500; }
 .x-src__note { color: var(--c-text-3); }
+
+/* --- terms, privacy, risk (components/k/LegalPage): plain prose at a reading measure ---------------------------------- */
+.lg { display: flex; flex-direction: column; gap: 14px; max-width: 760px; }
+.lg-h { margin: 0; }
+.lg-lede { max-width: 62ch; }
+.lg-body { display: flex; flex-direction: column; gap: 28px; margin-top: 18px; }
+.lg-sec { display: flex; flex-direction: column; gap: 10px; }
+.lg-sec .k-body { max-width: 68ch; }
+.lg-foot { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--k-hair); }

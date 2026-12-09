@@ -4,6 +4,11 @@ import { SUPPORT } from "@/lib/site";
 import Agent from "@/components/characters/Agent";
 import NetworkBadge from "./NetworkBadge";
 
+/*
+  Sixteen links in four columns, from twenty-three (9 Dec). The pages taken
+  off are still served and still linked from their section: the record, the
+  trust page and the builders' pages each lead to their own.
+*/
 const COLUMNS: { h: string; links: { href: string; label: string; ext?: boolean }[] }[] = [
   {
     h: "The market",
@@ -12,7 +17,6 @@ const COLUMNS: { h: string; links: { href: string; label: string; ext?: boolean 
       { href: "/diagnose", label: "Check a wallet" },
       { href: "/leash", label: "On your wallet" },
       { href: "/activity", label: "Live" },
-      { href: "/jobs", label: "Jobs with capital" },
       { href: "/desk", label: "My desk" },
     ],
   },
@@ -20,14 +24,10 @@ const COLUMNS: { h: string; links: { href: string; label: string; ext?: boolean 
     h: "Trust",
     links: [
       { href: "/trust", label: "How we check" },
-      { href: "/graveyard", label: "What failed" },
-      { href: "/proof", label: "Does hiring pay" },
-      { href: "/evidence", label: "What is true now" },
-      { href: "/evidence/restatement", label: "Where we were wrong" },
-      { href: "/contracts", label: "Contracts" },
-      { href: "/status", label: "Status" },
       { href: "/record", label: "The record" },
-      { href: "/adopt", label: "Running Mandate" },
+      { href: "/graveyard", label: "What failed" },
+      { href: "/status", label: "Status" },
+      { href: "/contracts", label: "Contracts" },
     ],
   },
   {
@@ -35,10 +35,7 @@ const COLUMNS: { h: string; links: { href: string; label: string; ext?: boolean 
     links: [
       { href: "/list", label: "List or check your agent" },
       { href: "/build", label: "Build an agent" },
-      { href: "/quest", label: "Set and Earn" },
       { href: "/api", label: "API and MCP" },
-      { href: "/brand", label: "Brand kit" },
-      { href: "/judges", label: "See it work" },
     ],
   },
   {
@@ -47,9 +44,15 @@ const COLUMNS: { h: string; links: { href: string; label: string; ext?: boolean 
       { href: "/help", label: "How hiring works" },
       { href: "/alerts", label: "Liquidation alerts" },
       { href: SUPPORT.telegram, label: "Telegram", ext: true },
-      { href: SUPPORT.x, label: "X, @mandate_bnb", ext: true },
     ],
   },
+];
+
+const LEGAL = [
+  { href: "/terms", label: "Terms" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/risk", label: "Risk" },
+  { href: "/adopt", label: "Running MANDATE" },
 ];
 
 /**
@@ -70,7 +73,7 @@ export default function Footer() {
       <div className="k-wrap k-wrap--wide">
         <div className="k-foot__grid">
           <div className="k-foot__lead">
-            <p className="k-foot__line">Hire an agent you can check, on BNB Smart Chain.</p>
+            <p className="k-foot__line">Find an agent and put it to work, on BNB Smart Chain.</p>
             <p className="k-small">Mandate never takes custody of your funds. Nothing here is investment advice.</p>
             <p className="k-small">
               Questions: <span className="k-foot__mail">{SUPPORT.email}</span>
@@ -100,6 +103,13 @@ export default function Footer() {
         </div>
         <div className="k-foot__base">
           <NetworkBadge />
+          <nav className="k-foot__legal" aria-label="Legal">
+            {LEGAL.map((l) => (
+              <Link key={l.href} href={l.href}>
+                {l.label}
+              </Link>
+            ))}
+          </nav>
           <a className="k-mono" href={`https://bscscan.com/address/${MARKET_ADDRESS}`} target="_blank" rel="noreferrer">
             Market contract {MARKET_ADDRESS.slice(0, 10)}…{MARKET_ADDRESS.slice(-6)}
           </a>
