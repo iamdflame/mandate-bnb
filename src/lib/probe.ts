@@ -277,8 +277,26 @@ async function tryA2a(url: string, transcript: Step[]): Promise<{ tools: ProbeTo
   return null;
 }
 
+/**
+ * Whether a reply carries x402 terms: the PAYMENT-REQUIRED header, or a body
+ * naming x402Version or its accepts list. A 402 alone is not a price. Vercel
+ * answers every path of a deployment disabled for billing with 402 "Payment
+ * required" (hallmark-agents and bsc-hackathon-ia-marketplace, 9 Dec): counted
+ * as x402, one of them stayed listed for hire while nothing behind it ran.
+ */
+export function x402Terms(headers: { get(name: string): string | null }, text: string): boolean {
+  if (headers.get("x-vercel-error")) return false;
+  return Boolean(headers.get("payment-required")) || /x402Version|"accepts"\s*:/.test(text.slice(0, 2_000));
+}
+
+/** The host's own error, when its platform answers instead of the agent: a deployment disabled, paused or not found. */
+export function hostDown(headers: { get(name: string): string | null }): string | null {
+  const vercel = headers.get("x-vercel-error");
+  return vercel ? `its host answers for it: the deployment is unavailable (${vercel.slice(0, 40)})` : null;
+}
+
 /** The plain call, which is still how an x402 seller quotes a price. */
-async function tryHttp(url: string, transcript: Step[]): Promise<{ status: number; x402: boolean; ms: number } | null> {
+async function tryHttp(url: string, transcript: Step[]): Promise<{ status: number; x402: boolean; ms: number; down: string | null } | null> {
   const t0 = Date.now();
   const res = await safeFetch(url, {
     headers: { accept: "application/json, */*" },
@@ -286,8 +304,7 @@ async function tryHttp(url: string, transcript: Step[]): Promise<{ status: numbe
     maxBytes: MAX_BYTES,
   });
   transcript.push(step("GET", res.status, res.text, res.truncated));
-  const quoted = res.status === 402 || Boolean(res.headers.get("payment-required")) || /x402Version/.test(res.text.slice(0, 2_000));
-  return { status: res.status, x402: quoted, ms: Date.now() - t0 };
+  return { status: res.status, x402: x402Terms(res.headers, res.text), ms: Date.now() - t0, down: hostDown(res.headers) };
 }
 
 /**
@@ -335,6 +352,11 @@ export async function probe(tokenId: string, endpoint: string | null): Promise<P
     const timedOut = getFailure !== null && /timeout|abort|no answer/i.test(String(getFailure));
     if (!plain && !timedOut) {
       return { ...base, answered: false, status: null, latencyMs: Date.now() - started, protocol: null, error: classifyFailure(getFailure), transcript };
+    }
+
+    // The platform answered, not the agent: a server that is down, said so, and nothing more is sent.
+    if (plain?.down) {
+      return { ...base, answered: false, status: plain.status, latencyMs: plain.ms, protocol: null, error: plain.down, transcript };
     }
 
     if (plain?.x402) {

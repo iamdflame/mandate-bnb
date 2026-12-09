@@ -43,7 +43,7 @@ import { DEMO_ADDRESS } from "@/lib/demo";
 import type { Address } from "viem";
 
 /** A refusal that was the seller's server failing before any payment was asked for. */
-export const SELLER_DOWN = /answered 5\d\d without asking for payment/;
+export const SELLER_DOWN = /answered 5\d\d without asking for payment|its host answers for it/;
 
 export interface Dependency {
   group: "mainnet RPC" | "log provider" | "testnet RPC" | "IPFS gateway" | "archive node";

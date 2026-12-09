@@ -12,6 +12,7 @@ import type { Address, Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { logClients, marketClient } from "@/lib/chain/market";
 import { safeFetch } from "@/lib/net/safe-fetch";
+import { hostDown } from "@/lib/probe";
 import {
   CAP_BYTES,
   KEPT_HEADERS,
@@ -148,6 +149,10 @@ export async function payAndCall(opts: {
   if (first.res.status !== 402) {
     return out({ refused: `it answered ${first.res.status} without asking for payment`, deliverable: parseMaybe(first.text) });
   }
+
+  // A platform's own 402 (a deployment disabled for billing) is a seller that is down, not terms this client failed to read.
+  const down = hostDown(first.res.headers);
+  if (down) return out({ refused: down });
 
   const offers = readRequirements(parseMaybe(first.text), first.res.headers.get("payment-required"));
   const payable = offers.filter((o) => !whyUnpayable(o) && o.amount <= opts.maxAmount);
