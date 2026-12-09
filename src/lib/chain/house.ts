@@ -47,8 +47,14 @@ export const HOUSE_LEASHES: HouseLeash[] = [
     label: "Range-1 on the demo address",
     category: "rebalancing",
     calls: RANGE_CALLS.map((c) => ({ to: c.to, signature: c.signature })),
+    /*
+      0.05 USDT was spent by November, and a re-centre moves both tokens of a
+      position, so Range-1 could no longer fix the demo account's out-of-range
+      positions. 1 USDT lets it work; RecipientBound still pays only the account
+      it works for, whatever the cap.
+    */
     tokenSpend: [
-      { token: USDT, limit: parseUnits("0.05", 18) },
+      { token: USDT, limit: parseUnits("1", 18) },
       { token: WBNB, limit: parseUnits("0.05", 18) },
     ],
     nativeSpendWei: 2_000_000_000_000_000n,
@@ -120,11 +126,37 @@ export function supersededOf(rec: { meta?: Record<string, unknown> } | null | un
  * nothing to act on.
  */
 export function whyFailed(e: unknown): string {
-  const err = e as { message?: string; shortMessage?: string; details?: string; abiError?: { name?: string }; cause?: { message?: string; shortMessage?: string; abiError?: { name?: string }; data?: unknown } };
-  const lines = String(err.message ?? e).split("\n").map((l) => l.trim()).filter(Boolean);
-  const reason = err.abiError?.name ?? err.cause?.abiError?.name ?? lines.find((l) => /^Reason:/i.test(l))?.replace(/^Reason:\s*/i, "") ?? null;
-  const cause = err.cause?.shortMessage ?? err.cause?.message?.split("\n")[0] ?? err.details ?? null;
-  return [lines[0] ?? "failed", reason ? `reason: ${reason}` : null, cause && cause !== lines[0] ? `cause: ${cause}` : null].filter(Boolean).join("; ").slice(0, 400);
+  /*
+    The relay's own words sit several causes deep: Range-1's renewal said only
+    "An error occurred while executing calls." (9 Dec) while Guard-1's went
+    through, so the whole chain is walked, with each level's details, revert
+    name and data, and the first line of each message once.
+  */
+  type Err = { message?: string; shortMessage?: string; details?: string; code?: unknown; data?: unknown; abiError?: { name?: string }; metaMessages?: string[]; cause?: unknown };
+  const seen = new Set<string>();
+  const parts: string[] = [];
+  const add = (label: string, v: unknown) => {
+    const s = typeof v === "string" ? v.split("\n")[0]!.trim() : v === undefined || v === null ? "" : JSON.stringify(v).slice(0, 160);
+    if (s && !seen.has(s)) {
+      seen.add(s);
+      parts.push(label ? `${label}: ${s}` : s);
+    }
+  };
+  let err = e as Err | undefined;
+  for (let depth = 0; err && depth < 6; depth += 1, err = err.cause as Err | undefined) {
+    if (typeof err !== "object") {
+      add("cause", String(err));
+      break;
+    }
+    add(depth ? "cause" : "", err.shortMessage ?? err.message);
+    const lines = String(err.message ?? "").split("\n").map((l) => l.trim());
+    add("reason", err.abiError?.name ?? lines.find((l) => /^Reason:/i.test(l))?.replace(/^Reason:\s*/i, ""));
+    add("details", err.details);
+    if (err.code !== undefined) add("code", err.code);
+    if (err.data !== undefined) add("data", err.data);
+    for (const m of err.metaMessages ?? []) if (/revert|reason|error|insufficient|limit|nonce|gas/i.test(m)) add("", m);
+  }
+  return (parts.join("; ") || "failed").slice(0, 900);
 }
 
 export async function renewHouseSessions(opts: { days?: number; withinDays?: number; only?: string[]; register?: boolean; max?: number } = {}): Promise<RenewalOutcome[]> {
