@@ -15,6 +15,7 @@
 import { lastRuns, note, recordStatus } from "@/lib/ops/history";
 import { testHires } from "@/lib/conformance/hires";
 import { HOT_EVERY_MINUTES, refreshHot, refreshIfStale } from "@/lib/census/refresh";
+import { readReplyStats } from "@/lib/census/days";
 import { readGridWindow } from "@/lib/grid/window";
 import { judgePathChecks } from "@/lib/ops/status";
 import { definitionOfDone, score } from "@/lib/ops/definition-of-done";
@@ -98,12 +99,25 @@ export const JOBS: Job[] = [
     run: (budget) => refreshIfStale({ limit: 40, budgetMs: Math.max(10_000, (budget ?? 45_000) - 6_000), force: true }),
   },
   {
+    // Each agent's record over a week and a month, from every call the census made: read by pages as a snapshot.
+    name: "reply-stats",
+    everyMinutes: 15,
+    budgetMs: 20_000,
+    afterResponse: true,
+    run: async () => {
+      const stats = await readReplyStats();
+      await store("reply-stats", stats);
+      return { agents: Object.keys(stats).length };
+    },
+  },
+  {
     // The hot set: every agent that answered in the last day, from the endpoint we know, so "answered" on a card is minutes old rather than hours.
     name: "probe-hot",
     everyMinutes: HOT_EVERY_MINUTES,
-    budgetMs: 40_000,
+    // 184 agents took 18 to 47 s from a slow line (9 Dec); the function has 60.
+    budgetMs: 50_000,
     afterResponse: true,
-    run: (budget) => refreshHot({ budgetMs: Math.max(10_000, (budget ?? 40_000) - 6_000) }),
+    run: (budget) => refreshHot({ budgetMs: Math.max(10_000, (budget ?? 50_000) - 10_000) }),
   },
   {
     name: "grid-window",

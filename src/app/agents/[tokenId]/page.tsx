@@ -40,6 +40,7 @@ import { buriedFor, graveAnchor, graveyard } from "@/lib/market/graveyard";
 import { HOUSE_LEASHES } from "@/lib/chain/house";
 import { withTimeout } from "@/lib/cache";
 import { answeredAgo, poseOf } from "@/lib/view/state";
+import { replyRate } from "@/lib/census/days";
 import { fixtureDir } from "@/lib/view/fixtures";
 import { viewAgent } from "@/lib/view/market";
 
@@ -242,6 +243,8 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
 
   const pose = poseOf({ hireable: verdict.ok, answeredMinutesAgo: verdict.answeredMinutesAgo, checked: conf?.verdict ?? null, whyNot: verdict.ok ? null : { short: verdict.short, reason: verdict.reason ?? "" } });
   const stateLine = verdict.answeredMinutesAgo !== null ? answeredAgo(verdict.answeredMinutesAgo) : null;
+  // Its record over a week (or a month while the week is short), from every call the census made.
+  const replies = replyRate(l.reply);
 
   return (
     <AppShell>
@@ -280,7 +283,12 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
             <div className="mk-agent-buy k-rise" style={{ ["--i" as string]: 3 }}>
               <Price l={l} size="lg" rail={rail} on={lead} />
               <p className="mk-agent-live">
-                {l.probe?.answered && l.probe.latencyMs != null ? (
+                {replies ? (
+                  <span className="k-num" title={`Every call our census made over ${replies.window} days, kept by day`}>
+                    <Zap size={14} aria-hidden="true" /> answered {replies.answers.toLocaleString("en-GB")} of {replies.calls.toLocaleString("en-GB")} calls {replies.window === 7 ? "this week" : "this month"}
+                    {l.reply?.p50Ms != null ? `, in ${l.reply.p50Ms < 1000 ? `${l.reply.p50Ms} ms` : `${(l.reply.p50Ms / 1000).toFixed(1)} s`}` : ""}
+                  </span>
+                ) : l.probe?.answered && l.probe.latencyMs != null ? (
                   <span className="k-num">
                     <Zap size={14} aria-hidden="true" /> about {l.probe.latencyMs} ms to answer
                   </span>

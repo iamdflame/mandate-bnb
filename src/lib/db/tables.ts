@@ -278,6 +278,12 @@ const STATEMENTS: { name: string; run: () => Promise<unknown> }[] = [
     run: () => pg!`create table if not exists arrivals (day date not null, path text not null, source text not null, n integer not null default 0, primary key (day, path, source))`,
   },
   {
+    // Every call the census makes, by agent and day: how often each agent answers, and how fast (lib/census/days).
+    name: "agent_days",
+    run: () =>
+      pg!`create table if not exists agent_days (day date not null, token_id text not null, calls integer not null default 0, answers integer not null default 0, ms integer[] not null default '{}', primary key (day, token_id))`,
+  },
+  {
     // Which agents had a Set and Earn check each day: how many builders the check reaches.
     name: "checks_daily",
     run: () => pg!`create table if not exists checks_daily (day date not null, token_id text not null, primary key (day, token_id))`,

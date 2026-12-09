@@ -60,6 +60,8 @@ export function carryAnswers(fresh: ProbeResult, prev: ProbeResult | undefined):
 
 export interface CensusRun {
   index: ProbeIndex;
+  /** The calls this pass made, for the record of how often each agent answers (lib/census/days). */
+  fresh: ProbeResult[];
   refreshed: number;
   resolvedFailed: number;
   ms: number;
@@ -230,5 +232,5 @@ export async function runCensus(opts: CensusOptions): Promise<CensusRun> {
     escrowQuotes: prevEscrow,
     results: all,
   };
-  return { index, refreshed: results.length, resolvedFailed, ms: Date.now() - started };
+  return { index, fresh: results, refreshed: results.length, resolvedFailed, ms: Date.now() - started };
 }

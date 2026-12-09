@@ -40,3 +40,13 @@ describe("the hot set", () => {
     expect(ids).toEqual(["a", "b"]);
   });
 });
+
+describe("a reply rate, from a record big enough to mean it", () => {
+  it("uses the week when it holds twenty calls or more, else the month, else nothing", async () => {
+    const { replyRate } = await import("../census/days");
+    expect(replyRate({ calls7: 2016, answers7: 2004, calls30: 8000, answers30: 7900 })).toMatchObject({ window: 7, calls: 2016, answers: 2004 });
+    expect(replyRate({ calls7: 12, answers7: 12, calls30: 40, answers30: 30 })).toMatchObject({ window: 30, pct: 75 });
+    expect(replyRate({ calls7: 3, answers7: 3, calls30: 9, answers30: 9 })).toBeNull();
+    expect(replyRate(null)).toBeNull();
+  });
+});

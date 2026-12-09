@@ -20,6 +20,7 @@ import { getProbes } from "@/lib/data/probes";
 import { loadedLive, store, warm } from "@/lib/data/snapshots";
 import { beat } from "@/lib/heartbeat";
 import { runCensus } from "./run";
+import { recordCalls } from "./days";
 import { hotSet } from "./hot";
 
 export const STALE_AFTER_MS = 15 * 60_000;
@@ -95,6 +96,8 @@ export async function refreshIfStale(opts: { maxAgeMs?: number; limit?: number; 
           probeConcurrency: 12,
         });
         await store("probe", run.index, run.index.at);
+        // Kept by agent and day, so a reply rate has a record behind it; a failed write costs the record one pass, not the census.
+        await recordCalls(run.fresh).catch(() => 0);
         await beat("probe", 1, { refreshed: run.refreshed, probed: run.index.probed, answered: run.index.answered, ms: run.ms });
         return { ran: true, why: "reading was stale", refreshed: run.refreshed, at: run.index.at, ms: run.ms };
       });
@@ -150,6 +153,7 @@ export async function refreshHot(opts: { budgetMs?: number } = {}): Promise<Refr
           probeConcurrency: 24,
         });
         await store("probe", run.index, run.index.at);
+        await recordCalls(run.fresh).catch(() => 0);
         await beat("probe", 1, { refreshed: run.refreshed, hot: hot.length, probed: run.index.probed, answered: run.index.answered, ms: run.ms });
         return { ran: true, why: "hot pass", refreshed: run.refreshed, at: run.index.at, ms: run.ms, hot: hot.length };
       });

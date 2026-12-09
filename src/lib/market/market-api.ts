@@ -12,6 +12,7 @@
  */
 
 import { CATEGORIES, CATEGORY_LABEL, type Category } from "@/lib/config";
+import { replyRate } from "@/lib/census/days";
 import { listings, type Listing } from "@/lib/market/listing";
 import { hireCounts } from "@/lib/market/hires";
 import { hireHref, hirePath, primaryRail, type HireVerdict, type Rail } from "@/lib/market/hire-law";
@@ -44,6 +45,8 @@ export interface MarketCard {
   what: string | null;
   /** Median seconds from payment to delivery on chain, over how many jobs. */
   delivers: { seconds: number; jobs: number } | null;
+  /** How often it answered our calls, from twenty or more of them, and its median time to answer (lib/census/days). */
+  reply?: { pct: number; calls: number; answers: number; window: 7 | 30; p50Ms: number | null } | null;
   page: string;
   hire: string;
 }
@@ -78,6 +81,10 @@ export function card(l: Listing, v: HireVerdict = hirePath(l)): MarketCard {
     answeredMinutesAgo: v.answeredMinutesAgo,
     what: l.what,
     delivers: delivers ? { seconds: delivers.seconds, jobs: delivers.jobs } : null,
+    reply: (() => {
+      const r = replyRate(l.reply);
+      return r ? { ...r, p50Ms: l.reply?.p50Ms ?? null } : null;
+    })(),
     page: `${SITE}/agents/${l.tokenId}`,
     hire: `${SITE}${hireHref(l.tokenId, v) ?? `/agents/${l.tokenId}`}`,
   };

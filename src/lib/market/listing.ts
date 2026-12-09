@@ -23,6 +23,7 @@
 import { CATEGORY_LABEL, type Category } from "@/lib/config";
 import { escrowQuoteMap, getProbes } from "@/lib/data/probes";
 import { hotSet } from "@/lib/census/hot";
+import type { ReplyStats } from "@/lib/census/days";
 import { getAgentIndex, type IndexedAgent } from "@/lib/data/agents";
 import { reviewQuality, type ReviewQuality } from "@/lib/market/reviews";
 import { assayFor } from "@/lib/market/assays";
@@ -155,6 +156,8 @@ export interface Listing {
    * Explicitly not a performance score and never presented as one.
    */
   readiness: number;
+  /** How often it answered our calls over a week and a month, and how fast (lib/census/days); null before any is recorded. */
+  reply: ReplyStats | null;
   /**
    * How many registrations carry this same product (same name and
    * description, whoever owns them). 1 when it is the only one.
@@ -440,6 +443,7 @@ export function toListing(a: IndexedAgent, hires = 0, settled?: number): Listing
     settled: settled ?? settledFromRecord().get(a.tokenId) ?? hires,
     signals,
     readiness: Math.min(100, readiness),
+    reply: snapshot<Record<string, ReplyStats>>("reply-stats")?.payload?.[a.tokenId] ?? null,
     ...copiesOf(a.tokenId),
   };
 }

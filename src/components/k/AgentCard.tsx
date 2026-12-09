@@ -13,7 +13,7 @@ const exact = (label: string) => label.replace(/(\d)\s+U$/, "$1 $U");
  * so agents from many builders read as one shelf and differ only by what is
  * true of them. Styles: src/styles/agents.css.
  */
-export default function AgentCard({ a, i = 0, slot = "card" }: { a: Pick<MarketCard, "tokenId" | "name" | "job" | "jobLabel" | "ours" | "hireable" | "price" | "priceUsd" | "whyNot" | "checked" | "delivers" | "answeredMinutesAgo" | "what">; i?: number; slot?: string }) {
+export default function AgentCard({ a, i = 0, slot = "card" }: { a: Pick<MarketCard, "tokenId" | "name" | "job" | "jobLabel" | "ours" | "hireable" | "price" | "priceUsd" | "whyNot" | "checked" | "delivers" | "answeredMinutesAgo" | "what" | "reply">; i?: number; slot?: string }) {
   const pose = poseOf(a);
   return (
     // An article, not one big link: the name's link covers the card, and the two actions sit above it (docs/frontendprompt.md 5).
@@ -44,6 +44,12 @@ export default function AgentCard({ a, i = 0, slot = "card" }: { a: Pick<MarketC
               (a.price ? exact(a.price) : "No price")
             )}
           </span>
+          {a.reply ? (
+            <span className="k-agent__reply k-num" title={`${a.reply.answers.toLocaleString("en-GB")} of ${a.reply.calls.toLocaleString("en-GB")} calls answered over ${a.reply.window} days`}>
+              Answers {a.reply.pct >= 99.95 ? "100" : a.reply.pct.toFixed(a.reply.pct >= 99 ? 1 : 0)}% of our calls
+              {a.reply.p50Ms !== null ? `, in ${a.reply.p50Ms < 1000 ? `${a.reply.p50Ms} ms` : `${(a.reply.p50Ms / 1000).toFixed(1)} s`}` : ""}
+            </span>
+          ) : null}
           <span className="k-agent__meta">
             {a.delivers ? (
               <span className="k-num">delivers in {a.delivers.seconds < 60 ? `${a.delivers.seconds} s` : `${Math.round(a.delivers.seconds / 60)} min`}</span>
