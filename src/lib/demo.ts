@@ -11,7 +11,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Address, Hex } from "viem";
 
-export const DEMO_ADDRESS: Address = "0x54c06cC2623aAA2Dcc38B17fA07aD2e99b363C90";
+import { DEMO_ADDRESS } from "./demo-address";
+
+export { DEMO_ADDRESS };
 
 function read<T>(name: string): T | null {
   try {

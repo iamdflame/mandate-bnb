@@ -143,6 +143,64 @@ export interface Preview {
   human: string | null;
   inputs: { name: string; description?: string; required?: boolean }[];
   raw: unknown;
+  /** Read from the price challenge rather than a free preview: it names what a call needs, and nothing of the answer. */
+  fromChallenge?: boolean;
+}
+
+const INPUT_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,40}$/;
+
+/**
+ * What a paid call needs, wherever the seller wrote it down.
+ *
+ * Our own preview format lists `inputs`. Some sellers name them in their 402
+ * as `needs`, a map of each name to what it is (Brain on BNB's health factor
+ * monitor: {"address": "the account whose position to read (0x…)"}, 9 Dec),
+ * and x402's own schema puts them under each offer's
+ * `outputSchema.input.queryParams` or `bodyFields`. Read from none of them,
+ * the hire drawer asked for nothing and the agent answered that it was
+ * missing an address.
+ */
+export function declaredInputs(body: unknown): Preview["inputs"] {
+  if (!body || typeof body !== "object") return [];
+  const b = body as Record<string, unknown>;
+  const out: Preview["inputs"] = [];
+  const add = (name: string, description: unknown, required: boolean) => {
+    if (!INPUT_NAME.test(name) || out.some((i) => i.name === name)) return;
+    out.push({ name, ...(typeof description === "string" && description.trim() ? { description: description.trim().slice(0, 200) } : {}), required });
+  };
+  if (Array.isArray(b.inputs)) {
+    for (const i of b.inputs as { name?: unknown; description?: unknown; required?: unknown }[]) if (i && typeof i.name === "string") add(i.name, i.description, Boolean(i.required));
+  }
+  /*
+    "needs" means needs: each one is required unless the seller says otherwise,
+    by "optional", by a default, or by offering it as an alternative ("or the
+    wallet that holds exactly one position", Brain on BNB's DeFi agent). Where
+    one is an alternative, the group is one-of: the drawer asks for any one.
+  */
+  if (b.needs && typeof b.needs === "object" && !Array.isArray(b.needs)) {
+    const from = out.length;
+    let oneOf = false;
+    for (const [k, v] of Object.entries(b.needs as Record<string, unknown>)) {
+      const d = typeof v === "string" ? v : v && typeof v === "object" ? (v as { description?: unknown }).description : null;
+      const words = typeof d === "string" ? d : "";
+      if (/^\s*or\b/i.test(words)) oneOf = true;
+      const said = v && typeof v === "object" && "required" in (v as object) ? Boolean((v as { required?: unknown }).required) : null;
+      add(k, d, said ?? !/optional|defaults? to|^\s*or\b/i.test(words));
+    }
+    if (oneOf) for (let i = from; i < out.length; i++) out[i] = { ...out[i]!, required: false };
+  }
+  for (const o of (Array.isArray(b.accepts) ? b.accepts : []) as Record<string, unknown>[]) {
+    const input = (o?.outputSchema as { input?: Record<string, unknown> } | undefined)?.input;
+    for (const key of ["queryParams", "bodyFields"]) {
+      const fields = input?.[key];
+      if (!fields || typeof fields !== "object" || Array.isArray(fields)) continue;
+      for (const [k, v] of Object.entries(fields as Record<string, unknown>)) {
+        const f = (v && typeof v === "object" ? v : {}) as { description?: unknown; required?: unknown };
+        add(k, f.description ?? (typeof v === "string" ? v : null), Boolean(f.required));
+      }
+    }
+  }
+  return out;
 }
 
 /**
@@ -156,10 +214,22 @@ export async function readPreview(endpoint: string, timeoutMs = 8_000): Promise<
   const url = endpoint.includes("?") ? `${endpoint}&preview=1` : `${endpoint}?preview=1`;
   try {
     const res = await safeFetch(url, { headers: { accept: "application/json" }, timeoutMs });
+    let parsed: Record<string, unknown> | null = null;
+    try {
+      parsed = JSON.parse(res.text) as Record<string, unknown>;
+    } catch {
+      parsed = null;
+    }
+    // No free preview, only the price: the challenge may still name what a call needs.
+    if (res.status === 402 || (parsed && typeof parsed === "object" && "accepts" in parsed)) {
+      const inputs = declaredInputs(parsed);
+      if (!inputs.length) return null;
+      const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 400) : null);
+      return { agent: text(parsed?.name), summary: text(parsed?.what) ?? text(parsed?.description), human: null, inputs, raw: null, fromChallenge: true };
+    }
     if (res.status < 200 || res.status >= 300) return null;
-    const { text } = res;
-    const body = JSON.parse(text) as Record<string, unknown>;
-    if (!body || typeof body !== "object" || "accepts" in body) return null;
+    const body = parsed as Record<string, unknown>;
+    if (!body || typeof body !== "object") return null;
     const price = (body.price ?? {}) as { human?: string };
     return {
       agent: (body.agent as string) ?? null,

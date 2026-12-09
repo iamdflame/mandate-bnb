@@ -1,10 +1,15 @@
+import Drawn from "@/components/k/answer/Drawn";
+import { drawAnswer } from "@/lib/view/answer";
+
 /**
  * An agent's answer, made readable.
  *
  * Agents answer in JSON, and the old payoff of a hire was that JSON, raw. This
- * shows the top-level fields as labelled rows (numbers formatted, long values
- * clipped, nested objects summarised), and keeps the exact bytes one tap away.
- * Nothing is reinterpreted: every value shown is a value the agent sent.
+ * draws what it can recognise (a health factor as a gauge, rates as bars, a
+ * grid as its ladder, positions against their ranges), then the top-level
+ * fields as labelled rows (numbers formatted, long values clipped, nested
+ * objects summarised), and keeps the exact bytes one tap away. Nothing is
+ * reinterpreted: every value shown is a value the agent sent.
  */
 function label(key: string): string {
   const spaced = key
@@ -35,23 +40,38 @@ export default function AnswerView({ answer, title = "The answer", open = true, 
       parsed = answer;
     }
   }
+  const drawn = drawAnswer(parsed);
   const rows = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? Object.entries(parsed as Record<string, unknown>).slice(0, 14) : null;
+  const list = rows ? (
+    <dl className="k-answer__rows">
+      {rows.map(([k, v]) => (
+        <div key={k}>
+          <dt>{label(k)}</dt>
+          <dd className={typeof v === "number" ? "k-num" : undefined}>{show(v)}</dd>
+        </div>
+      ))}
+    </dl>
+  ) : null;
   return (
     <div className="k-answer">
       <p className="k-answer__t">{title}</p>
-      {rows ? (
-        <dl className="k-answer__rows">
-          {rows.map(([k, v]) => (
-            <div key={k}>
-              <dt>{label(k)}</dt>
-              <dd className={typeof v === "number" ? "k-num" : undefined}>{show(v)}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
+      {drawn.map((d, i) => (
+        <Drawn key={`${d.kind}-${i}`} d={d} />
+      ))}
+      {list ? (
+        drawn.length ? (
+          // Drawn above; the fields it sent stay a tap away rather than repeating the drawing.
+          <details className="k-answer__raw">
+            <summary>Every field it sent</summary>
+            {list}
+          </details>
+        ) : (
+          list
+        )
+      ) : drawn.length ? null : (
         <p className="k-answer__text">{typeof parsed === "string" ? (parsed.length > 1200 ? `${parsed.slice(0, 1200)}…` : parsed) : show(parsed)}</p>
       )}
-      <details className="k-answer__raw" open={!rows && open ? false : undefined}>
+      <details className="k-answer__raw" open={!rows && !drawn.length && open ? false : undefined}>
         <summary>Exactly what it sent</summary>
         <pre className="k-code">{raw.slice(0, limit)}</pre>
       </details>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import AnswerView from "@/components/k/AnswerView";
 import { encodeFunctionData, formatUnits, parseEventLogs, type Address, type Hash } from "viem";
 import { Check, Loader2, X } from "lucide-react";
 import { marketClient } from "@/lib/chain/market";
@@ -545,29 +546,24 @@ export default function EscrowHire({
               {refunding === "failed" ? <p className="x-escrow__err">The refund was not sent. Nothing moved; try again, or claim it from My desk.</p> : null}
             </>
           ) : null}
+          {job?.answer ? (
+            // Drawn where it can be (a gauge, a ladder, bars), with every field and the exact bytes under it.
+            <AnswerView answer={job.answer} title={job.verified ? `What ${offer.name} delivered. It matches the hash it committed on chain.` : `What ${offer.name} delivered`} limit={6000} />
+          ) : null}
           {job?.deliverableUrl ? (
-            <p>
+            <p className="x-hire__sub">
               <a className="x-link" href={job.deliverableUrl} target="_blank" rel="noreferrer">
-                Read what it delivered
+                The delivered file
               </a>
               {job.submitTx ? (
                 <>
-                  {" · "}
-                  <a className="x-link x-mono" href={`https://bscscan.com/tx/${job.submitTx}`} target="_blank" rel="noreferrer">
-                    submission
+                  {" and "}
+                  <a className="x-link" href={`https://bscscan.com/tx/${job.submitTx}`} target="_blank" rel="noreferrer">
+                    its submission on BscScan
                   </a>
                 </>
               ) : null}
             </p>
-          ) : null}
-          {job?.answer ? (
-            <details className="x-hire__adv" open={delivered}>
-              <summary>
-                What {offer.name} delivered
-                {job.verified ? " · matches the hash it committed on chain" : ""}
-              </summary>
-              <pre className="x-pre">{JSON.stringify(job.answer, null, 2).slice(0, 6000)}</pre>
-            </details>
           ) : null}
           {delivered && fundTx ? <RateAgent tokenId={offer.tokenId} name={offer.name} category={category} hireTx={fundTx} /> : null}
         </div>

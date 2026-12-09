@@ -16,6 +16,8 @@ import { useWallet } from "@/lib/chain/wallet";
 import { track } from "@/lib/ops/funnel-client";
 import type { CallInput } from "@/lib/market/inputs";
 import { readAbout } from "./AboutLine";
+import { DEMO_ADDRESS } from "@/lib/demo-address";
+import { askFor, dollars, labelOf } from "@/lib/market/fields";
 
 /**
  * Putting an agent to work, in five steps: review, permissions, confirm,
@@ -85,6 +87,7 @@ const FLOW: { id: Step; label: string }[] = [
 ];
 
 const short = (a: string) => (a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a);
+
 const network = (n: string) => (n === "eip155:56" || /bsc|bnb/i.test(n) ? "BNB Smart Chain" : n);
 
 function Can({ items, no = false }: { items: string[]; no?: boolean }) {
@@ -238,15 +241,22 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
   const escrowPrice = offer.escrow ? `${formatUnits(BigInt(offer.escrow.budget), 18)} $U` : null;
   // An agent on BNB's SDK often answers a plain message free: the buyer can see its answer before paying.
   const [trying, setTrying] = useState(false);
-  const [tried, setTried] = useState<{ free: boolean; answer?: unknown; reason?: string; error?: string } | null>(null);
+  const [tried, setTried] = useState<{ free: boolean; answer?: unknown; reason?: string; error?: string; demo?: boolean } | null>(null);
+  /*
+    A visitor with no wallet can still see the work: where everything the
+    agent needs is a wallet, the free try reads our demo account, and says so.
+  */
+  const onDemo = !inputsReady && offer.inputs.length > 0 && offer.inputs.every((i) => i.kind === "wallet" || !i.required);
   const tryIt = async () => {
     setTrying(true);
     setTried(null);
     track("try", offer.tokenId);
+    const demo = !inputsReady && onDemo;
+    const inputs = demo ? { ...sent, ...Object.fromEntries(offer.inputs.filter((i) => i.kind === "wallet").map((i) => [i.name, DEMO_ADDRESS])) } : sent;
     try {
-      const r = await fetch("/api/try", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tokenId: offer.tokenId, inputs: sent }) });
+      const r = await fetch("/api/try", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tokenId: offer.tokenId, inputs }) });
       const j = await r.json();
-      setTried(r.ok ? j.data : { free: false, error: j.error ?? "It could not be asked just now." });
+      setTried(r.ok ? { ...j.data, demo } : { free: false, error: j.error ?? "It could not be asked just now." });
       // On a phone the answer opens below the fold; bring it up.
       requestAnimationFrame(() => document.querySelector(".x-hire__try")?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
     } catch {
@@ -289,102 +299,41 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
       </div>
     );
   } else if (step === "review") {
+    /*
+      The question comes first: what the agent should look at, filled in where
+      we can, and a free try beside it. The price is beside the name, and
+      where the money goes folds under it. It opened on a list of payment
+      terms, with the fields and the free try below the fold (9 Dec).
+    */
+    const cost = viaEscrow && offer.escrow ? dollars(Number(formatUnits(BigInt(offer.escrow.budget), 18))) : (offer.price.value ?? null);
+    const per = viaEscrow ? "a job" : offer.price.unit === "/ job" ? "a job" : offer.price.unit ? "an answer" : null;
     body = (
       <div className="x-hire">
         <div className="x-hire__agent">
           <span className="x-hire__art" aria-hidden="true">
             {offer.art}
           </span>
-          <span>
+          <span className="x-hire__who">
             <span className="x-hire__name">{offer.name}</span>
             {offer.categoryLabel ? <span className="x-hire__cat">{offer.categoryLabel}</span> : null}
           </span>
+          {cost ? (
+            <span className="x-hire__cost">
+              <strong className="k-num">{cost}</strong>
+              {per ? <span>{per}</span> : null}
+            </span>
+          ) : null}
         </div>
-        <dl className="x-kv">
-          <div>
-            <dt>Task</dt>
-            <dd>{offer.task}</dd>
-          </div>
-          <div>
-            <dt>Price</dt>
-            <dd>
-              <strong>{viaEscrow ? `${escrowPrice} a job` : price}</strong>
-              {!viaEscrow && offer.price.exact && offer.price.exact !== offer.price.value ? <span className="x-hire__sub x-mono">{offer.price.exact}</span> : null}
-            </dd>
-          </div>
-          {viaEscrow ? (
-            // A job is worked after it is funded; the handshake's speed says nothing about that.
-            <div>
-              <dt>Delivery</dt>
-              <dd>
-                {offer.escrow!.outside?.etaSeconds
-                  ? `About ${Math.max(1, Math.round(offer.escrow!.outside.etaSeconds / 60))} min after you fund it, as its seller quotes`
-                  : "Within minutes of funding, or you take the money back"}
-              </dd>
-            </div>
-          ) : offer.latencyMs !== null ? (
-            <div>
-              <dt>Expected response</dt>
-              <dd className="x-mono">~{offer.latencyMs} ms</dd>
-            </div>
-          ) : null}
-          {viaEscrow ? (
-            <div>
-              <dt>Paid through</dt>
-              <dd>Held in BNB Chain&apos;s escrow until it delivers, then paid to {short(offer.escrow!.provider)}. You take it back if it doesn&apos;t.</dd>
-            </div>
-          ) : offer.x402 ? (
-            <div>
-              <dt>Pays to</dt>
-              <dd className="x-mono" title={offer.x402.payTo}>
-                {short(offer.x402.payTo)}
-              </dd>
-            </div>
-          ) : null}
-          <div>
-            <dt>Settled on</dt>
-            <dd>{offer.x402 && !viaEscrow ? network(offer.x402.network) : "BNB Smart Chain"}</dd>
-          </div>
-        </dl>
-
-        {both ? (
-          <fieldset className="x-hire__modes">
-            <legend className="x-hire__h">How to pay</legend>
-            <label className={mode === "escrow" ? "x-hire__mode x-hire__mode--on" : "x-hire__mode"}>
-              <input type="radio" name={`pay-${offer.tokenId}`} checked={mode === "escrow"} onChange={() => setMode("escrow")} />
-              <span>
-                <span className="x-hire__mode-t">
-                  Escrowed job, {escrowPrice} <span className="x-tag">Recommended</span>
-                </span>
-                <span className="x-hire__mode-d">
-                  Your $U waits in the ERC-8183 escrow until the agent delivers, and comes back if it does not. Recorded on chain as a hire of this agent.
-                  Five transactions and a little BNB for gas.
-                </span>
-              </span>
-            </label>
-            <label className={mode === "call" ? "x-hire__mode x-hire__mode--on" : "x-hire__mode"}>
-              <input type="radio" name={`pay-${offer.tokenId}`} checked={mode === "call"} onChange={() => setMode("call")} />
-              <span>
-                <span className="x-hire__mode-t">Pay per call, {offer.price.exact ?? price}</span>
-                <span className="x-hire__mode-d">
-                  {offer.x402!.transferMethod === "permit2"
-                    ? "One approval and one signature for exactly the price. The answer comes back at once."
-                    : "One signature for exactly the price, and no gas. The answer comes back at once."}
-                </span>
-              </span>
-            </label>
-          </fieldset>
-        ) : null}
+        <p className="x-hire__what">{offer.task}</p>
 
         {offer.inputs.length ? (
           <fieldset className="x-hire__inputs">
-            <legend className="x-hire__h">What it needs from you</legend>
+            <legend className="x-hire__q">{askFor(offer.inputs)}</legend>
             {offer.inputs.map((i) => (
               <label key={i.name} className="x-field">
                 <span className="x-field__l">
-                  {i.name}
+                  {labelOf(i)}
                   {i.required ? "" : " (optional)"}
-                  {i.description ? <span className="x-hire__sub"> {i.description}</span> : null}
                 </span>
                 {i.example && i.example.length > 60 ? (
                   <textarea
@@ -406,6 +355,7 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
                     aria-invalid={wrong(i) ? true : undefined}
                   />
                 )}
+                {i.description ? <span className="x-hire__sub">{i.description}</span> : null}
                 {wrong(i) ? <span className="x-hire__bad">{wrong(i)}</span> : null}
               </label>
             ))}
@@ -413,17 +363,17 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
           </fieldset>
         ) : null}
 
-        {tryable && viaEscrow ? (
+        {tryable ? (
           <div className="x-hire__try">
             <div className="x-hire__try-row">
-              <button type="button" className="x-btn x-btn--sm" onClick={() => void tryIt()} disabled={trying || !inputsReady}>
-                {trying ? "Asking it…" : "Try it free first"}
+              <button type="button" className="x-btn" onClick={() => void tryIt()} disabled={trying || (!inputsReady && !onDemo)}>
+                {trying ? "Asking it…" : inputsReady ? "Try it free" : "Try it free on our demo wallet"}
               </button>
-              <span className="x-hire__sub">Runs your task on the agent&apos;s own server. Nothing is paid or signed.</span>
+              <span className="x-hire__sub">It runs on the agent&apos;s own server. Nothing is paid or signed.</span>
             </div>
             {tried ? (
               tried.free ? (
-                <AnswerView answer={tried.answer} title="Its free answer" limit={4000} />
+                <AnswerView answer={tried.answer} title={tried.demo ? "Its free answer, about our demo wallet" : "Its free answer"} limit={4000} />
               ) : (
                 <p className="x-hire__sub">{tried.reason ?? tried.error}</p>
               )
@@ -444,6 +394,78 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
           </div>
         ) : null}
 
+        {both ? (
+          <fieldset className="x-hire__modes">
+            <legend className="x-hire__h x-hire__h--sm">How you pay</legend>
+            <label className={mode === "escrow" ? "x-hire__mode x-hire__mode--on" : "x-hire__mode"}>
+              <input type="radio" name={`pay-${offer.tokenId}`} checked={mode === "escrow"} onChange={() => setMode("escrow")} />
+              <span>
+                <span className="x-hire__mode-t">
+                  Escrowed job, {escrowPrice} <span className="x-tag">Recommended</span>
+                </span>
+                <span className="x-hire__mode-d">Held in BNB Chain&apos;s escrow until it delivers, and yours again if it does not. A few transactions, or one where your wallet batches them.</span>
+              </span>
+            </label>
+            <label className={mode === "call" ? "x-hire__mode x-hire__mode--on" : "x-hire__mode"}>
+              <input type="radio" name={`pay-${offer.tokenId}`} checked={mode === "call"} onChange={() => setMode("call")} />
+              <span>
+                <span className="x-hire__mode-t">Pay per answer, {offer.price.exact ?? price}</span>
+                <span className="x-hire__mode-d">
+                  {offer.x402!.transferMethod === "permit2"
+                    ? "One approval and one signature for exactly the price. The answer comes back at once."
+                    : "One signature for exactly the price, and no gas. The answer comes back at once."}
+                </span>
+              </span>
+            </label>
+          </fieldset>
+        ) : null}
+
+        <details className="x-hire__adv">
+          <summary>Delivery, and where the money goes</summary>
+          <dl className="x-kv">
+            <div>
+              <dt>Price</dt>
+              <dd>
+                {viaEscrow ? `${escrowPrice} a job` : price}
+                {!viaEscrow && offer.price.exact && offer.price.exact !== offer.price.value ? <span className="x-hire__sub x-mono"> {offer.price.exact}</span> : null}
+              </dd>
+            </div>
+            {viaEscrow ? (
+              // A job is worked after it is funded; the handshake's speed says nothing about that.
+              <div>
+                <dt>Delivery</dt>
+                <dd>
+                  {offer.escrow!.outside?.etaSeconds
+                    ? `About ${Math.max(1, Math.round(offer.escrow!.outside.etaSeconds / 60))} min after you fund it, as its seller quotes`
+                    : "Within minutes of funding, or you take the money back"}
+                </dd>
+              </div>
+            ) : offer.latencyMs !== null ? (
+              <div>
+                <dt>Answers in</dt>
+                <dd className="x-mono">~{offer.latencyMs} ms</dd>
+              </div>
+            ) : null}
+            {viaEscrow ? (
+              <div>
+                <dt>Paid through</dt>
+                <dd>Held in BNB Chain&apos;s escrow until it delivers, then paid to {short(offer.escrow!.provider)}. You take it back if it doesn&apos;t.</dd>
+              </div>
+            ) : offer.x402 ? (
+              <div>
+                <dt>Pays to</dt>
+                <dd className="x-mono" title={offer.x402.payTo}>
+                  {short(offer.x402.payTo)}
+                </dd>
+              </div>
+            ) : null}
+            <div>
+              <dt>Settled on</dt>
+              <dd>{offer.x402 && !viaEscrow ? network(offer.x402.network) : "BNB Smart Chain"}</dd>
+            </div>
+          </dl>
+        </details>
+
         {offer.job && offer.x402 ? (
           <p className="x-hire__alt">
             Want it to run a strategy with your capital instead?{" "}
@@ -456,7 +478,7 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
     );
     foot = (
       <button type="button" className="x-btn x-btn--primary x-btn--block x-btn--lg" onClick={() => setStep("permissions")} disabled={!inputsReady}>
-        {inputsReady ? "Continue" : "Fill in what it needs"}
+        {inputsReady ? "Continue" : "Fill in what it needs to hire it"}
       </button>
     );
   } else if (step === "permissions") {

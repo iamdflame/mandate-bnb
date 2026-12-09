@@ -192,8 +192,9 @@ export default function TrustPanel({
                     </summary>
                     <div className="m-disclose__body" style={{ paddingBottom: "0.5rem" }}>
                       <dl className="m-kv">
-                        {r.evidence.map((e) => (
-                          <div key={`${e.label}-${e.value}`}>
+                        {r.evidence.map((e, i) => (
+                          // Two pieces of evidence can say the same thing (two off-chain answers, 9 Dec); the place keeps keys apart.
+                          <div key={`${i}-${e.label}-${e.value}`}>
                             <dt>{e.label}</dt>
                             <dd className="m-mono">
                               {e.url ? (
