@@ -9,7 +9,6 @@ import { consensus, drawAnswer, headline, parseAnswer, type Consensus, type Head
 import { answeredAgo, poseOf } from "@/lib/view/state";
 import { dollars } from "@/lib/market/fields";
 import { DEFAULT_AMOUNT, QUESTION, TAKES } from "@/lib/market/ask-terms";
-import { useWallet } from "@/lib/chain/wallet";
 import { CATEGORIES, type Category } from "@/lib/config";
 
 export interface AskAgent {
@@ -107,7 +106,19 @@ export default function AskBoard({
   const abort = useRef<AbortController | null>(null);
   const doors = useRef<HTMLElement>(null);
   const sum = useRef<HTMLDivElement>(null);
-  const { address } = useWallet();
+  // The connected wallet, if one is: asked of the browser's wallet without a prompt, and without
+  // the chain library the full wallet hook brings (114 kB, and most of this page's blocking time).
+  const [address, setAddress] = useState<string | null>(null);
+  useEffect(() => {
+    const eth = (window as unknown as { ethereum?: { request(a: { method: string }): Promise<unknown> } }).ethereum;
+    eth?.request({ method: "eth_accounts" }).then(
+      (a) => {
+        const first = Array.isArray(a) ? a[0] : null;
+        if (typeof first === "string" && /^0x[0-9a-fA-F]{40}$/.test(first)) setAddress(first);
+      },
+      () => undefined,
+    );
+  }, []);
 
   const lineup = asked ?? jobs[job];
   const aboutWallet = TAKES[job] === "wallet";
