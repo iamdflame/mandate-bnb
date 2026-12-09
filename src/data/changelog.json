@@ -1,9 +1,15 @@
 {
  "since": "2026-09-08",
- "generatedAt": "2026-12-09T15:01:15.299Z",
- "changes": 241,
+ "generatedAt": "2026-12-09T15:15:32.333Z",
+ "changes": 242,
  "days": 33,
  "entries": [
+  {
+   "sha": "7349c19",
+   "at": "2026-12-09T15:15:32Z",
+   "title": "/ask loads 102 kB less: the connected wallet read without the chain library",
+   "note": "The ask board used the full wallet hook only to offer \"Use mine\", and that brought viem and the market contract's ABI into the page: 289 kB of JavaScript against 175 kB elsewhere, and Lighthouse desktop scored /ask 67 with 950 ms of blocking time."
+  },
   {
    "sha": "2d897a6",
    "at": "2026-12-09T15:01:05Z",
