@@ -1,9 +1,15 @@
 {
  "since": "2026-09-08",
- "generatedAt": "2026-12-09T17:59:26.742Z",
- "changes": 246,
- "days": 33,
+ "generatedAt": "2026-12-10T00:02:44.263Z",
+ "changes": 247,
+ "days": 34,
  "entries": [
+  {
+   "sha": "82d6f9b",
+   "at": "2026-12-10T00:02:43Z",
+   "title": "Our Safe, read from the chain: the market's owner moves to 2 of 3 signers in one checked transaction",
+   "note": "The Safe is made: 0x29408c0aD57d6D4C35B0ae448311F13Abc142f8A, Safe 1.5.0, 2 of 3 signers, none of them the key that owns the market today."
+  },
   {
    "sha": "0bfd6fa",
    "at": "2026-12-09T17:59:26Z",
