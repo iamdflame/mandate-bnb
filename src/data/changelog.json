@@ -1,9 +1,15 @@
 {
  "since": "2026-09-08",
- "generatedAt": "2026-12-10T00:02:44.263Z",
- "changes": 247,
+ "generatedAt": "2026-12-10T00:43:28.086Z",
+ "changes": 248,
  "days": 34,
  "entries": [
+  {
+   "sha": "58e9a96",
+   "at": "2026-12-10T00:43:26Z",
+   "title": "The market is on the Safe; every market we deployed is read, and the two old ones are named until they move",
+   "note": "v2's ownership moved to the 2-of-3 Safe on 10 Dec 2026, 00:19 UTC (0x495648fc…, block 138,433,389, 29,472 gas). Reading every deployment found the superseded v1 and v0, which still hold real mandates, still owned by the old key."
+  },
   {
    "sha": "82d6f9b",
    "at": "2026-12-10T00:02:43Z",
