@@ -18,9 +18,15 @@
  *
  *   npx tsx src/scripts/resolve-challenge.ts --mandate 1 --epoch 0
  *   npx tsx src/scripts/resolve-challenge.ts --mandate 1 --epoch 0 --broadcast
+ *
+ * `resolveSlash` is the owner's to call, and since 10 December 2026 the owner
+ * is a Safe that takes 2 of its 3 signers. When the market's owner is a Safe,
+ * --broadcast sends nothing: it prints the transaction for one signer to
+ * propose in the Safe app and a second to confirm. The decision in it is still
+ * the verifier's.
  */
 
-import { createPublicClient, createWalletClient, http, type Address } from "viem";
+import { createPublicClient, createWalletClient, encodeFunctionData, http, type Address } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { bsc } from "viem/chains";
 import { verifyMandate } from "../../packages/mandate-verify/src/verify";
@@ -35,7 +41,13 @@ const market = (flag("--market") ?? process.env.MARKET_ADDRESS) as Address | und
 const RPC = process.env.BSC_RPC_URL ?? "https://bsc-dataseed.bnbchain.org";
 const CHAIN = Number(process.env.CHAIN_ID ?? 56);
 
+const SAFE_ABI = [
+  { type: "function", name: "getThreshold", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "getOwners", stateMutability: "view", inputs: [], outputs: [{ type: "address[]" }] },
+] as const;
+
 const MARKET_ABI = [
+  { type: "function", name: "owner", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
   {
     type: "function",
     name: "resolveSlash",
@@ -151,6 +163,26 @@ async function main() {
 
   if (!broadcast) {
     console.log("\ndry run. Pass --broadcast to submit.");
+    return;
+  }
+
+  // An owner that is a Safe answers getThreshold; one key has no code to answer with.
+  const owner = (await client.readContract({ address: market, abi: MARKET_ABI, functionName: "owner" })) as Address;
+  const [threshold, signers] = await Promise.all([
+    client.readContract({ address: owner, abi: SAFE_ABI, functionName: "getThreshold" }).catch(() => null),
+    client.readContract({ address: owner, abi: SAFE_ABI, functionName: "getOwners" }).catch(() => null),
+  ]);
+  if (threshold !== null && signers) {
+    const data = encodeFunctionData({ abi: MARKET_ABI, functionName: "resolveSlash", args: [BigInt(mandateId), epoch, upheld] });
+    console.log(
+      `\nThe market's owner is a Safe, ${owner}, taking ${threshold} of ${signers.length} signers.` +
+        "\nNothing sent. One signer proposes this transaction in the Safe app (BNB Chain," +
+        "\nNew transaction, Transaction Builder, custom data) and another confirms it:" +
+        `\n  to     ${market}` +
+        "\n  value  0" +
+        `\n  data   ${data}` +
+        `\n  call   resolveSlash(${mandateId}, ${epoch}, ${upheld})`,
+    );
     return;
   }
 

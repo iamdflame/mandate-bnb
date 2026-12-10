@@ -36,7 +36,7 @@ import { isOurs } from "@/lib/market/judge";
 import { referenceRegistrations } from "@/lib/house";
 import { roles } from "@/lib/chain/marketV2";
 import { marketClient } from "@/lib/chain/market";
-import { ownerKind } from "@/lib/chain/safe";
+import { marketOwners, ownerKind } from "@/lib/chain/safe";
 
 export interface Box {
   id: string;
@@ -77,6 +77,8 @@ async function build(): Promise<Box[]> {
       .catch(() => null),
     8_000,
   );
+  // Every market we deployed, the superseded ones too: their owner can still pause them and sweep their fees.
+  const marketsOwned = withTimeout(marketOwners().catch(() => null), 8_000);
   const referencing = withTimeout(referenceAgents().catch(() => null), 8_000);
   // Warmed here, not left to whichever job ran first in the tick, so the reading stands on its own.
   await warm(["probe", "census", "assays", "pool-gap", "pool-gap-progress", "grid-window"]).catch(() => undefined);
@@ -315,13 +317,24 @@ async function build(): Promise<Box[]> {
   const byContract = Boolean(owner?.code && owner.code !== "0x" && !delegated);
   const asSafe = owner && byContract ? await withTimeout(ownerKind(owner.owner as `0x${string}`).catch(() => null), 6_000) : null;
   const safeOk = asSafe?.kind === "safe" && asSafe.threshold >= 2;
+  // The superseded markets still hold real mandates and their own protocol fees: done means every one has moved.
+  const markets = await marketsOwned;
+  const behind = markets?.filter((m) => !(m.kind.kind === "safe" && m.kind.threshold >= 2)).map((m) => m.label) ?? null;
+  const rest =
+    behind === null
+      ? " The superseded markets' owners were not read on this reading."
+      : behind.length
+        ? ` The superseded ${behind.join(" and ")} ${behind.length > 1 ? "are" : "is"} still owned by one key; the same checked transfer moves ${behind.length > 1 ? "them" : "it"}.`
+        : markets && markets.length > 1
+          ? ` So ${markets.length > 2 ? "are" : "is"} the superseded ${markets.filter((m) => m.status !== "canonical").map((m) => m.label).join(" and ")}.`
+          : "";
   boxes.push({
     id: "multisig",
     claim: "A multisig owns the treasury and the contracts.",
-    state: owner ? (safeOk ? "done" : byContract ? "partly" : "open") : "open",
+    state: owner ? (safeOk ? (behind && behind.length === 0 ? "done" : "partly") : byContract ? "partly" : "open") : "open",
     detail: owner
       ? safeOk && asSafe?.kind === "safe"
-        ? `The market's owner, ${owner.owner}, is a Safe: any action as owner takes ${asSafe.threshold} of its ${asSafe.signers.length} signers.`
+        ? `The market's owner, ${owner.owner}, is a Safe: any action as owner takes ${asSafe.threshold} of its ${asSafe.signers.length} signers.${rest}`
         : byContract
           ? `The market's owner, ${owner.owner}, is a contract, but not a Safe the chain answers for.`
           : `The market's owner, ${owner.owner}, is one key${delegated ? ", an account whose only code is an EIP-7702 delegation" : ""}. Our 2-of-3 Safe is made and the transfer to it is scripted and checked; it waits to be sent.`

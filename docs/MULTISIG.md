@@ -1,27 +1,28 @@
 # The owner key, and how to stop it being one key
 
-**Status, 10 December 2026: the Safe exists; the transfer is checked and waits
-to be sent.** Our Safe is
+**Status, 10 December 2026: done.** The market is owned by our Safe,
 [`0x29408c0aD57d6D4C35B0ae448311F13Abc142f8A`](https://bscscan.com/address/0x29408c0aD57d6D4C35B0ae448311F13Abc142f8A)
-on BNB Smart Chain: Safe 1.5.0, any action takes 2 of its 3 signers, and none
-of them is the key that owns the market today. The transfer is
-`npx tsx --env-file=.env src/scripts/transfer-market-owner.ts 0x29408c0aD57d6D4C35B0ae448311F13Abc142f8A --send`.
-Without `--send` it only checks: that this key owns the market, that the new
-owner is a Safe the chain answers for with a threshold of at least 2 and
-without this key among its signers, and that the call simulates. With it, it
-sends, waits for the receipt and reads the owner back. /adopt, /status and
-the done list read the owner from the chain, so they say "Safe" the moment it
-lands.
+on BNB Smart Chain: Safe 1.5.0, any action as owner takes 2 of its 3 signers,
+and none of them is the key that owned the market before. The move was one
+transaction,
+[`0x495648fc…`](https://bscscan.com/tx/0x495648fca40baade77c9fc5e9a65b67c2922856c07dfb1f89568aba69ee9267d),
+in block 138,433,389 at 00:19 UTC, for 29,472 gas. It was sent by
+`src/scripts/transfer-market-owner.ts`, which first checked that the sending
+key owned the market, that the new owner is a Safe the chain answers for with
+a threshold of at least 2 and without the sending key among its signers, and
+that the call simulates; then it sent it, waited for the receipt and read the
+owner back. /adopt, /status and the done list read the owner from the chain
+on every visit.
 
-**Earlier: half done.** The adjudicator is no longer the owner: on 11 September
-2026 the role moved to `0x6F29B50ebaF733D980EadfeB3253347d8a12A69C` through the
-contract's own two-step handover
+**Before that, the adjudicator.** On 11 September 2026 the adjudicator role
+moved to `0x6F29B50ebaF733D980EadfeB3253347d8a12A69C` through the contract's
+own two-step handover
 ([nominate](https://bscscan.com/tx/0x3a6d2620d19edce49aada58509555c31c0e8241a2824845e49daa12cc5e7d302),
 [accept](https://bscscan.com/tx/0xf681bf3894dc2af65f34b82c78420445bc610e3838fb33721a85ca138c38eb82)).
-The owner is still a single externally owned account. Moving it to a Safe needs a
-second signer, which only a person can provide. This document is what to do
-about it and what it costs. It is written as instructions rather than intentions because
-the gap is real and naming it is not the same as closing it.
+So the key that proposes settlements and the owner that resolves challenges to
+them are now different parties. The rest of this document is what the owner
+can do, the hazards of this contract, and how the move was made, kept as the
+record and as the steps for anyone adopting the contract.
 
 ## What the owner can and cannot do
 
@@ -49,12 +50,13 @@ is enough.
 | | |
 |---|---|
 | Market | `0x6052C0ab83a99Fb37aC598c23b8E369fB21C71B2` |
-| Owner | `0x54c06cC2623aAA2Dcc38B17fA07aD2e99b363C90` |
-| Adjudicator | `0x54c06cC2623aAA2Dcc38B17fA07aD2e99b363C90` |
+| Owner | `0x29408c0aD57d6D4C35B0ae448311F13Abc142f8A` (Safe, 2 of 3) |
+| Adjudicator | `0x6F29B50ebaF733D980EadfeB3253347d8a12A69C` |
 
-One key holds both roles. The adjudicator proposes settlements; the owner
-resolves challenges to them. Today the same key does both sides of that
-argument.
+Read on 10 December 2026, after the transfer. Until 11 September one key,
+`0x54c06cC2623aAA2Dcc38B17fA07aD2e99b363C90`, held both roles: it proposed
+settlements and resolved challenges to them, both sides of the same argument.
+Until 10 December that key was still the owner.
 
 ## Two hazards specific to this contract
 
@@ -90,6 +92,14 @@ cast code 0xYourSafe --rpc-url https://bsc-dataseed1.binance.org | head -c 20
 ```
 
 ### 3. Transfer
+
+What we ran (checks only without `--send`):
+
+```bash
+npx tsx --env-file=.env src/scripts/transfer-market-owner.ts 0xYourSafe --send
+```
+
+The Foundry route does the same from `contracts/`:
 
 ```bash
 cd contracts
@@ -127,9 +137,9 @@ Both should have changed, and to different addresses.
 
 ## Gas
 
-Roughly 30,000 gas. At BSC's floor that is fractions of a cent. **The cost of
-this fix is not money.** It is having three signers who exist, and that is why
-it has not been done.
+It took 29,472 gas, a fraction of a cent. **The cost of this fix was never
+money.** It was having three signers who exist, which is why it waited until
+10 December.
 
 ## What a Safe still does not fix
 

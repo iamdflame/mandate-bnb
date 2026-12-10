@@ -7,6 +7,9 @@ import Agent from "@/components/characters/Agent";
 import Command from "@/components/ui/Command";
 import TrustHead from "@/components/trust/TrustHead";
 import HashOpen from "@/components/trust/HashOpen";
+import { withTimeout } from "@/lib/cache";
+import { marketOwners } from "@/lib/chain/safe";
+import { ownersFinding } from "@/lib/view/owners";
 
 export const metadata: Metadata = {
   title: "Evidence | Mandate",
@@ -139,10 +142,6 @@ const NOT_YET: Item[] = [
     body: "Coverage is roughly 3,850 of 304,800, shown as such on the register and in the public API. The write path works and a cycle has run against the live database, so the blocker is no longer storage, it is the anonymous rate limit of 25 requests a minute and the absence of anything running the crawler on a schedule. The floor names that directly: the indexer, the probe and the keeper each stamp a row after a completed cycle, and the machinery panel says which of them is running, which is down, and which has never run at all. It says the keeper has never run. That is the honest state and it is on the page rather than in this paragraph.",
   },
   {
-    title: "The owner of every contract is a single key",
-    body: "v2 adds a two-step adjudicator handover and the roles are documented, but the owner is one externally-owned account rather than a multisig. That is the largest single point of failure in this design, it is an owner's choice rather than a contract's, and it has not been made.",
-  },
-  {
     title: "Market history is read from logs, not from an index",
     body: "Events are read with provider failover and any gaps are reported rather than smoothed over. There is no subgraph, so this does not scale past a few hundred mandates, stated in docs/DATA.md rather than discovered later.",
   },
@@ -196,13 +195,17 @@ function Card({ item, tone }: { item: Item; tone: "hold" | "against" | "open" })
   );
 }
 
-const GROUPS = [
-  { id: "holds", tone: "hold" as const, title: "What holds", note: "Claims we can stand behind, each with a way to check it.", items: PROOFS, job: "yield-optimisation", pose: "delivered" as const },
-  { id: "against", tone: "against" as const, title: "What went against us", note: "Kept permanently, not until they stopped being convenient.", items: ADVERSE, job: "health-factor", pose: "failed" as const },
-  { id: "not-yet", tone: "open" as const, title: "What is not true yet", note: "In the present tense, because a roadmap written as if it had shipped is the same unverifiable claim as an agent card.", items: NOT_YET, job: "grid-trading", pose: "dozing" as const },
-];
+/** Who owns our markets is read from the chain, so the finding moves between the piles as the transfers land. */
+export const revalidate = 900;
 
-export default function EvidencePage() {
+export default async function EvidencePage() {
+  const owners = ownersFinding(await withTimeout(marketOwners().catch(() => null), 8_000));
+  const { tone, ...ownerItem } = owners;
+  const GROUPS = [
+    { id: "holds", tone: "hold" as const, title: "What holds", note: "Claims we can stand behind, each with a way to check it.", items: tone === "hold" ? [...PROOFS, ownerItem] : PROOFS, job: "yield-optimisation", pose: "delivered" as const },
+    { id: "against", tone: "against" as const, title: "What went against us", note: "Kept permanently, not until they stopped being convenient.", items: ADVERSE, job: "health-factor", pose: "failed" as const },
+    { id: "not-yet", tone: "open" as const, title: "What is not true yet", note: "In the present tense, because a roadmap written as if it had shipped is the same unverifiable claim as an agent card.", items: tone === "open" ? [...NOT_YET, ownerItem] : NOT_YET, job: "grid-trading", pose: "dozing" as const },
+  ];
   return (
     <AppShell>
       <div className="tr">

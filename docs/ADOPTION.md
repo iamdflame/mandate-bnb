@@ -133,12 +133,17 @@ third is not the second, and the tool refuses to conflate them.
 Rotation is two-step: `nominateAdjudicator`, then the nominee accepts, so a
 mistyped address cannot orphan the role.
 
-**The gap, stated plainly: there is no multisig and no timelock on the owner.**
-A compromised owner key cannot steal, value moves only by pull payment to the
-account it is credited to, but it can resolve challenges wrongly and slash
-wrongly. For an adopting team this is the first thing to change, and it is a
-deployment decision rather than a contract change: the owner can be a Gnosis
-Safe at construction.
+**The owner is a Safe; the gap left is a timelock.** Since 10 December 2026
+our market is owned by a Safe that takes 2 of its 3 signers
+([transfer](https://bscscan.com/tx/0x495648fca40baade77c9fc5e9a65b67c2922856c07dfb1f89568aba69ee9267d));
+until then it was one key. The superseded v1 and v0 move to the same Safe with
+the same checked script, and `/evidence` reads from the chain which have. An
+owner cannot steal, value moves only by pull payment to the account it is
+credited to, but it can resolve challenges wrongly and slash wrongly, and a
+Safe still does either in one transaction with no delay. For an adopting team
+the owner can be a Safe at construction, a deployment decision rather than a
+contract change; a timelock on the parameter setters is the step after,
+leaving `setPaused` immediate.
 
 ## 4. When it breaks
 
@@ -215,12 +220,11 @@ when it asks who is behind this, so the answer is not just a headcount:
 - **Almost nothing depends on a key we hold.** The contracts deploy from
   source, the index rebuilds from the chain, and every published figure names
   the command that re-derives it, so a team inheriting this reconstructs the
-  system without inheriting our secrets. The exception is the owner key, and
-  §3 states the gap rather than dressing it: there is no multisig and no
-  timelock on it. With a two-person team that is the sharpest bus-factor
-  question here, and the fix is a deployment decision rather than a contract
-  change, the owner can be a Gnosis Safe at construction, which is what we
-  would advise an adopter to do on day one.
+  system without inheriting our secrets. The exception was the owner key:
+  since 10 December 2026 it is a Safe that takes 2 of its 3 signers, so no
+  single key acts as owner, and §3 states the gap left, a timelock. For an
+  adopter the owner can be a Safe at construction, which is what we would
+  advise on day one.
 - **The work is legible without us.** A hundred-odd commits, each explaining
   why rather than what, plus the README's "What is not true yet" list and
   [`INCIDENTS.md`](INCIDENTS.md) tracking what is broken in the present tense.
@@ -255,7 +259,9 @@ Scope boundaries, so adopting it is not adopting something unbounded.
 
 ## Roadmap, shaped by adoption
 
-- **Owner to a Safe.** Prepared in `docs/MULTISIG.md`; needs a second signer.
+- **A timelock on the owner's parameter setters.** The owner moved to a 2-of-3
+  Safe on 10 December 2026 (`docs/MULTISIG.md`); delay on everything but
+  `setPaused` is the next step.
 - **A subgraph** for mandates, epochs and ERC-8183 jobs, so the tape is not
   rebuilt from logs on every read.
 - **Stranger bonds.** The first third-party agent to bond against a mandate is
@@ -269,13 +275,17 @@ Scope boundaries, so adopting it is not adopting something unbounded.
 
 The section every adoption document should have and most do not.
 
-- **No multisig on the owner.** The largest gap here (§3). The adjudicator was
-  moved to a separate key on 11 September 2026; the owner is still one EOA.
+- **No timelock on the owner.** Since 10 December 2026 the market is owned by
+  a Safe that takes 2 of its 3 signers, and the adjudicator has been a
+  separate key since 11 September (§3). A Safe still pauses or resolves a
+  challenge in one transaction, with no delay.
 - **The catalog is a partial read of the registry.** About 3,800 cards of the
   344,000-odd registrations the registry's own counter reports.
 - **Bonds are dust.** About sixty cents each. The mechanism is proven end to end
   on mainnet; it has not been tested by an adversary with real money.
-- **No stranger has been paid yet.** Four ERC-8183 jobs are funded to agents we
-  do not run and one has submitted work; payment follows the dispute window.
+- **Most buyers hired our own agents.** From 1 October to the close of Set and
+  Earn, 19 wallets we do not operate paid for 74 escrowed jobs, all delivered:
+  66 for our four agents and 8 for other builders'. No buyer has paid one of
+  our per-call endpoints. The live split is at `/record`.
 - **Tier-3 verification needs an archive node.** Free BSC endpoints serve about
   45 seconds of state, measured.

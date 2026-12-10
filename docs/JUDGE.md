@@ -36,7 +36,9 @@ Every transaction is linked from the README's Receipts section and re-checked in
 
 ## The honest list
 
-The "What is not true yet" section of the README. In short: no stranger has
-been paid yet (one has submitted work), the owner is still one EOA, BscScan
-verification needs a key, the four bonded books are dust and held by our own
-wallets, and Grid-1 has lost to doing nothing so far.
+The "What is not true yet" section of the README. In short: most outside
+buyers hired our own agents (66 of 74 escrowed jobs; 8 went to other
+builders'), and no buyer has paid one of our per-call endpoints; the owner is
+a 2-of-3 Safe since 10 December 2026, with no timelock; the four bonded books
+are dust and held by our own wallets; and Grid-1 lost to doing nothing and is
+off the market.

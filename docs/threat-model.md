@@ -26,7 +26,7 @@ by the Forge suites for both contracts, which fuzz the recipient.
 | Passkey admin | Everything on its own wallet. | Nothing on the demo account; it is a different wallet. |
 | Operator token | Revoke sessions from `/desk`, which stops agents working. | Grant a key or move funds. |
 | Adjudicator key | Propose an epoch result, publish assays. A false proposal can be challenged by anyone with the observation inside the 300 second window. | Withdraw escrow, change parameters, take the owner's role. It is a different key from the owner. |
-| Owner key (still an EOA) | Pause, change parameters, resolve slashes, withdraw protocol fees, nominate a new adjudicator. | Move principal out of a mandate except by the settlement rules. |
+| Owner (a 2-of-3 Safe since 10 Dec 2026) | Pause, change parameters, resolve slashes, withdraw protocol fees, nominate a new adjudicator, each only with 2 of its 3 signers. | Move principal out of a mandate except by the settlement rules. |
 
 ## What is not covered
 
@@ -35,10 +35,14 @@ by the Forge suites for both contracts, which fuzz the recipient.
   bounded by SwapBound's lifetime caps and the session's daily spend. That is
   the honest description of a leash: it limits the damage, it does not make a
   key harmless.
-- **The owner is an EOA.** A Safe transfer is prepared
-  (`contracts/script/TransferOwnership.s.sol`, `docs/MULTISIG.md`) and not run,
-  because it needs a second signer. `Ownable` here is one-step, so a mistyped
-  transfer is permanent; the script checks the address before sending.
+- **The owner has no timelock.** Since 10 December 2026 the market is owned
+  by a Safe that takes 2 of its 3 signers (`docs/MULTISIG.md`), so one stolen
+  key no longer acts as owner. The superseded v1 and v0 move to it with the
+  same checked script (`src/scripts/transfer-market-owner.ts`); `/evidence`
+  reads from the chain which have. Two signers can still pause or resolve a
+  challenge in one transaction, with no delay. `Ownable` here is one-step, so
+  a mistyped transfer is permanent; the script checks the new owner is a Safe
+  before sending.
 - **Native BNB and EIP-7702 accounts.** The demo account cannot receive native
   BNB from contracts that pay with Solidity's `transfer` (2,300 gas; the account
   needs about 26,300 to receive). vBNB redeems and WBNB unwraps revert for it.

@@ -10,6 +10,9 @@
 
 import type { Address } from "viem";
 import { marketClient } from "@/lib/chain/market";
+import { DEPLOYMENTS, type DeploymentStatus } from "@/lib/chain/deployments";
+
+const OWNER_ABI = [{ type: "function", name: "owner", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] }] as const;
 
 const SAFE_ABI = [
   { type: "function", name: "getThreshold", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
@@ -32,6 +35,31 @@ export async function ownerKind(address: Address): Promise<OwnerKind | null> {
     marketClient.readContract({ address, abi: SAFE_ABI, functionName: "getOwners" }).catch(() => null),
   ]);
   return threshold !== null && signers ? { kind: "safe", threshold: Number(threshold), signers: [...signers] } : { kind: "contract" };
+}
+
+export interface MarketOwner {
+  /** v2, v1, v0: as the ledgers label them. */
+  label: string;
+  /** Canonical: the market new mandates open on. Superseded ones still hold real mandates. */
+  status: DeploymentStatus;
+  market: Address;
+  owner: Address;
+  kind: OwnerKind;
+}
+
+/**
+ * The owner of every market we deployed, and what it is, read now. Null when
+ * any one read failed: a partial list would read as the whole answer.
+ */
+export async function marketOwners(): Promise<MarketOwner[] | null> {
+  const owners = await Promise.all(
+    DEPLOYMENTS.map((d) => marketClient.readContract({ address: d.address, abi: OWNER_ABI, functionName: "owner" }).catch(() => null)),
+  );
+  if (owners.some((o) => !o)) return null;
+  const distinct = [...new Set(owners.map((o) => o!.toLowerCase()))];
+  const kinds = new Map(await Promise.all(distinct.map(async (o) => [o, await ownerKind(o as Address)] as const)));
+  const rows = DEPLOYMENTS.map((d, i) => ({ label: d.label, status: d.status, market: d.address, owner: owners[i]!, kind: kinds.get(owners[i]!.toLowerCase()) ?? null }));
+  return rows.every((r) => r.kind) ? rows.map((r) => ({ ...r, kind: r.kind! })) : null;
 }
 
 /** "A Safe that takes 2 of its 3 signers", "One key", in words. */

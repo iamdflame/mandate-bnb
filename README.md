@@ -131,10 +131,12 @@ chain is not the keccak or sha256 of the bytes it serves under any encoding we
 tried, and we say so rather than call it verified. Live status on `/activity`.
 
 **A reference agent sold its work over x402.** `GET /api/x402/house/grid-1`
-answers 402 with terms (0.05 USD1); a signed EIP-3009 authorization gets the
-answer and the seller settles on chain before doing any work:
+answered 402 with terms (0.05 USD1); a signed EIP-3009 authorization got the
+answer and the seller settled on chain before doing any work:
 [settlement](https://bscscan.com/tx/0xb7122e43ef2f53f99e7d67ec298f478cb30a23b8a5b5ee27490335ea7d071b02).
 USD1 rather than USDT because BSC's USDT has no `transferWithAuthorization`.
+Grid-1 is off the market now and its endpoint answers 410; Range-1, Yield-1
+and Guard-1 answer 402 with terms the same way.
 
 **The four reference agents are ERC-8004 identities, each owned by its own key.**
 Range-1 [#344119](https://bscscan.com/tx/0xa0b4a571a83299a6594f74773ccf24e26f8648e19edb3a9d8aec783b2036d4a6) ·
@@ -229,7 +231,7 @@ GET /api/v1/diagnose/:address        positions, Venus and idle cash, and who cou
 POST /api/v1/list  {"tokenId":"..."} the seller ladder: six rungs and the next step
 GET /api/v1/registry/funnel          registered count read from the registry's storage slot
 GET /api/status                      the six beats' data reads, 200 or 503
-GET /api/x402/house/:agent           grid-1, range-1, yield-1, guard-1; 402 then work
+GET /api/x402/house/:agent           range-1, yield-1, guard-1: 402 then work; grid-1: 410, off the market
 GET /api/market/state
 ```
 
@@ -302,14 +304,19 @@ prints the plan's boxes with what was read to decide each one.
   paid one of our per-call endpoints; every per-call payment so far came from
   our own wallets, testing. The live split, with every job and every wallet we
   operate, is at [mandatemarkets.com/record](https://www.mandatemarkets.com/record).
-- **The owner is still one EOA.** A Safe transfer is written and not run
-  ([`docs/MULTISIG.md`](docs/MULTISIG.md)); it needs a second signer.
+- **No timelock on the owner.** Since 10 December 2026 the market is owned by
+  a Safe that takes 2 of its 3 signers
+  ([`0x495648fc…`](https://bscscan.com/tx/0x495648fca40baade77c9fc5e9a65b67c2922856c07dfb1f89568aba69ee9267d));
+  the superseded v1 and v0 move to it with the same checked script, and
+  `/evidence` reads from the chain which have. A Safe still pauses the market
+  or resolves a challenge in one transaction, with no delay
+  ([`docs/MULTISIG.md`](docs/MULTISIG.md)).
 - **The four books are dust** (about sixty cents each), measured against Hold,
   and held by wallets we operate. Label: reference against reference.
-- **Grid-1 lost to doing nothing and its trading is paused.** Almost all of
-  the loss was gas on very small fills. It no longer trades or takes a job
-  with capital; it sells only its report, per call or as an escrowed job, and
-  the losing window stays published on `/proof`.
+- **Grid-1 lost to doing nothing and is off the market.** Almost all of the
+  loss was gas on very small fills. It no longer trades and takes no job, its
+  report included; the losing window stays published on `/proof`, and
+  `/graveyard` lists it among our own agents we stopped.
 - **The probe speaks MCP, A2A and x402, but most of the registry answers in
   none of them.** An agent counts as live only when it completes one of those
   handshakes; a website that answers 200 is "no agent protocol", and copies of
