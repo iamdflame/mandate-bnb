@@ -36,6 +36,7 @@ import { isOurs } from "@/lib/market/judge";
 import { referenceRegistrations } from "@/lib/house";
 import { roles } from "@/lib/chain/marketV2";
 import { marketClient } from "@/lib/chain/market";
+import { ownerKind } from "@/lib/chain/safe";
 
 export interface Box {
   id: string;
@@ -312,14 +313,18 @@ async function build(): Promise<Box[]> {
   // An EIP-7702 account carries a delegation designator (0xef0100 and an address) as its code. It is still one key.
   const delegated = Boolean(owner?.code?.toLowerCase().startsWith("0xef0100"));
   const byContract = Boolean(owner?.code && owner.code !== "0x" && !delegated);
+  const asSafe = owner && byContract ? await withTimeout(ownerKind(owner.owner as `0x${string}`).catch(() => null), 6_000) : null;
+  const safeOk = asSafe?.kind === "safe" && asSafe.threshold >= 2;
   boxes.push({
     id: "multisig",
     claim: "A multisig owns the treasury and the contracts.",
-    state: owner ? (byContract ? "partly" : "open") : "open",
+    state: owner ? (safeOk ? "done" : byContract ? "partly" : "open") : "open",
     detail: owner
-      ? byContract
-        ? `The market's owner, ${owner.owner}, is a contract. Whether it is the prepared Safe, and who signs it, is checked on the desk.`
-        : `The market's owner, ${owner.owner}, is one key${delegated ? ", an account whose only code is an EIP-7702 delegation" : ""}. A 2-of-2 Safe with the operator and a second signer is prepared, and moving ownership to it needs the second signer.`
+      ? safeOk && asSafe?.kind === "safe"
+        ? `The market's owner, ${owner.owner}, is a Safe: any action as owner takes ${asSafe.threshold} of its ${asSafe.signers.length} signers.`
+        : byContract
+          ? `The market's owner, ${owner.owner}, is a contract, but not a Safe the chain answers for.`
+          : `The market's owner, ${owner.owner}, is one key${delegated ? ", an account whose only code is an EIP-7702 delegation" : ""}. Our 2-of-3 Safe is made and the transfer to it is scripted and checked; it waits to be sent.`
       : "The market's owner was not read on this reading.",
   });
   const up = (await withTimeout(uptime(14).catch(() => null), 4_000)) ?? null;

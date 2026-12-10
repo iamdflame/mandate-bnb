@@ -1,6 +1,19 @@
 # The owner key, and how to stop it being one key
 
-**Status: half done.** The adjudicator is no longer the owner: on 11 September
+**Status, 10 December 2026: the Safe exists; the transfer is checked and waits
+to be sent.** Our Safe is
+[`0x29408c0aD57d6D4C35B0ae448311F13Abc142f8A`](https://bscscan.com/address/0x29408c0aD57d6D4C35B0ae448311F13Abc142f8A)
+on BNB Smart Chain: Safe 1.5.0, any action takes 2 of its 3 signers, and none
+of them is the key that owns the market today. The transfer is
+`npx tsx --env-file=.env src/scripts/transfer-market-owner.ts 0x29408c0aD57d6D4C35B0ae448311F13Abc142f8A --send`.
+Without `--send` it only checks: that this key owns the market, that the new
+owner is a Safe the chain answers for with a threshold of at least 2 and
+without this key among its signers, and that the call simulates. With it, it
+sends, waits for the receipt and reads the owner back. /adopt, /status and
+the done list read the owner from the chain, so they say "Safe" the moment it
+lands.
+
+**Earlier: half done.** The adjudicator is no longer the owner: on 11 September
 2026 the role moved to `0x6F29B50ebaF733D980EadfeB3253347d8a12A69C` through the
 contract's own two-step handover
 ([nominate](https://bscscan.com/tx/0x3a6d2620d19edce49aada58509555c31c0e8241a2824845e49daa12cc5e7d302),

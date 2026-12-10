@@ -14,6 +14,7 @@ import { ESCROW } from "@/lib/escrow/contracts";
 import { outsideByWeek } from "@/lib/market/weekly";
 import { CAPACITY, gasPerJob, RUNNING } from "@/lib/ops/adopt";
 import type { Box } from "@/lib/ops/definition-of-done";
+import { ownerKind, ownerWords } from "@/lib/chain/safe";
 
 export const metadata: Metadata = {
   title: "Running Mandate | MANDATE",
@@ -44,6 +45,8 @@ const KEYS: { key: string; env: string; can: string; cannot: string }[] = [
 export default async function AdoptPage() {
   await live(["definition"]);
   const [who, weeks, gas] = await Promise.all([withTimeout(roles().catch(() => null), 6_000), withTimeout(outsideByWeek().catch(() => null), 8_000), withTimeout(gasPerJob().catch(() => null), 12_000)]);
+  // Who owns the market contract, as the chain has it now: one key, or a Safe and how many of its signers it takes.
+  const ownerIs = who ? await withTimeout(ownerKind(who.owner).catch(() => null), 6_000) : null;
   const boxes = snapshot<Box[]>("definition")?.payload ?? [];
   const notYet = boxes.filter((b) => b.state !== "done");
   const main = weeks?.mainnet.slice(0, 8) ?? [];
@@ -226,7 +229,10 @@ export default async function AdoptPage() {
                   <a className="k-mono k-link" href={bscscanAddress(who.owner)} target="_blank" rel="noreferrer">
                     {short(who.owner)}
                   </a>
-                  <div className="k-small">One key, not a multisig. This is the first thing to change at a handover: the transfer to a 2-of-3 Safe is scripted, and waits for three signers.</div>
+                  <div className="k-small">
+                    {ownerWords(ownerIs)}
+                    {ownerIs?.kind === "safe" ? null : " The transfer to our 2-of-3 Safe is scripted and checked, and waits to be sent."}
+                  </div>
                 </dd>
               </div>
               <div>

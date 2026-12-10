@@ -21,6 +21,7 @@ import { score, type Box } from "@/lib/ops/definition-of-done";
 import { snapshot } from "@/lib/data/snapshots";
 import { scheduleState } from "@/lib/ops/schedule";
 import { uptime } from "@/lib/ops/history";
+import { ownerKind, ownerWords } from "@/lib/chain/safe";
 
 export const metadata: Metadata = {
   title: "Status | Mandate",
@@ -71,6 +72,8 @@ export default async function StatusPage() {
     withTimeout(uptime(14).catch(() => null), 6_000),
     withTimeout(scheduleState().catch(() => []), 6_000),
   ]);
+  // The market contract's owner, as the chain has it now: one key, or a Safe and how many of its signers it takes.
+  const ownerIs = who ? await withTimeout(ownerKind(who.owner).catch(() => null), 6_000) : null;
   const definition = boxes?.payload ?? [];
   const required = reqs?.payload ?? [];
   const requiredScore = score(required);
@@ -381,7 +384,7 @@ export default async function StatusPage() {
                           {short(who.owner)}
                         </a>
                         <div className="k-small">
-                          one key; a Safe transfer is prepared and not run. Every key and what it can do: <Link href="/adopt">running Mandate</Link>
+                          {ownerWords(ownerIs)} Every key and what it can do: <Link href="/adopt">running Mandate</Link>
                         </div>
                       </dd>
                     </div>
