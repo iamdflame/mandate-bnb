@@ -1,9 +1,15 @@
 {
  "since": "2026-09-08",
- "generatedAt": "2026-12-10T00:43:28.086Z",
- "changes": 248,
- "days": 34,
+ "generatedAt": "2026-12-11T16:52:37.408Z",
+ "changes": 249,
+ "days": 35,
  "entries": [
+  {
+   "sha": "cead5ec",
+   "at": "2026-12-11T16:52:30Z",
+   "title": "/altana: a grant costs Altana's registration fee plus gas, not gas alone",
+   "note": "The page showed $0.015 for a session grant, read from the receipt's gas. Our account actually paid 0.00119 BNB for the 9 Dec grant: Altana's KeyStore controller charges a registration fee (getRegistrationFeeInWei, 0.00114 BNB now, about $0.50), and the gas was 0.000035 BNB."
+  },
   {
    "sha": "58e9a96",
    "at": "2026-12-10T00:43:26Z",
