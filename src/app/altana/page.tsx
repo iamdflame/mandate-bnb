@@ -98,8 +98,8 @@ export default async function AltanaPage() {
             <dd className="k-num">{r.totals ? n(r.totals.txs + (r.grid?.fills ?? 0)) : "unread"}</dd>
           </div>
           <div>
-            <dt>What the latest session cost to grant</dt>
-            <dd className="k-num">{r.grantCost ? (r.grantCost.usd !== null ? `$${r.grantCost.usd.toFixed(3)}` : `${r.grantCost.bnb.toFixed(6)} BNB`) : "unread"}</dd>
+            <dt>What a session costs to grant</dt>
+            <dd className="k-num">{r.grantCost ? (r.grantCost.usd !== null ? `$${r.grantCost.usd.toFixed(2)}` : `${r.grantCost.bnb.toFixed(5)} BNB`) : "unread"}</dd>
           </div>
         </dl>
         <p className="k-src al-figs__src">
@@ -107,11 +107,11 @@ export default async function AltanaPage() {
           {r.grid ? `Transactions include Grid-1's ${r.grid.fills} fills, read from the chain on ${new Date(r.grid.readAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}. ` : ""}
           {r.grantCost ? (
             <>
-              Grant cost from{" "}
+              A grant costs Altana&apos;s registration fee, {r.grantCost.feeBnb.toFixed(5)} BNB as its KeyStore controller quotes it now, plus gas: {n(r.grantCost.gas)} for{" "}
               <a href={bscscanTx(r.grantCost.tx)} target="_blank" rel="noreferrer">
-                its receipt
+                our latest grant
               </a>
-              , {n(r.grantCost.gas)} gas.
+              , {r.grantCost.gasBnb.toFixed(6)} BNB.
             </>
           ) : null}
         </p>

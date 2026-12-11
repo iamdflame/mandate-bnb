@@ -10,7 +10,7 @@
  * paid-at wallets are plain accounts, and nothing here says otherwise.
  */
 
-import { formatUnits, type Address, type Hex } from "viem";
+import { formatUnits, parseAbi, type Address, type Hex } from "viem";
 import { withTimeout } from "@/lib/cache";
 import { marketClient } from "@/lib/chain/market";
 import { listSessions, type SessionRecord } from "@/lib/chain/session-store";
@@ -87,8 +87,13 @@ export interface AltanaReport {
   leashes: LeashTotals | null;
   /** The latest leashes on users' own wallets, newest first; ours are marked. */
   recent: UserLeashView[] | null;
-  /** The last session registration's real cost, from its receipt. */
-  grantCost: { tx: string; gas: number; bnb: number; usd: number | null } | null;
+  /**
+   * What a session costs our account to grant: Altana's registration fee, as
+   * the KeyStore controller quotes it now, plus the gas of our newest grant
+   * from its receipt. The fee is most of it (about 0.0011 BNB on 11 Dec 2026,
+   * against 0.00003 BNB of gas); gas alone understated the cost thirtyfold.
+   */
+  grantCost: { tx: string; gas: number; gasBnb: number; feeBnb: number; bnb: number; usd: number | null } | null;
 }
 
 type Spend = { limit: string; token?: string; period?: string };
@@ -114,10 +119,19 @@ async function delegateOf(address: string): Promise<string | null> {
   return code && code.startsWith("0xef0100") ? `0x${code.slice(8, 48)}` : null;
 }
 
+const FEE_ABI = parseAbi(["function getRegistrationFeeInWei() view returns (uint256)"]);
+
+/** Throws when the fee cannot be read: gas alone is not what a grant costs, so it is never shown as if it were. */
 async function costOf(tx: string): Promise<AltanaReport["grantCost"]> {
-  const [r, price] = await Promise.all([marketClient.getTransactionReceipt({ hash: tx as Hex }), poolNow().then((p) => p.usdtPerBnb, () => null)]);
-  const bnb = Number(r.gasUsed * r.effectiveGasPrice) / 1e18;
-  return { tx, gas: Number(r.gasUsed), bnb, usd: price ? bnb * price : null };
+  const [r, fee, price] = await Promise.all([
+    marketClient.getTransactionReceipt({ hash: tx as Hex }),
+    marketClient.readContract({ address: KEYSTORE_CONTROLLER, abi: FEE_ABI, functionName: "getRegistrationFeeInWei" }),
+    poolNow().then((p) => p.usdtPerBnb, () => null),
+  ]);
+  const gasBnb = Number(r.gasUsed * r.effectiveGasPrice) / 1e18;
+  const feeBnb = Number(fee) / 1e18;
+  const bnb = gasBnb + feeBnb;
+  return { tx, gas: Number(r.gasUsed), gasBnb, feeBnb, bnb, usd: price ? bnb * price : null };
 }
 
 export async function altanaReport(): Promise<AltanaReport> {
