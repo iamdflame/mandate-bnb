@@ -64,3 +64,5 @@ docs/DONE.md
 # brand kit build
 tools/brand/out/
 tools/brand/.venv/
+.apex/
+.claude/settings.local.json
