@@ -102,9 +102,6 @@ export default function Footer() {
             </nav>
           ))}
         </div>
-        <div className="k-foot__word" aria-hidden="true">
-          Mandate
-        </div>
         <div className="k-foot__base">
           <NetworkBadge />
           <nav className="k-foot__legal" aria-label="Legal">

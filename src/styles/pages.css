@@ -15,7 +15,8 @@
 .k-crumbs { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.875rem; }
 .k-crumbs a { color: var(--c-text-3); text-decoration: none; }
 .k-crumbs a:hover { color: var(--c-text); }
-.k-crumbs a + a::before { content: "/"; margin-right: 6px; color: var(--k-hair-strong); }
+.k-crumbs > * + *::before { content: "/"; margin-right: 6px; color: var(--k-hair-strong); }
+.k-crumbs [aria-current="page"] { color: var(--c-text-2); }
 @media (max-width: 767px) {
   .k-phead__in { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   /* On a phone the agent stands above the title, small, so the page still opens on a face. */

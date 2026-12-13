@@ -171,7 +171,7 @@ body::after {
 .k-dot--err { background: var(--c-err); }
 
 /* Provenance: where a figure was read and when, set small beside it. */
-.k-src { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; line-height: 1.4; color: var(--c-text-3); }
+.k-src { display: inline-flex; align-items: center; gap: 6px; font-size: var(--k-ts-src); line-height: 1.4; color: var(--c-text-3); }
 .k-src a { color: inherit; text-decoration: underline; text-decoration-color: rgba(133, 140, 149, 0.45); text-underline-offset: 2px; }
 .k-src a:hover { color: var(--c-text-2); }
 
@@ -212,4 +212,14 @@ h1.k-rise, .k-lede.k-rise { animation-name: k-settle; }
 @media (prefers-reduced-motion: reduce) {
   .k-rise, .k-fade { animation: none; }
   .k-dot--live::after, .k-skel { animation: none; }
+}
+
+/* --- fields on a phone ---------------------------------------------------
+   iOS zooms the page into any field set under 16 px when it takes focus, and
+   leaves it zoomed: the hire drawer's 15 px inputs did (13 Dec). Every text
+   field on a phone is 16 px, whatever sheet set it. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]),
+  select,
+  textarea { font-size: 16px; }
 }

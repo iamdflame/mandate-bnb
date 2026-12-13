@@ -25,6 +25,7 @@ import type { AssayReport, AssayResult } from "@/lib/assay/types";
 import type { Listing } from "@/lib/market/listing";
 import { nameSome, toolsFit } from "@/lib/assay/tools";
 import { hirePauseFor } from "@/lib/market/paused";
+import { workView } from "@/lib/view/agent";
 
 export type ProofState = "proven" | "unproven" | "failed" | "nodata";
 
@@ -215,8 +216,18 @@ export function trustOf(l: Listing, report: AssayReport | null, extra: { created
 
   // --- settled work --------------------------------------------------------
   const perf = byId(report, "performance");
+  /*
+    Paid work for outside buyers, in the sentence every surface shows
+    (lib/view/agent). It counted every delivered paid call, our own tests
+    among them, so /compare read 20 for Guard-1 where its page read 16
+    (13 Dec). Our tests prove it delivers and are said as tests.
+  */
+  const work = l.work !== undefined || l.kernel !== undefined ? workView({ kernel: l.kernel ?? null, work: l.work ?? null, deliveredIn: l.deliveredIn ?? null }) : null;
   const settledProof: Proof = (() => {
-    if (settled > 0) return { key: "settled", label: "Settled work", state: "proven", headline: `${settled} paid job${settled === 1 ? "" : "s"} delivered`, evidence: evidenceOf(perf) };
+    if (work && work.state === "proven") return { key: "settled", label: "Settled work", state: "proven", headline: work.line, meaning: work.scope, evidence: evidenceOf(perf) };
+    if (work && work.state === "failing") return { key: "settled", label: "Settled work", state: "failed", headline: work.line, meaning: "Buyers paid it and the work did not come back.", evidence: evidenceOf(perf) };
+    if (work && work.state === "tests") return { key: "settled", label: "Settled work", state: "unproven", headline: work.line, meaning: "Our own paid tests show it delivers. No buyer outside Mandate has paid it yet.", evidence: evidenceOf(perf) };
+    if (!work && settled > 0) return { key: "settled", label: "Settled work", state: "proven", headline: `${settled} paid job${settled === 1 ? "" : "s"} delivered`, evidence: evidenceOf(perf) };
     if (raw(perf) === "fail")
       return { key: "settled", label: "Settled work", state: "failed", headline: "Lost to its benchmark", meaning: "It has a record, and the record is below doing nothing.", evidence: evidenceOf(perf) };
     return { key: "settled", label: "Settled work", state: "nodata", headline: "No settled history yet", meaning: "Nobody has paid it through this marketplace and had the work delivered yet. New agents all start here.", evidence: evidenceOf(perf) };

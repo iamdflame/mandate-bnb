@@ -9,9 +9,10 @@ export const metadata: Metadata = { title: "Not found | MANDATE" };
 
 /**
  * A wrong address, said plainly, with the places people usually meant.
- * Range-1 keeps a price ball between two marks; here the ball has rolled
- * out of its range, which is what a missing page is. The drawing is
- * decorative and says nothing about Range-1's real state.
+ * A range keeper holds a price ball between two marks; here the ball has
+ * rolled out of its range, which is what a missing page is. The keeper is
+ * drawn from a neutral seed, not Range-1's token id: a real agent is never
+ * drawn in a pose its own record does not show (13 Dec).
  */
 export default function NotFound() {
   return (
@@ -22,7 +23,7 @@ export default function NotFound() {
           <div className="ac-lost__scene" aria-hidden="true">
             <div className="ac-lost__floor" />
             <div className="ac-lost__who">
-              <Agent job="rebalancing" seed="344119" house size={264} state="failed" omit={["ball"]} slot="lost" />
+              <Agent job="rebalancing" seed="out-of-range" size={264} state="failed" omit={["ball"]} slot="lost" />
             </div>
             <span className="ac-lost__track" />
             <svg className="ac-lost__ball" viewBox="0 0 40 40" focusable="false">

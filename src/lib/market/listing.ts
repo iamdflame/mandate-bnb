@@ -36,6 +36,7 @@ import { hirePauseFor } from "@/lib/market/paused";
 import { collapse } from "@/lib/dedup";
 import { kernelRecordFor } from "@/lib/escrow/kernel-record";
 import type { KernelRecord } from "@/lib/view/record";
+import { workFor, type WorkHere } from "@/lib/market/work";
 
 export type Grade = "measured" | "declared" | "absent" | "untested";
 
@@ -171,6 +172,8 @@ export interface Listing {
   deliveredIn?: Delivery | null;
   /** Its paid jobs on BNB's escrow, from every marketplace, for buyers outside MANDATE (lib/escrow/kernel-record). */
   kernel?: KernelRecord | null;
+  /** Its paid work bought here, for outside buyers, our tests apart (lib/market/work); null when not read in this instance. */
+  work?: WorkHere | null;
 }
 
 /** A delivery time: the median seconds from funding to delivery on chain, over `jobs` jobs. */
@@ -267,6 +270,12 @@ const SYMBOL: Record<string, string> = {
 const STABLE: Record<string, true> = { USDT: true, USD1: true, U: true, USDC: true };
 /** A token's symbol by address, or null when it is not one we know. */
 export const assetSymbol = (address: string | null | undefined): string | null => (address ? (SYMBOL[address.toLowerCase()] ?? null) : null);
+/** What one paid answer costs in dollars, from its own 402 only; null when it quotes no dollar token. Never the escrow price. */
+export function perCallUsd(l: { quote: Quote | null }): number | null {
+  const q = l.quote;
+  return q && STABLE[symbolOf(q)] ? Number(q.amount) / 10 ** q.decimals : null;
+}
+
 function symbolOf(q: Quote): string {
   return SYMBOL[(q.asset ?? "").toLowerCase()] ?? q.assetName ?? "";
 }
@@ -522,13 +531,14 @@ export function listings(hires?: Map<string, number>, settled?: Map<string, numb
       ...toListing(a, hires?.get(a.tokenId) ?? 0, settled ? (settled.get(a.tokenId) ?? 0) + (hires?.get(a.tokenId) ?? 0) : undefined),
       deliveredIn: delivery?.get(a.tokenId) ?? null,
       kernel: kernelRecordFor(a.tokenId),
+      work: workFor(a.tokenId),
     }))
     .sort((a, b) => b.readiness - a.readiness || b.confidence - a.confidence);
 }
 
 export function listingFor(tokenId: string, hires = 0, settled?: number): Listing | null {
   const a = getAgentIndex().agents.find((x) => x.tokenId === tokenId);
-  return a ? toListing(a, hires, settled) : null;
+  return a ? { ...toListing(a, hires, settled), work: workFor(tokenId) } : null;
 }
 
 /**

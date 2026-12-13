@@ -145,12 +145,18 @@
   --k-pool: radial-gradient(60% 55% at 50% 0%, rgba(19, 185, 138, 0.14), rgba(19, 185, 138, 0) 70%);
 
   --k-ts-mega: clamp(3rem, 7.4vw, 6.75rem); /* 48 to 108: the one statement per page */
-  --k-ts-display: clamp(2.5rem, 5vw, 4.25rem); /* 40 to 68 */
-  --k-ts-h2: clamp(1.75rem, 3.2vw, 2.75rem); /* 28 to 44 */
-  --k-ts-h3: clamp(1.25rem, 1.8vw, 1.5rem); /* 20 to 24 */
+  /*
+    One heading scale, phone to desktop (13 Dec): page titles ran at 68 and
+    48 px, section titles at 44, 24 and 16, and five titles wrapped to three
+    lines. Running text is 16 to 17 px; 13 px is for sources only.
+  */
+  --k-ts-display: clamp(2.25rem, 1.5rem + 3.2vw, 4rem); /* 36 to 64: page titles */
+  --k-ts-h2: clamp(1.75rem, 1.35rem + 1.6vw, 2.5rem); /* 28 to 40 */
+  --k-ts-h3: clamp(1.25rem, 1.15rem + 0.3vw, 1.375rem); /* 20 to 22 */
   --k-ts-body: 1.0625rem; /* 17 */
-  --k-ts-ui: 0.9375rem; /* 15 */
-  --k-ts-small: 0.8125rem; /* 13: provenance and captions only */
+  --k-ts-ui: 0.9375rem; /* 15: controls */
+  --k-ts-small: 0.875rem; /* 14: captions and notes */
+  --k-ts-src: 0.8125rem; /* 13: where a figure came from, and when */
 
   --k-s-10: 96px;
   --k-s-11: 128px;

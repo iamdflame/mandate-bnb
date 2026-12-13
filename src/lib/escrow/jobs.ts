@@ -246,6 +246,28 @@ export async function recentJobs(limit = 200): Promise<EscrowJob[]> {
   return rows.map(toJob);
 }
 
+/**
+ * Every escrowed job opened here past OPEN, with its buyer and status, and how
+ * long the delivered ones took: the one read behind an agent's delivery
+ * time, its settled count and its work record (lib/market/work).
+ */
+export async function workJobs(): Promise<{ tokenId: string; jobId: string; client: string; status: string; seconds: number | null }[]> {
+  if (!pg) return [];
+  await outsideColumns();
+  const rows = (await pg`select token_id, job_id, client, status, extract(epoch from created_at)::float8 as created, submitted_at from escrow_jobs where status <> 'OPEN'`) as {
+    token_id: string;
+    job_id: string;
+    client: string;
+    status: string;
+    created: number;
+    submitted_at: string | number | null;
+  }[];
+  return rows.map((r) => {
+    const took = r.submitted_at === null || !(r.status === "SUBMITTED" || r.status === "COMPLETED") ? null : Number(r.submitted_at) - Number(r.created);
+    return { tokenId: r.token_id, jobId: r.job_id, client: r.client, status: r.status, seconds: took !== null && took >= 0 && took < 86_400 ? Math.max(1, Math.round(took)) : null };
+  });
+}
+
 export async function deliveredJobs(): Promise<{ tokenId: string; jobId: string; seconds: number | null }[]> {
   if (!pg) return [];
   await outsideColumns();

@@ -41,7 +41,7 @@
 /* ===================================================================== */
 /* 404: this page is out of range                                         */
 /* ===================================================================== */
-.ac-lost { position: relative; overflow: clip; padding-block: clamp(40px, 8vw, 112px); }
+.ac-lost { position: relative; overflow: clip; display: grid; align-items: center; min-height: calc(100svh - 68px); padding-block: clamp(40px, 8vw, 112px); }
 .ac-lost__pool { position: absolute; inset: -30% -10% auto; height: 130%; pointer-events: none; background: radial-gradient(34% 44% at 28% 52%, rgba(60, 196, 180, 0.12), transparent 70%); }
 .ac-lost__in { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
 .ac-lost__scene { position: relative; height: 360px; }

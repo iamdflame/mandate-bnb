@@ -105,7 +105,6 @@ html[data-strip="off"] .x-strip { display: none; }
 .k-foot__col ul { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .k-foot__col a { color: var(--c-text-2); font-size: 0.9375rem; text-decoration: none; transition: color var(--k-d-ui); }
 .k-foot__col a:hover { color: var(--c-text); }
-.k-foot__word { font: 600 clamp(4.5rem, 17vw, 15.5rem)/0.8 var(--f-display); letter-spacing: -0.06em; text-align: center; color: transparent; background: linear-gradient(180deg, rgba(250, 250, 248, 0.09), rgba(250, 250, 248, 0.015)); -webkit-background-clip: text; background-clip: text; user-select: none; margin-top: 8px; }
 .k-foot__base { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 20px calc(28px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--k-hair); font-size: 0.8125rem; color: var(--c-text-3); }
 .k-foot__base a { color: var(--c-text-3); text-decoration: none; }
 .k-foot__base a:hover { color: var(--c-text-2); }

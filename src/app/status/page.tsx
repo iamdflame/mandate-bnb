@@ -22,6 +22,7 @@ import { snapshot } from "@/lib/data/snapshots";
 import { scheduleState } from "@/lib/ops/schedule";
 import { uptime } from "@/lib/ops/history";
 import { ownerKind, ownerWords } from "@/lib/chain/safe";
+import { spanUtc } from "@/lib/view/format";
 
 export const metadata: Metadata = {
   title: "Status | Mandate",
@@ -263,7 +264,7 @@ export default async function StatusPage() {
                 <figcaption className="k-src">
                   {up.incidents.length === 0
                     ? "Incidents: none recorded."
-                    : `Incidents: ${up.incidents.map((i) => `${i.from.slice(5, 16).replace("T", " ")} to ${i.to.slice(11, 16)} UTC (${i.samples} samples)`).join("; ")}`}
+                    : `Incidents: ${up.incidents.map((i) => `${spanUtc(i.from, i.to)} (${i.samples} samples)`).join("; ")}`}
                 </figcaption>
               </figure>
             ) : (

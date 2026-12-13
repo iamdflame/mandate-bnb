@@ -16,7 +16,7 @@ import { offerFor } from "@/components/x/offer";
 import TrustPanel from "@/components/v2/agent/TrustPanel";
 import { CATEGORY_LABEL, CHAIN_ID, IDENTITY_REGISTRY } from "@/lib/config";
 import { findAgent } from "@/lib/data/agents";
-import { REVIEW_CAVEAT, assetSymbol, listingFor, type Listing } from "@/lib/market/listing";
+import { REVIEW_CAVEAT, assetSymbol, listingFor, perCallUsd, type Listing } from "@/lib/market/listing";
 import { assayFor, assaySnapshot } from "@/lib/market/assays";
 import { previewFor } from "@/lib/market/quotes";
 import { live } from "@/lib/data/live";
@@ -47,6 +47,8 @@ import { kernelRecordFor } from "@/lib/escrow/kernel-record";
 import { recordDetail, recordLine } from "@/lib/view/record";
 import { fixtureDir } from "@/lib/view/fixtures";
 import { viewAgent } from "@/lib/view/market";
+import { hireWords, optionWords, payOptions, workView } from "@/lib/view/agent";
+import RevealAfter from "@/components/k/RevealAfter";
 
 export const revalidate = 300;
 
@@ -192,6 +194,16 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
 
   const offer = offerFor(l);
 
+  /*
+    How it can be hired, priced in dollars, lead first, and its paid work in
+    one sentence: the same view the card, the drawer, /compare and the API
+    read (lib/view/agent), so the page cannot say one thing and the card
+    another (13 Dec).
+  */
+  const options = payOptions(l.tokenId, verdict.rails, perCallUsd(l));
+  const leadOpt = options[0] ?? null;
+  const otherOpt = options.find((o) => o !== leadOpt && o.kind !== "mandate") ?? null;
+
   // The button says what it does and what it costs, so nobody clicks to find out.
   const escrowOn = verdict.rails.find((r) => r.kind === "escrow");
   const escrowRail = Boolean(escrowOn);
@@ -199,7 +211,8 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
   // The price Hire charges is the leading rail's: an escrowed job's $U budget when it takes one.
   const lead = primaryRail(verdict);
   const leadPrice = priceParts(l, lead);
-  const useLabel = (perCall || escrowRail) && leadPrice.value ? `Hire for ${leadPrice.value}` : "Hire this agent";
+  const useLabel = hireWords(leadOpt);
+  const useHref = leadOpt?.hash ?? "#call";
   const token = l.quote ? assetSymbol(l.quote.asset) : null;
   const checkedAt = l.probe?.at ?? null;
 
@@ -210,25 +223,14 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
     is paid but not delivered; one that ran out its deadline was refunded.
   */
   /*
-    Buyers' work only in the figures: our own tests and probes are real paid
-    calls that prove it delivers, and are said once beside them, never counted
-    as customers (a reviewer read "Paid 44" on Range-1 as demand, 13 Nov).
+    Its record bought here comes from the one tally every surface reads
+    (lib/market/work): outside buyers only, with our own paid tests, the
+    September hires among them, said apart and never counted as customers
+    (a reviewer read "Paid 44" on Range-1 as demand, 13 Nov). The page used
+    to count it again from its own reads, and reached a different figure
+    from /compare (13 Dec).
   */
-  const done = (s: string | null) => s === "SUBMITTED" || s === "COMPLETED";
-  const theirJobs = siteJobs.filter((j) => !isTeam(j.client));
-  const theirCalls = ownCalls.filter((c) => !isTeam(c.payer) && !c.sponsored);
-  const ourJobs = siteJobs.filter((j) => isTeam(j.client) && j.status !== "OPEN");
-  const ourCalls = ownCalls.filter((c) => (isTeam(c.payer) || c.sponsored) && c.paid);
-  const record = {
-    paid: theirJobs.filter((j) => j.status !== "OPEN").length + paidJobs.length + theirCalls.filter((c) => c.paid).length,
-    delivered: theirJobs.filter((j) => done(j.status)).length + paidJobs.filter((h) => done(h.status)).length + theirCalls.filter((c) => c.paid && c.delivered).length,
-    paidOut: theirJobs.filter((j) => j.status === "COMPLETED").length + paidJobs.filter((h) => h.status === "COMPLETED").length + theirCalls.filter((c) => c.paid && c.delivered).length,
-    refunded: theirJobs.filter((j) => j.status === "EXPIRED").length + paidJobs.filter((h) => h.status === "EXPIRED").length,
-    disputed: theirJobs.filter((j) => j.status === "REJECTED").length + paidJobs.filter((h) => h.status === "REJECTED").length,
-    failed: ownCalls.filter((c) => c.paid && !c.delivered && c.fault !== "ours").length,
-    buyers: new Set([...theirJobs.filter((j) => j.status !== "OPEN").map((j) => j.client.toLowerCase()), ...theirCalls.filter((c) => c.paid).map((c) => c.payer.toLowerCase())]).size,
-  };
-  const probes = { paid: ourJobs.length + ourCalls.length, delivered: ourJobs.filter((j) => done(j.status)).length + ourCalls.filter((c) => c.delivered).length };
+  const here = l.work ?? null;
   // How fast, for the panel: its jobs here, else its answer to our call.
   const speed = deliveredIn
     ? `${inWords(deliveredIn.seconds)}${deliveredIn.jobs > 1 ? `, median of ${deliveredIn.jobs}` : ""}`
@@ -252,6 +254,7 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
   const rated = (await withTimeout(paidRatings(l.tokenId).catch(() => null), 4_000)) ?? null;
   // Its jobs on BNB's escrow kernel from every marketplace, read from the chain: evidence beyond what was bought here.
   const kernel = l.kernel ?? kernelRecordFor(l.tokenId, l.escrowQuote?.provider);
+  const work = workView({ kernel, work: here, deliveredIn });
   /*
     What it has proven, step by step, each in one of four states. A step is
     "proven" only on a reading we made; one we could not make is "not enough
@@ -292,21 +295,12 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
     },
     {
       t: "Paid work delivered",
-      // The same count as the track record below: work paid for by wallets we do not operate; our own tests are counted apart there.
-      // A failure that still bars it is a failure; one it has delivered past (the hire law lets it back) is history, said as such.
+      // The card's sentence, word for word (lib/view/agent). A failure that still bars it is a failure; one it has delivered past is history, said as such.
       d:
         grave && !verdict.ok
           ? "It took a payment and returned nothing, and has not delivered since; that stays on the record."
-          : record.delivered > 0
-            ? `${record.delivered} of ${record.paid} paid ${record.paid === 1 ? "job" : "jobs"} delivered, for ${record.buyers} ${record.buyers === 1 ? "buyer" : "buyers"}${deliveredIn ? `, typically in ${deliveredIn.seconds < 120 ? `${deliveredIn.seconds} s` : `${Math.round(deliveredIn.seconds / 60)} min`}` : ""}.${kernel ? ` Across every marketplace on BNB Chain's escrow${kernel.agents > 1 ? `, at the wallet its operator's ${kernel.agents} agents share` : ""}: ${recordLine(kernel).replace(/^./, (c) => c.toLowerCase())}, for ${kernel.buyers} ${kernel.buyers === 1 ? "buyer" : "buyers"}.` : ""}${grave ? " An earlier failed payment stays on the record." : ""}`
-            : kernel && kernel.delivered > 0
-              ? `None through MANDATE yet. On BNB Chain's escrow, from every marketplace${kernel.agents > 1 ? `, at the wallet its operator's ${kernel.agents} agents share` : ""}: ${recordLine(kernel).replace(/^./, (c) => c.toLowerCase())}, for ${kernel.buyers} ${kernel.buyers === 1 ? "buyer" : "buyers"}, read from the chain.${grave ? " An earlier failed payment stays on the record." : ""}`
-              : probes.delivered > 0
-              ? `Delivered ${probes.delivered} of our own paid tests; no outside buyer has paid it yet.${grave ? " An earlier failed payment stays on the record." : ""}`
-              : grave
-                ? "An earlier payment returned nothing; it has answered since, and that failure stays on the record."
-                : "No paid work through MANDATE yet.",
-      state: grave && !verdict.ok ? "failed" : record.delivered > 0 || (kernel?.delivered ?? 0) > 0 ? "proven" : "not-yet",
+          : `${work.line}${work.typical ? `, ${work.typical}` : ""}. ${work.scope}.${grave ? " An earlier failed payment stays on the record." : ""}`,
+      state: grave && !verdict.ok ? "failed" : work.state === "proven" ? "proven" : work.state === "failing" ? "failed" : work.state === "unread" ? "unknown" : "not-yet",
     },
     {
       t: "Rated by a buyer who paid",
@@ -340,7 +334,7 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
                 </span>
               ) : null}
             </div>
-            <h1 className="k-display mk-agent-name k-rise" style={{ ["--i" as string]: 1 }}>
+            <h1 className="k-display mk-agent-name k-rise" data-long={l.name.length > 26 ? "1" : undefined} style={{ ["--i" as string]: 1 }}>
               {l.name}
             </h1>
             <p className="k-lede mk-agent-what k-rise" style={{ ["--i" as string]: 2 }}>
@@ -370,7 +364,7 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
 
             <div className="mk-agent-act k-rise" style={{ ["--i" as string]: 4 }}>
               {verdict.ok ? (
-                <a href="#call" className="k-btn k-btn--primary k-btn--lg">
+                <a href={useHref} className="k-btn k-btn--primary k-btn--lg">
                   {useLabel}
                 </a>
               ) : null}
@@ -379,17 +373,25 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
                   <Gift size={17} aria-hidden="true" /> Try it free
                 </a>
               ) : null}
-              {/* Its free answer beside every other agent's in the job, to the same question (/ask). */}
+            </div>
+
+            {/* The other way to pay, and the rest as plain links: two buttons, one of them the page's primary (13 Dec). */}
+            <p className="mk-agent-links k-rise" style={{ ["--i" as string]: 4 }}>
+              {verdict.ok && otherOpt?.hash ? (
+                <a href={otherOpt.hash} className="k-link">
+                  Or {optionWords(otherOpt)}
+                </a>
+              ) : null}
               {l.category && (freeKind === "house" || freeKind === "sdk") ? (
-                <Link href={`/ask/${l.category}`} className="k-btn k-btn--ghost" title={`Ask every ${CATEGORY_LABEL[l.category].toLowerCase()} agent the same question, free, and compare their answers`}>
-                  <Columns3 size={16} aria-hidden="true" /> Ask every agent
+                <Link href={`/ask/${l.category}`} className="k-link" title={`Ask every ${CATEGORY_LABEL[l.category].toLowerCase()} agent the same question, free, and compare their answers`}>
+                  <Columns3 size={15} aria-hidden="true" /> Ask every agent in its job
                 </Link>
               ) : null}
-              <CompareToggle tokenId={l.tokenId} name={l.name} variant="label" />
-              <a className="k-btn k-btn--ghost" href={`https://bscscan.com/nft/${IDENTITY_REGISTRY}/${l.tokenId}`} target="_blank" rel="noreferrer">
-                On BscScan <ArrowUpRight size={15} aria-hidden="true" />
+              <CompareToggle tokenId={l.tokenId} name={l.name} variant="link" />
+              <a className="k-link" href={`https://bscscan.com/nft/${IDENTITY_REGISTRY}/${l.tokenId}`} target="_blank" rel="noreferrer">
+                On BscScan <ArrowUpRight size={14} aria-hidden="true" />
               </a>
-            </div>
+            </p>
 
             {verdict.ok ? (
               <p className="mk-authorise k-rise" style={{ ["--i" as string]: 5 }}>
@@ -444,37 +446,46 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
               </h2>
               <span className="k-src">Paid by wallets we do not operate, read from the chain</span>
             </div>
-            <dl className="mk-record">
-              {(
-                [
-                  ["Buyers", record.buyers],
-                  ["Paid", record.paid],
-                  ["Delivered", record.delivered],
-                  ["Paid out", record.paidOut],
-                  ["Refunded", record.refunded],
-                  ["Disputed", record.disputed],
-                ] as const
-              ).map(([k, v]) => (
-                <div key={k} data-zero={v === 0 ? "1" : undefined}>
-                  <dt>{k}</dt>
-                  <dd className="k-num">{v}</dd>
-                </div>
-              ))}
-            </dl>
-            {record.failed ? (
+            <p className="mk-record__lead" data-state={work.state}>
+              {work.line}
+              {work.typical ? `, ${work.typical}` : ""}.
+            </p>
+            {here ? (
+              <dl className="mk-record">
+                {(
+                  [
+                    ["Outside buyers", here.buyers, here.buyers === 0],
+                    ["Escrowed jobs delivered", `${here.jobs.delivered} of ${here.jobs.decided}`, here.jobs.decided === 0],
+                    ["Paid answers delivered", `${here.answers.delivered} of ${here.answers.paid}`, here.answers.paid === 0],
+                    ["Refunded", here.jobs.refunded, here.jobs.refunded === 0],
+                    ["Disputed", here.jobs.disputed, here.jobs.disputed === 0],
+                    ["In progress", here.jobs.open, here.jobs.open === 0],
+                  ] as const
+                ).map(([k, v, zero]) => (
+                  <div key={k} data-zero={zero ? "1" : undefined}>
+                    <dt>{k}</dt>
+                    <dd className="k-num">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="k-small">Its record on Mandate could not be read just now. It is read again on the next visit; until then nothing here is shown as zero.</p>
+            )}
+            {here ? <p className="k-src">The figures above: bought on Mandate by wallets we do not operate.</p> : null}
+            {here?.answers.failed ? (
               <p className="k-note k-note--err">
-                It took payment and answered with an error {record.failed === 1 ? "once" : `${record.failed} times`}. Each one is under Activity below.
+                It took payment and answered with an error {here.answers.failed === 1 ? "once" : `${here.answers.failed} times`}. Each one is under Activity below.
               </p>
             ) : null}
             {hires ? (
               <p className="k-small">
-                Plus {hires === 1 ? "one job with capital" : `${hires} jobs with capital`} held on our market, which its settled work below counts too.
+                Plus {hires === 1 ? "one job with capital" : `${hires} jobs with capital`} held on our market.
               </p>
             ) : null}
-            {!record.paid && !hires ? <p className="k-small">No buyer has paid it through Mandate yet. Every hire made here is recorded on chain and counted on this page.</p> : null}
-            {probes.paid ? (
+            {kernel ? <p className="k-small">{recordDetail(kernel)}</p> : null}
+            {here && here.tests.jobs.paid + here.tests.answers.paid > 0 ? (
               <p className="k-small">
-                Our own tests: {probes.paid} paid {probes.paid === 1 ? "call" : "calls"} from wallets we operate, {probes.delivered} delivered. They show it works and are not counted above.
+                Our own tests: {here.tests.jobs.paid + here.tests.answers.paid} paid {here.tests.jobs.paid + here.tests.answers.paid === 1 ? "purchase" : "purchases"} from wallets we operate, {here.tests.jobs.delivered + here.tests.answers.delivered} delivered. They show it works and are never counted as buyers.
               </p>
             ) : null}
           </section>
@@ -872,21 +883,26 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
                 </div>
                 <dl className="k-facts mk-panel__facts">
                   <div>
-                    <dt>Delivers in</dt>
-                    <dd>{speed ?? "No job here yet"}</dd>
+                    <dt>Paid work</dt>
+                    <dd>{work.line}</dd>
                   </div>
                   <div>
-                    <dt>Paid jobs delivered</dt>
-                    <dd className="k-num">{record.delivered}</dd>
+                    <dt>Delivers in</dt>
+                    <dd>{speed ?? "No job here yet"}</dd>
                   </div>
                   <div>
                     <dt>Answer check</dt>
                     <dd>{conf ? (CONF_WORD[conf.verdict] ?? conf.verdict) : "Not tested yet"}</dd>
                   </div>
                 </dl>
-                <a href="#call" className="k-btn k-btn--primary k-btn--block k-btn--lg">
+                <a href={useHref} className="k-btn k-btn--primary k-btn--block k-btn--lg">
                   {useLabel}
                 </a>
+                {otherOpt?.hash ? (
+                  <a href={otherOpt.hash} className="mk-other k-link">
+                    Or {optionWords(otherOpt)}
+                  </a>
+                ) : null}
                 {sponsor || freeAnswer ? (
                   <a href={sponsor ? "#sponsored" : "#try"} className="k-btn k-btn--block">
                     <Gift size={16} aria-hidden="true" /> Try it free
@@ -981,16 +997,16 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
 
       {/* A phone keeps the action in reach at every scroll position. */}
       {verdict.ok ? (
-        <div className="mk-bar-phone">
+        <RevealAfter after=".mk-agent-act" className="mk-bar-phone">
           <Agent job={l.category} seed={l.tokenId} house={verdict.ours} size={40} state={pose} slot="bar" />
           <span className="mk-bar-phone__t">
             <strong>{l.name}</strong>
-            <span className="k-small">{leadPrice.value ? `${leadPrice.value}${leadPrice.unit ? ` ${leadPrice.unit}` : ""}` : (stateLine ?? "")}</span>
+            <span className="k-small">{leadOpt?.price ? `${leadOpt.price}${leadOpt.per ? ` ${leadOpt.per}` : ""}` : (stateLine ?? "")}</span>
           </span>
-          <a href="#call" className="k-btn k-btn--primary">
+          <a href={useHref} className="k-btn k-btn--primary">
             Hire
           </a>
-        </div>
+        </RevealAfter>
       ) : null}
 
       <HireDrawer offer={offer} />

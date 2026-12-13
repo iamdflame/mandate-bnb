@@ -13,7 +13,7 @@
 
 import { CATEGORIES, CATEGORY_LABEL, type Category } from "@/lib/config";
 import { replyRate } from "@/lib/census/days";
-import { listings, type Listing } from "@/lib/market/listing";
+import { listings, perCallUsd, type Listing } from "@/lib/market/listing";
 import { hireCounts } from "@/lib/market/hires";
 import { hireHref, hirePath, primaryRail, type HireVerdict, type Rail } from "@/lib/market/hire-law";
 import { kernelRecordFor } from "@/lib/escrow/kernel-record";
@@ -22,6 +22,7 @@ import { applyQuery, hirePriceUsd, parseQuery, tryFreeKind } from "@/lib/market/
 import { live } from "@/lib/data/live";
 import { paidRatingOf } from "@/lib/market/ratings";
 import { SITE } from "@/lib/site";
+import { payOptions, workView, type PayOption, type WorkView } from "@/lib/view/agent";
 
 export interface MarketCard {
   tokenId: string;
@@ -54,6 +55,14 @@ export interface MarketCard {
   rating?: { count: number; stars: number } | null;
   /** Its paid jobs on BNB's escrow kernel from every marketplace, read from the chain (lib/escrow/kernel-record); null when it has none decided. */
   record?: KernelRecord | null;
+  /**
+   * Every way it can be hired here, the lead first, each priced in dollars
+   * with the exact token beside it (lib/view/agent). `price` and `priceUsd`
+   * above are the lead's, kept for programs that read them.
+   */
+  offers?: PayOption[];
+  /** Its paid work in one sentence, with where it was counted: the line every surface shows (lib/view/agent). */
+  work?: WorkView;
   page: string;
   hire: string;
 }
@@ -94,6 +103,8 @@ export function card(l: Listing, v: HireVerdict = hirePath(l)): MarketCard {
     })(),
     rating: paidRatingOf(l.tokenId),
     record: l.kernel ?? kernelRecordFor(l.tokenId, l.escrowQuote?.provider),
+    offers: payOptions(l.tokenId, v.rails, perCallUsd(l)),
+    work: workView({ kernel: l.kernel ?? kernelRecordFor(l.tokenId, l.escrowQuote?.provider), work: l.work ?? null, deliveredIn: delivers }),
     page: `${SITE}/agents/${l.tokenId}`,
     hire: `${SITE}${hireHref(l.tokenId, v) ?? `/agents/${l.tokenId}`}`,
   };

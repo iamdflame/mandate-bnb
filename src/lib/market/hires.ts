@@ -21,7 +21,8 @@
 import { readBook } from "@/lib/chain/book";
 import { listPaidCalls } from "@/lib/market/paid-calls";
 import { strangerHires } from "@/lib/market/stranger-hires";
-import { deliveredJobs } from "@/lib/escrow/jobs";
+import { workJobs } from "@/lib/escrow/jobs";
+import { rememberWork, tallyWork, type WorkHere } from "@/lib/market/work";
 import { assaySnapshot } from "@/lib/market/assays";
 import type { Delivery } from "@/lib/market/listing";
 
@@ -57,6 +58,8 @@ export interface HireCounts {
   settled: Map<string, number>;
   /** How fast each agent delivered its escrowed jobs bought here: the median, and over how many. */
   delivery: Map<string, Delivery>;
+  /** Its paid work bought here, for outside buyers, with our tests apart (lib/market/work): what every surface shows. */
+  work: Map<string, WorkHere>;
 }
 
 /** Registry tokenId keyed by the wallet that agent signs with. */
@@ -82,10 +85,15 @@ export async function hireCounts(): Promise<HireCounts> {
   // Escrowed jobs bought here and delivered on chain, ours and outside sellers', once each.
   const seen = new Set(filed.map((h) => h.jobId));
   const times = new Map<string, number[]>();
-  for (const j of await deliveredJobs().catch(() => [])) {
+  const jobs = await workJobs().catch(() => null);
+  for (const j of jobs ?? []) {
+    if (!(j.status === "SUBMITTED" || j.status === "COMPLETED")) continue;
     if (j.seconds !== null) times.set(j.tokenId, [...(times.get(j.tokenId) ?? []), j.seconds]);
     if (!seen.has(j.jobId)) settled.set(j.tokenId, (settled.get(j.tokenId) ?? 0) + 1);
   }
+  // A read that failed leaves the last tally in place: a failed read is never a record of no work.
+  const work = tallyWork({ jobs: jobs ?? [], calls, filed: filed.map((h) => ({ tokenId: h.tokenId, jobId: h.jobId, delivered: Boolean(h.deliverable?.hashMatches) })) });
+  if (jobs) rememberWork(work);
   const delivery = new Map<string, Delivery>();
   for (const [tokenId, t] of times) {
     const sorted = [...t].sort((a, b) => a - b);
@@ -93,7 +101,7 @@ export async function hireCounts(): Promise<HireCounts> {
   }
 
   const book = await readBook().catch(() => null);
-  if (!book) return { byTokenId, thirdParty, operated, settled, delivery };
+  if (!book) return { byTokenId, thirdParty, operated, settled, delivery, work };
 
   const bridge = walletToTokenId();
   for (const row of book.rows) {
@@ -108,5 +116,5 @@ export async function hireCounts(): Promise<HireCounts> {
     byTokenId.set(tokenId, (byTokenId.get(tokenId) ?? 0) + 1);
     thirdParty += 1;
   }
-  return { byTokenId, thirdParty, operated, settled, delivery };
+  return { byTokenId, thirdParty, operated, settled, delivery, work };
 }

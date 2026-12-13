@@ -7,6 +7,7 @@ import Agent, { type CharacterState } from "@/components/characters/Agent";
 import AnswerView from "@/components/k/AnswerView";
 import { consensus, drawAnswer, headline, parseAnswer, type Consensus, type Headline } from "@/lib/view/answer";
 import { answeredAgo, poseOf } from "@/lib/view/state";
+import { pctText } from "@/lib/view/format";
 import { dollars } from "@/lib/market/fields";
 import { DEFAULT_AMOUNT, QUESTION, TAKES } from "@/lib/market/ask-terms";
 import { CATEGORIES, type Category } from "@/lib/config";
@@ -455,7 +456,7 @@ export default function AskBoard({
                 <p className="ak-card__status">
                   {!s ? (
                     <span className="ak-card__rec">
-                      {a.reply ? `Answers ${a.reply.pct}% of our calls${a.reply.p50Ms !== null ? `, in ${secs(a.reply.p50Ms)}` : ""}` : upper(answeredAgo(a.answeredMinutesAgo) ?? "not asked yet")}
+                      {a.reply ? `Answers ${pctText(a.reply.pct)}% of our calls${a.reply.p50Ms !== null ? `, in ${secs(a.reply.p50Ms)}` : ""}` : upper(answeredAgo(a.answeredMinutesAgo) ?? "not asked yet")}
                     </span>
                   ) : s.state === "asking" ? (
                     <span className="k-state">

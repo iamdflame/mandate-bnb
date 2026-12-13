@@ -81,12 +81,15 @@ export interface HireOffer {
 }
 
 type Step = "review" | "permissions" | "confirm" | "processing" | "success" | "free";
-const FLOW: { id: Step; label: string }[] = [
-  { id: "review", label: "Review" },
-  { id: "permissions", label: "Permissions" },
-  { id: "confirm", label: "Confirm" },
-  { id: "processing", label: "Processing" },
-  { id: "success", label: "Success" },
+/*
+  Three steps a buyer can see: what to ask, what the signature allows, and
+  the answer. Confirming, paying and the answer arriving are one step: it
+  read as five for a five-cent call (13 Dec).
+*/
+const FLOW: { id: Step; label: string; covers: Step[] }[] = [
+  { id: "review", label: "Ask", covers: ["review"] },
+  { id: "permissions", label: "What you sign", covers: ["permissions"] },
+  { id: "confirm", label: "Pay and get the answer", covers: ["confirm", "processing", "success"] },
 ];
 
 const short = (a: string) => (a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a);
@@ -179,9 +182,12 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
   useEffect(() => {
     const read = () => {
       const h = window.location.hash;
-      if (openOn ? h === openOn : h === "#call" || h === "#hire") {
+      if (openOn ? h === openOn : h === "#call" || h === "#hire" || h === "#escrow" || h === "#answer") {
         setOpen(true);
         setStep((s) => (s === "free" ? "review" : s));
+        // The option the link named, which is the price the button showed; #call and #hire open on the lead.
+        if (h === "#answer" && offer.x402) setMode("call");
+        else if (h === "#escrow" && offer.escrow) setMode("escrow");
       } else if (!openOn && h === "#sponsored" && offer.sponsored) {
         setOpen(true);
         setStep("free");
@@ -199,12 +205,12 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
-  }, [offer.sponsored, openOn, tryable]);
+  }, [offer.sponsored, offer.x402, offer.escrow, openOn, tryable]);
 
   const close = useCallback(() => {
     setOpen(false);
     onDone?.();
-    if (/^#(call|hire|sponsored|try)$/.test(window.location.hash) || (openOn && window.location.hash === openOn)) {
+    if (/^#(call|hire|escrow|answer|sponsored|try)$/.test(window.location.hash) || (openOn && window.location.hash === openOn)) {
       history.replaceState(null, "", window.location.pathname + window.location.search);
     }
     // A finished or failed payment starts fresh next time; one in flight keeps its place.
@@ -239,15 +245,17 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
     chain records the hire against the agent. A buyer offered both chooses.
   */
   /*
-    One path first: the single signature for a few cents when the agent sells
-    its answer that way, escrow when it does not. Escrow, several steps unless
-    the wallet batches them, is the choice of a buyer who wants the payment
-    protected, not the default a first-time visitor has to get through (9 Dec).
+    It opens on the option the button named (lib/view/agent): the escrowed
+    job where there is one, which every card and Hire button prices, and the
+    paid answer when the link says #answer. On 9 Dec it opened on the paid
+    answer whatever the button said, so "Hire for $0.01" led to a $0.05
+    checkout (13 Dec). The other option is one tap away below.
   */
-  const [mode, setMode] = useState<"escrow" | "call">(offer.x402 ? "call" : offer.escrow ? "escrow" : "call");
+  const [mode, setMode] = useState<"escrow" | "call">(offer.escrow ? "escrow" : "call");
   const viaEscrow = Boolean(offer.escrow) && (mode === "escrow" || !offer.x402);
   const both = Boolean(offer.escrow && offer.x402);
   const escrowPrice = offer.escrow ? `${formatUnits(BigInt(offer.escrow.budget), 18)} $U` : null;
+  const escrowUsd = offer.escrow ? dollars(Number(formatUnits(BigInt(offer.escrow.budget), 18))) : null;
   // An agent on BNB's SDK often answers a plain message free: the buyer can see its answer before paying.
   const [trying, setTrying] = useState(false);
   const [tried, setTried] = useState<{ free: boolean; answer?: unknown; reason?: string; error?: string; demo?: boolean; sample?: boolean } | null>(null);
@@ -282,7 +290,7 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
     }
   };
   const exact = offer.price.exact ?? offer.price.value ?? "the quoted price";
-  const flowAt = FLOW.findIndex((f) => f.id === step);
+  const flowAt = FLOW.findIndex((f) => f.covers.includes(step));
 
   const title = step === "success" ? "Agent hired" : step === "free" ? "Try it free" : offer.refuse ? "Not available to hire" : `Use ${offer.name}`;
 
@@ -416,7 +424,10 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
             <label className={mode === "call" ? "x-hire__mode x-hire__mode--on" : "x-hire__mode"}>
               <input type="radio" name={`pay-${offer.tokenId}`} checked={mode === "call"} onChange={() => setMode("call")} />
               <span>
-                <span className="x-hire__mode-t">Pay per answer, {offer.price.exact ?? price}</span>
+                <span className="x-hire__mode-t">
+                  {offer.price.value ?? price} an answer, paid now
+                  {offer.price.exact && offer.price.exact !== offer.price.value ? <span className="x-hire__mode-tok"> {offer.price.exact}</span> : null}
+                </span>
                 <span className="x-hire__mode-d">
                   {offer.x402!.transferMethod === "permit2"
                     ? "One approval and one signature for exactly the price. The answer comes back at once."
@@ -427,7 +438,10 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
             <label className={mode === "escrow" ? "x-hire__mode x-hire__mode--on" : "x-hire__mode"}>
               <input type="radio" name={`pay-${offer.tokenId}`} checked={mode === "escrow"} onChange={() => setMode("escrow")} />
               <span>
-                <span className="x-hire__mode-t">Protect the payment: escrowed job, {escrowPrice}</span>
+                <span className="x-hire__mode-t">
+                  {escrowUsd} a job, held in escrow until it delivers
+                  <span className="x-hire__mode-tok"> {escrowPrice}</span>
+                </span>
                 <span className="x-hire__mode-d">Held in BNB Chain&apos;s escrow until it delivers, and yours again if it does not. A few transactions, or one where your wallet batches them.</span>
                 <span className="x-hire__mode-d">
                   Paid in $U, a BEP-20 token (<span className="x-mono">{ESCROW_TOKEN.slice(0, 6)}…{ESCROW_TOKEN.slice(-4)}</span>): you approve exactly the price, never more.
@@ -493,9 +507,25 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
         ) : null}
       </div>
     );
+    /*
+      The button says what happens next and for how much, or exactly what is
+      missing: it read "Fill in what it needs to hire it", disabled, with
+      nothing to say which field (13 Dec).
+    */
+    const badOne = offer.inputs.find((i) => wrong(i));
+    const missingOne = needed.find((i) => !filled(i));
+    const cta = inputsReady
+      ? cost
+        ? `Continue with ${cost}${per ? ` ${per}` : ""}`
+        : "Continue"
+      : badOne
+        ? `Check the ${labelOf(badOne).toLowerCase()}`
+        : missingOne
+          ? `Add the ${labelOf(missingOne).toLowerCase()} to continue`
+          : "Fill in one of the fields to continue";
     foot = (
       <button type="button" className="x-btn x-btn--primary x-btn--block x-btn--lg" onClick={() => setStep("permissions")} disabled={!inputsReady}>
-        {inputsReady ? "Continue" : "Fill in what it needs to hire it"}
+        {cta}
       </button>
     );
   } else if (step === "permissions") {
