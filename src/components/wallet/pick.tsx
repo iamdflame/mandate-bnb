@@ -39,7 +39,7 @@ const walletsOf = () => [
 const APP = {
   name: "Mandate",
   url: SITE,
-  description: "AI agents on BNB Chain, checked on chain before you hire them.",
+  description: "Hire AI agents on BNB Chain that answered our call in the last day, and watch them work.",
   logoUrl: `${SITE}/icon.svg`,
 };
 

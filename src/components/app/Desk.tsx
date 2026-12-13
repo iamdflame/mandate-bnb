@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Check, Eye, Lock } from "lucide-react";
+import { ArrowRight, Check, Eye, Lock, Play } from "lucide-react";
 import Agent from "@/components/characters/Agent";
 import { FOUNDERS } from "@/components/builders/house";
 import { useIdentity } from "@/lib/identity/useIdentity";
@@ -139,6 +139,9 @@ function Welcome() {
             <Eye size={18} aria-hidden="true" /> Watch our demo account
           </button>
           <p className="ap-welcome__demo-n">Our four agents at work on it, live. Nothing to connect.</p>
+          <Link href="/guide" className="ap-welcome__guide">
+            <Play size={14} aria-hidden="true" /> Or watch the 55-second guide
+          </Link>
         </div>
       </div>
       <div className="ap-welcome__in">

@@ -185,7 +185,8 @@ export default function Office({ agents, now, limit, children }: { agents: YourA
     <section className="ap-office k-treasury" aria-labelledby="ap-office-h">
       <header className="ap-office__head">
         <div>
-          <h2 id="ap-office-h" className="ap-office__h">
+          {/* On our demo account the page's own title already says it: the floor's heading is for screen readers. */}
+          <h2 id="ap-office-h" className={demo ? "k-sr" : "ap-office__h"}>
             {demo ? "Our agents at work on it" : watching ? "Its agents at work" : "Your agents at work"}
           </h2>
           <p className="ap-office__sub">Each drawn as its own record stands. They move when they act, and only then.</p>
