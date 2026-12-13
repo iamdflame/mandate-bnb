@@ -63,6 +63,8 @@ export const PAGE = 24;
 
 export interface Query {
   category: Category | null;
+  /** Work outside the four jobs (security checks, research, evidence): agents filed under none of them (lib/market/listing). */
+  other: boolean;
   q: string;
   sort: Sort;
   n: number;
@@ -91,6 +93,7 @@ export interface Query {
 
 export const EMPTY: Query = {
   category: null,
+  other: false,
   q: "",
   sort: "recommended",
   n: PAGE,
@@ -124,6 +127,7 @@ export function parseQuery(sp: Params): Query {
   const view = one("view");
   return {
     category: CATEGORIES.includes(cat as Category) ? (cat as Category) : null,
+    other: !CATEGORIES.includes(cat as Category) && flag("other"),
     q,
     // "hireable=1" is the old name for the Ready tab, and every link that still says it lands there.
     view: VIEWS.some((v) => v.id === view) ? (view as View) : flag("hireable") ? "ready" : defaultView({ q }),
@@ -154,7 +158,7 @@ export function hrefFor(q: Query, patch: Partial<Query>, base = "/agents"): stri
   if (next.category) p.set("category", next.category);
   if (next.q) p.set("q", next.q);
   if (next.view !== defaultView(next)) p.set("view", next.view);
-  for (const k of ["hireable", "live", "fresh", "unique", "checked", "capable", "assayed", "reviewed", "settled", "priced"] as const) if (next[k]) p.set(k, "1");
+  for (const k of ["other", "hireable", "live", "fresh", "unique", "checked", "capable", "assayed", "reviewed", "settled", "priced"] as const) if (next[k]) p.set(k, "1");
   if (next.max) p.set("max", String(next.max));
   if (next.proto) p.set("proto", next.proto);
   if (next.rail) p.set("rail", next.rail);
@@ -243,6 +247,7 @@ export function applyQuery(all: Listing[], q: Query): Result {
 
   const base = all.filter((l) => {
     if (q.category && l.category !== q.category) return false;
+    if (q.other && l.category !== null) return false;
     if (q.view === "ready" && !verdict(l).ok) return false;
     if (q.view === "free" && tryFreeKind(l, verdict(l)) === null) return false;
     if (q.view === "checked" && !PRED.checked(l)) return false;

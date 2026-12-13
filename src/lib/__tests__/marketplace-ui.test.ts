@@ -296,3 +296,17 @@ describe("our own agents in the recommended order (13 Dec)", () => {
     expect(spreadOurs(["O1", "O2"], ours, tier).sort()).toEqual(["O1", "O2"]);
   });
 });
+
+describe("More jobs: work outside the four (13 Dec)", () => {
+  it("shows only agents filed under none of the four jobs, and keeps the choice in the link", async () => {
+    const { hrefFor, parseQuery } = await import("@/lib/market/catalogue");
+    const shelf = [listing({ tokenId: "1", category: "health-factor" }), listing({ tokenId: "2", category: null }), listing({ tokenId: "3", category: "rebalancing" })];
+    expect(applyQuery(shelf, { ...EMPTY, other: true }).shown.map((l) => l.tokenId)).toEqual(["2"]);
+    expect(applyQuery(shelf, { ...EMPTY }).shown).toHaveLength(3);
+    const href = hrefFor(EMPTY, { other: true });
+    expect(href).toContain("other=1");
+    expect(parseQuery(Object.fromEntries(new URLSearchParams(href.split("?")[1])))).toMatchObject({ other: true, category: null });
+    // A job named in the link wins over the flag: a page is one or the other.
+    expect(parseQuery({ category: "rebalancing", other: "1" })).toMatchObject({ other: false, category: "rebalancing" });
+  });
+});

@@ -21,7 +21,7 @@
  */
 
 import { CATEGORY_LABEL, type Category } from "@/lib/config";
-import { escrowQuoteMap, getProbes } from "@/lib/data/probes";
+import { escrowQuoteMap, getProbes, probeFor } from "@/lib/data/probes";
 import { hotSet } from "@/lib/census/hot";
 import type { ReplyStats } from "@/lib/census/days";
 import { getAgentIndex, type IndexedAgent } from "@/lib/data/agents";
@@ -525,9 +525,27 @@ export function settledFromRecord(): Map<string, number> {
  * over; callers that do not get zero, which is the truth today for every agent
  * on this registry.
  */
+/*
+  Work outside our four jobs: an agent filed under none of them is listed,
+  under More jobs, while it shows it is a working agent: it answered our last
+  call in an agent protocol within the day, and quotes a price we could pay
+  (per call, or for an escrowed job). The hire law then decides, as for every
+  agent, whether it is ready to hire. Thousands of registrations that never
+  answer are not listed.
+*/
+const OTHER_FRESH_MS = 24 * 3_600_000;
+function otherWork(tokenId: string): boolean {
+  const p = probeFor(tokenId);
+  if (!p?.answered || !p.at || Date.now() - Date.parse(p.at) > OTHER_FRESH_MS) return false;
+  if (p.protocol === "http") return false;
+  const q = quotes()[tokenId];
+  const e = escrowQuotes()[tokenId];
+  return Boolean((q && q.payable) || (e && !e.unpayable));
+}
+
 export function listings(hires?: Map<string, number>, settled?: Map<string, number>, delivery?: Map<string, Delivery>): Listing[] {
   return getAgentIndex()
-    .agents.filter((a) => a.category)
+    .agents.filter((a) => a.category || otherWork(a.tokenId))
     .map((a) => ({
       ...toListing(a, hires?.get(a.tokenId) ?? 0, settled ? (settled.get(a.tokenId) ?? 0) + (hires?.get(a.tokenId) ?? 0) : undefined),
       deliveredIn: delivery?.get(a.tokenId) ?? null,

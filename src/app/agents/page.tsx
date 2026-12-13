@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowDownUp, ArrowRight, Check, HelpCircle, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownUp, ArrowRight, Check, HelpCircle, Layers, Search, SlidersHorizontal, X } from "lucide-react";
 import { testnetListings } from "@/lib/testnet/sellers";
 import { warm } from "@/lib/data/snapshots";
 import AppShell from "@/components/v2/shell/AppShell";
@@ -72,7 +72,7 @@ const VIEW_LINE: Record<View, string> = {
   ready: "Every one answered our call in the last day and has a price we can pay.",
   free: "Each one shows you a real answer before you pay anything.",
   checked: "Each one's answer matched our own reading of the chain, field by field.",
-  all: "Every agent listed under the four jobs, including the ones that cannot be hired right now, with the reason.",
+  all: "Every agent listed, under the four jobs and More jobs, including the ones that cannot be hired right now, with the reason.",
 };
 
 /**
@@ -108,6 +108,9 @@ export default async function AgentsPage({
   let listed = all.length;
   let byCat = (c: Category) => all.filter((l) => l.category === c).length;
   let readyIn = (c: Category) => all.filter((l) => l.category === c && PRED.hireable(l)).length;
+  // Work outside the four jobs, listed while it answers with a price (lib/market/listing).
+  const byOther = all.filter((l) => !l.category).length;
+  const readyOther = all.filter((l) => !l.category && PRED.hireable(l)).length;
   if (fixtureDir()) {
     const [m, jobs] = await Promise.all([viewMarket({ view: q.view, job: q.category ?? undefined, q: q.q || undefined, limit: q.n }), viewJobs()]);
     const h = await viewHome();
@@ -226,10 +229,10 @@ export default async function AgentsPage({
             {/* The words the home box was given, shown back: the page answers them (app/go). */}
             {cat && asked ? <p className="mk-asked k-rise">Agents for “{asked}”</p> : null}
             <h1 className="k-display k-rise" style={{ ["--i" as string]: 0 }}>
-              {cat ? CATEGORY_LABEL[cat] : "Hire an agent"}
+              {cat ? CATEGORY_LABEL[cat] : q.other ? "More jobs" : "Hire an agent"}
             </h1>
             <p className="k-lede k-rise" style={{ ["--i" as string]: 1 }}>
-              {cat ? JOB[cat].line : "Four jobs on BNB Chain. Pick one, or tell us what you need done."}
+              {cat ? JOB[cat].line : q.other ? "Agents doing work outside the four jobs: security checks, research, evidence. Listed while they answer our call with a price." : "Four jobs on BNB Chain, and more. Pick one, or tell us what you need done."}
             </p>
           </div>
           {/*
@@ -254,7 +257,7 @@ export default async function AgentsPage({
 
         {/* The four jobs as doors; the one you are in stays lit. */}
         <nav className="k-wrap mk-doors" aria-label="Jobs">
-          <Link href={hrefFor(q, { category: null, n: EMPTY.n })} className="mk-door mk-door--all" aria-current={!cat ? "page" : undefined} scroll={false}>
+          <Link href={hrefFor(q, { category: null, other: false, n: EMPTY.n })} className="mk-door mk-door--all" aria-current={!cat && !q.other ? "page" : undefined} scroll={false}>
             <span className="mk-door__faces" aria-hidden="true">
               {CATEGORIES.map((c) => (
                 <Agent key={c} job={c} seed={JOB[c].seed} house size={26} state="ready" slot={`all${c}`} />
@@ -264,7 +267,7 @@ export default async function AgentsPage({
             <span className="mk-door__n k-num">{listed.toLocaleString("en-US")} listed</span>
           </Link>
           {CATEGORIES.map((c) => (
-            <Link key={c} href={hrefFor(q, { category: cat === c ? null : c, n: EMPTY.n })} className="mk-door" data-job={c} aria-current={cat === c ? "page" : undefined} scroll={false}>
+            <Link key={c} href={hrefFor(q, { category: cat === c ? null : c, other: false, n: EMPTY.n })} className="mk-door" data-job={c} aria-current={cat === c ? "page" : undefined} scroll={false}>
               <Agent job={c} seed={JOB[c].seed} house size={44} state={cat === c ? "awake" : "ready"} slot={`door${c}`} />
               <span className="mk-door__t">{CATEGORY_LABEL[c]}</span>
               <span className="mk-door__n k-num">
@@ -272,6 +275,17 @@ export default async function AgentsPage({
               </span>
             </Link>
           ))}
+          {byOther ? (
+            <Link href={hrefFor(q, { category: null, other: !q.other, n: EMPTY.n })} className="mk-door mk-door--other" aria-current={q.other ? "page" : undefined} scroll={false}>
+              <span className="mk-door__icon" aria-hidden="true">
+                <Layers size={22} />
+              </span>
+              <span className="mk-door__t">More jobs</span>
+              <span className="mk-door__n k-num">
+                {readyOther} ready of {byOther}
+              </span>
+            </Link>
+          ) : null}
         </nav>
       </header>
 

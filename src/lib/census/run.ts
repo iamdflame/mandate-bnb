@@ -94,11 +94,6 @@ export async function runCensus(opts: CensusOptions): Promise<CensusRun> {
   const prevPreviews: Record<string, unknown> = { ...(prev?.previews ?? {}) };
   const prevEscrow: Record<string, EscrowQuote> = { ...(prev?.escrowQuotes ?? {}) };
 
-  let agents = getAgentIndex().agents.filter((a) => a.category);
-  if (opts.only?.length) {
-    const want = new Set(opts.only);
-    agents = agents.filter((a) => want.has(a.tokenId));
-  }
   // Longest since we last read its card first, never-read first of all. The
   // last attempt, not the last reading: see ProbeResult.attemptedAt. The hot
   // set's calls every five minutes do not read the card, so they do not move
@@ -107,8 +102,32 @@ export async function runCensus(opts: CensusOptions): Promise<CensusRun> {
     const r = prevResults.get(id);
     return r?.resolvedAt ?? r?.attemptedAt ?? r?.at ?? "";
   };
-  agents.sort((a, b) => lastTry(a.tokenId).localeCompare(lastTry(b.tokenId)));
-  if (opts.limit) agents = agents.slice(0, opts.limit);
+  const byTry = (a: { tokenId: string }, b: { tokenId: string }) => lastTry(a.tokenId).localeCompare(lastTry(b.tokenId));
+  const registered = getAgentIndex().agents;
+  let agents: typeof registered;
+  if (opts.only?.length) {
+    // A named set (the hot set, a judge's pick) is called whatever job it is filed under.
+    const want = new Set(opts.only);
+    agents = registered.filter((a) => want.has(a.tokenId)).sort(byTry);
+    if (opts.limit) agents = agents.slice(0, opts.limit);
+  } else {
+    /*
+      Our four jobs first, and a quarter of each slice for every other agent
+      on the registry: an agent doing work outside the four (security checks,
+      research, evidence) is called too, and listed under More jobs once it
+      answers with a price (lib/market/listing). Until 13 Dec they were never
+      called at all, so a working agent another marketplace hires was simply
+      missing here.
+    */
+    const filed = registered.filter((a) => a.category).sort(byTry);
+    const other = registered.filter((a) => !a.category).sort(byTry);
+    if (opts.limit) {
+      const share = other.slice(0, Math.max(1, Math.floor(opts.limit / 4)));
+      agents = [...filed.slice(0, opts.limit - share.length), ...share];
+    } else {
+      agents = [...filed, ...other];
+    }
+  }
   log(`${agents.length} agents to refresh`);
 
   const targets: { tokenId: string; name: string; endpoint: string | null; unread: boolean; resolved: boolean; services: { name?: string; endpoint?: string }[]; signers: string[] }[] = [];
