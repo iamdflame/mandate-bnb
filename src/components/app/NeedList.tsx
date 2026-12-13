@@ -28,6 +28,12 @@ export default function NeedList({ items, limit, compact = false }: { items: Nee
             <div className="ap-need__main">
               <p className="ap-need__t">{n.title}</p>
               <p className="ap-need__d">{mask(n.detail)}</p>
+              {n.more ? (
+                <details className="ap-need__more">
+                  <summary>Details</summary>
+                  <p>{mask(n.more)}</p>
+                </details>
+              ) : null}
             </div>
             {n.action ? (
               <Link href={n.action.href} className={`k-btn k-btn--sm${n.tone === "danger" ? " k-btn--primary" : ""} ap-need__go`}>

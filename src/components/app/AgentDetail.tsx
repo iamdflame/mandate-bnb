@@ -100,6 +100,78 @@ export default function AgentDetail({ agentRef }: { agentRef: string }) {
   const kind = a ? sceneOfAgent(a) : null;
   const beat = a ? data.beats[a.ref] : undefined;
 
+  // Its facts: beside its scene in the right column when it has one, else on their own stage.
+  const factsOf = (a: YourAgent) => (
+    <section className={kind ? "ap-card ap-card--pad ap-stage ap-stage--facts" : "ap-stage k-treasury"} aria-label={kind ? `${a.name}: its limits` : `${a.name} at work`}>
+      {kind ? null : (
+        <div className="ap-stage__actor">
+          <Agent job={a.job} seed={a.tokenId ?? a.ref} house={a.ours} size={196} state={drawnOf(a)} slot="detail" label={`${a.name}, ${a.poseWord.toLowerCase()}`} />
+        </div>
+      )}
+      <div className="ap-stage__copy">
+        <span className="ap-pose" data-pose={a.group === "stopped" ? "stopped" : a.pose}>
+          <span className="ap-pose__dot" aria-hidden="true" />
+          {a.poseWord}
+        </span>
+        {/* With its scene above, the scene's bubble and narration say this already. */}
+        {kind ? null : <p className="ap-stage__why">{a.why}</p>}
+        <dl className="ap-stage__facts">
+          {a.nextDue && now ? (
+            <div>
+              <dt>Next look</dt>
+              <dd className="k-num">{untilText(a.nextDue, now)}</dd>
+            </div>
+          ) : null}
+          {acted ? (
+            <div>
+              <dt>Last acted</dt>
+              <dd>
+                <Since iso={acted.at} now={now} /> {acted.txs[0] ? <TxLink tx={acted.txs[0].tx} label="tx" /> : null}
+              </dd>
+            </div>
+          ) : null}
+          {a.leash ? (
+            <>
+              <div>
+                <dt>Daily limit</dt>
+                <dd className="k-num">
+                  <Val>{dollarText(Number(a.leash.dailyUsdt))}</Val>
+                </dd>
+              </div>
+              <div>
+                <dt>{a.leash.revoked ? "Revoked" : now && a.leash.expiry * 1000 <= now ? "Ended" : "Leash ends"}</dt>
+                <dd>{whenUtc(new Date(a.leash.expiry * 1000).toISOString())}</dd>
+              </div>
+            </>
+          ) : a.hires ? (
+            <div>
+              <dt>Hired</dt>
+              <dd className="k-num">{a.hires.count === 1 ? "Once" : `${a.hires.count} times`}</dd>
+            </div>
+          ) : null}
+        </dl>
+        <div className="k-row" style={{ ["--gap" as string]: "8px" }}>
+          {a.kind === "leash" && a.group !== "stopped" ? (
+            <Link href={`/leash?agent=${a.slug}`} className="k-btn k-btn--sm">
+              Change or revoke its leash
+            </Link>
+          ) : null}
+          {a.kind === "leash" && a.group === "stopped" ? (
+            <Link href={`/leash?agent=${a.slug}`} className="k-btn k-btn--sm k-btn--primary">
+              Leash it again
+              <ArrowRight size={15} className="k-btn__go" aria-hidden="true" />
+            </Link>
+          ) : null}
+          {a.tokenId ? (
+            <Link href={`/agents/${a.tokenId}`} className="k-btn k-btn--sm k-btn--ghost">
+              {a.kind === "hire" ? "Hire it again" : "Its public page"}
+            </Link>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+
   return (
     <Known title={a?.name ?? "Agent"} lede={ledeOf(a)}>
       <Link href="/app/agents" className="ap-back">
@@ -131,77 +203,11 @@ export default function AgentDetail({ agentRef }: { agentRef: string }) {
                 size="lg"
                 live={data.live === "live" && a.group !== "stopped"}
                 holdStill={motion.paused}
+                aside={factsOf(a)}
               />
             </section>
           ) : null}
-          <section className={kind ? "ap-card ap-card--pad ap-stage ap-stage--facts" : "ap-stage k-treasury"} aria-label={kind ? `${a.name}: its limits` : `${a.name} at work`}>
-            {kind ? null : (
-              <div className="ap-stage__actor">
-                <Agent job={a.job} seed={a.tokenId ?? a.ref} house={a.ours} size={196} state={drawnOf(a)} slot="detail" label={`${a.name}, ${a.poseWord.toLowerCase()}`} />
-              </div>
-            )}
-            <div className="ap-stage__copy">
-              <span className="ap-pose" data-pose={a.group === "stopped" ? "stopped" : a.pose}>
-                <span className="ap-pose__dot" aria-hidden="true" />
-                {a.poseWord}
-              </span>
-              {/* With its scene above, the scene's bubble and narration say this already. */}
-              {kind ? null : <p className="ap-stage__why">{a.why}</p>}
-              <dl className="ap-stage__facts">
-                {a.nextDue && now ? (
-                  <div>
-                    <dt>Next look</dt>
-                    <dd className="k-num">{untilText(a.nextDue, now)}</dd>
-                  </div>
-                ) : null}
-                {acted ? (
-                  <div>
-                    <dt>Last acted</dt>
-                    <dd>
-                      <Since iso={acted.at} now={now} /> {acted.txs[0] ? <TxLink tx={acted.txs[0].tx} label="tx" /> : null}
-                    </dd>
-                  </div>
-                ) : null}
-                {a.leash ? (
-                  <>
-                    <div>
-                      <dt>Daily limit</dt>
-                      <dd className="k-num">
-                        <Val>{dollarText(Number(a.leash.dailyUsdt))}</Val>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{a.leash.revoked ? "Revoked" : now && a.leash.expiry * 1000 <= now ? "Ended" : "Leash ends"}</dt>
-                      <dd>{whenUtc(new Date(a.leash.expiry * 1000).toISOString())}</dd>
-                    </div>
-                  </>
-                ) : a.hires ? (
-                  <div>
-                    <dt>Hired</dt>
-                    <dd className="k-num">{a.hires.count === 1 ? "Once" : `${a.hires.count} times`}</dd>
-                  </div>
-                ) : null}
-              </dl>
-              <div className="k-row" style={{ ["--gap" as string]: "8px" }}>
-                {a.kind === "leash" && a.group !== "stopped" ? (
-                  <Link href={`/leash?agent=${a.slug}`} className="k-btn k-btn--sm">
-                    Change or revoke its leash
-                  </Link>
-                ) : null}
-                {a.kind === "leash" && a.group === "stopped" ? (
-                  <Link href={`/leash?agent=${a.slug}`} className="k-btn k-btn--sm k-btn--primary">
-                    Leash it again
-                    <ArrowRight size={15} className="k-btn__go" aria-hidden="true" />
-                  </Link>
-                ) : null}
-                {a.tokenId ? (
-                  <Link href={`/agents/${a.tokenId}`} className="k-btn k-btn--sm k-btn--ghost">
-                    {a.kind === "hire" ? "Hire it again" : "Its public page"}
-                  </Link>
-                ) : null}
-              </div>
-            </div>
-          </section>
+          {kind ? null : factsOf(a)}
           <section className="ap-sec" aria-labelledby="ap-turns-h">
             <div className="ap-sec__head">
               <h2 id="ap-turns-h" className="ap-h2">

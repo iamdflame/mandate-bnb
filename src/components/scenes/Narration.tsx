@@ -130,7 +130,8 @@ export default function Narration({
       )}
       {onReplayLast && lastActionAt ? (
         <button type="button" className="sc-narr__btn sc-narr__last" onClick={onReplayLast}>
-          <History aria-hidden="true" /> Replay its last action, {new Date(lastActionAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}
+          <History aria-hidden="true" /> Replay its last action
+          <span className="sc-narr__when"> from {new Date(lastActionAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}</span>
         </button>
       ) : null}
     </section>

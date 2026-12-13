@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Pause, Play } from "lucide-react";
+import { ArrowRight, History, Pause, Play } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useMotion } from "./Motion";
 import { useIdentity } from "@/lib/identity/useIdentity";
@@ -54,27 +54,23 @@ const INTRO_MS = BEAT_MS.acting + BEAT_MS.celebrating + 3_400;
 
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
-export function AgentScene({ agent: a, kind, size, delay = 0 }: { agent: YourAgent; kind: SceneKind; size: "sm" | "lg"; delay?: number }) {
+export function AgentScene({ agent: a, kind, size, replayAsk = 0 }: { agent: YourAgent; kind: SceneKind; size: "sm" | "lg"; replayAsk?: number }) {
   const { beats, live, bnbUsd } = useAppData();
   const motion = useMotion();
   const mask = useMask();
   const reduced = !!useReducedMotion();
   const beat = beats[a.ref];
-  // When its newest turns did nothing, it opens by replaying its last real action once, said as such with its date.
+  // The scene shows now. Its last real action replays only when the person asks (the Replay button under it),
+  // marked on the stage with its date, then it comes back to now.
   const [intro, setIntro] = useState<CrewRun | null>(null);
   const last = a.lastAction ?? null;
-  const newest = a.leash?.runs[0] ?? a.house?.runs[0] ?? null;
-  const newestActed = newest ? newest.outcome === "acted" || newest.outcome === "partial" : false;
   useEffect(() => {
-    if (!last || newestActed || motion.paused || reduced || a.group === "stopped") return;
-    const start = window.setTimeout(() => setIntro(last), 700 + delay);
-    const end = window.setTimeout(() => setIntro(null), 700 + delay + INTRO_MS);
-    return () => {
-      window.clearTimeout(start);
-      window.clearTimeout(end);
-    };
+    if (!replayAsk || !last) return;
+    setIntro(last);
+    const end = window.setTimeout(() => setIntro(null), reduced || motion.paused ? 6_000 : INTRO_MS);
+    return () => window.clearTimeout(end);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [last?.at, motion.paused, reduced]);
+  }, [replayAsk]);
   const playing = intro && !beat ? intro : null;
   const run = beat?.run ?? playing ?? a.leash?.runs[0] ?? a.house?.runs[0] ?? null;
   const need = !playing && a.pose === "needs-you" && run ? needOf(run) : null;
@@ -94,7 +90,7 @@ export function AgentScene({ agent: a, kind, size, delay = 0 }: { agent: YourAge
         beat && !need
           ? { text: mask(beat.reason), key: beat.id, tone: beat.beat === "failing" ? "err" : "plain" }
           : playing
-            ? { text: mask(playing.reason), at: `Its last action, ${dayOf(playing.at)}`, key: `last${playing.at}`, tone: "plain" }
+            ? { text: mask(playing.reason), at: "Its last action", key: `last${playing.at}`, tone: "plain" }
             : null
       }
     />
@@ -108,14 +104,21 @@ export function Station({ agent: a, now, slot, size = 112, i = 0 }: { agent: You
   const beat = useAppData().beats[a.ref];
   const mask = useMask();
   const kind = sceneOfAgent(a);
+  const [replayAsk, setReplayAsk] = useState(0);
   return (
     <li className={`ap-station${kind ? " ap-station--scene" : ""}`} data-pose={a.pose} data-group={a.group} data-beat={beat?.beat} style={{ ["--i" as string]: i }}>
       {kind ? (
         // The scene names the agent and its state on its own tag; the link opens its page.
         <Link href={agentHref(a.ref)} className="ap-station__link ap-station__scene" aria-label={`${a.name}: ${a.poseWord.toLowerCase()}. Open its page`}>
-          <AgentScene agent={a} kind={kind} size="sm" delay={i * 2_200} />
+          <AgentScene agent={a} kind={kind} size="sm" replayAsk={replayAsk} />
         </Link>
-      ) : (
+      ) : null}
+      {kind && a.lastAction ? (
+        <button type="button" className="ap-station__replay" onClick={() => setReplayAsk((n) => n + 1)}>
+          <History size={14} aria-hidden="true" /> Replay its last action <span className="ap-station__when">{dayOf(a.lastAction.at)}</span>
+        </button>
+      ) : null}
+      {kind ? null : (
         <Link href={agentHref(a.ref)} className="ap-station__link">
           <span className="ap-station__stage">
             <Agent job={a.job} seed={a.tokenId ?? a.ref} house={a.ours} size={size} state={drawnInBeat(a, beat)} slot={slot} />

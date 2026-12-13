@@ -384,6 +384,19 @@
 .ap-sumstrip dt { font-size: 0.8125rem; color: var(--c-text-3); }
 .ap-sumstrip dd { margin: 4px 0 0; font: 600 1.375rem/1.15 var(--f-display); letter-spacing: -0.02em; color: var(--c-text); }
 .ap-sumstrip dd span { font: 500 0.875rem/1 var(--f-sans); letter-spacing: 0; color: var(--c-text-2); }
+.ap-figs dd[data-warn] { color: var(--c-warn); }
+.ap-need__more { margin-top: 6px; font-size: 0.8125rem; color: var(--c-text-3); }
+.ap-need__more summary { cursor: pointer; width: max-content; }
+.ap-need__more p { margin: 6px 0 0; line-height: 1.5; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  /* On a phone the agents at work come straight after the figures: the scene is the reason the app exists. */
+  .ap-desk > .ap-office { order: 1; }
+  .ap-desk > .ap-sec, .ap-desk > .ap-desk__cols, .ap-desk > .ap-unread { order: 2; }
+  .ap-office__sub { display: none; }
+  .ap-figs > div { padding: 10px 14px; }
+  /* The chip already says "Demo account": on a phone the note would only push the scene down. */
+  .ap-viewonly[data-demo] { display: none; }
+}
 .ap-perm__act { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .ap-perm__act .k-btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 @media (max-width: 640px) { .ap-sumstrip { grid-template-columns: 1fr; } .ap-perm__act { grid-column: 2; flex-direction: row; align-items: center; justify-content: flex-start; } }
@@ -478,6 +491,7 @@
 /* A scene is its own stage: no card around it, so the floor holds four stages, not boxes in boxes. */
 .ap-station--scene { padding: 0 0 6px; gap: 10px; background: none; box-shadow: none; }
 .ap-station--scene:hover { transform: none; box-shadow: none; }
+.ap-station--scene .ap-station__facts { margin-top: auto; }
 .ap-station__scene { display: block; border-radius: 14px; }
 .ap-station__scene:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 3px; }
 .ap-station--scene .ap-station__why, .ap-station--scene .ap-station__facts, .ap-station--scene .ap-station__did { margin-inline: 6px; }
@@ -503,3 +517,10 @@
 .k-btn.ap-welcome__demo-btn { color: var(--t-ground); background: var(--t-bone); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 12px 28px -14px rgba(0, 0, 0, 0.6); }
 .k-btn.ap-welcome__demo-btn:hover { background: #ffffff; }
 .ap-welcome__demo-n { margin: 0; max-width: 30ch; font-size: 0.875rem; line-height: 1.45; color: var(--c-text-2); }
+
+/* Under each scene: replay its last real action, on demand (the scene otherwise shows now). */
+.ap-station__replay { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: rgba(242, 245, 238, 0.07); color: var(--t-bone, #f2f5ee); font: 500 0.8125rem/1 var(--f-sans); cursor: pointer; transition: background-color var(--k-d-micro, 130ms) var(--k-ease); }
+.ap-station__replay:hover { background: rgba(242, 245, 238, 0.12); }
+.ap-station__replay:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.ap-station__when { color: var(--t-bone-2, #b9c8bf); font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) { .ap-station__replay { min-height: 44px; } }

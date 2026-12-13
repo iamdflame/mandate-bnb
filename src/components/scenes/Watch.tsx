@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { BEAT_MS, beatOf, crewState, type CrewBeat, type CrewPose, type CrewRun } from "@/lib/live/crew";
 import { needOf } from "@/lib/scenes/state";
@@ -67,6 +67,7 @@ export default function Watch({
   size = "lg",
   live = false,
   holdStill = false,
+  aside = null,
 }: {
   agent: SceneAgent & { ours?: boolean };
   /** Its runs, newest first. */
@@ -83,6 +84,8 @@ export default function Watch({
   live?: boolean;
   /** Held still from outside, as the app's own Pause motion does; its own Pause still works. */
   holdStill?: boolean;
+  /** What sits under its narration in the side column: the agent's own facts, on its page. */
+  aside?: ReactNode;
 }) {
   const reduced = !!useReducedMotion();
   const mask = useMask();
@@ -104,16 +107,8 @@ export default function Watch({
     return () => m.removeEventListener("change", on);
   }, []);
 
-  // On open: its last action, replayed once, unless the newest turn is that action already or the reader holds motion still.
-  const introId = lastAction?.id ?? null;
-  const newestActed = runs[0] ? runs[0].outcome === "acted" || runs[0].outcome === "partial" : false;
-  useEffect(() => {
-    if (!lastAction || newestActed || holdStill || reduced) return;
-    setIntro(lastAction);
-    const t = window.setTimeout(() => setIntro(null), INTRO_MS);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [introId]);
+  // The stage opens on now. Its last action replays only when asked (13 Dec jury: a replay that played by
+  // itself put a past price beside today's text, and the scene read as wrong about the present).
   const replayLast = () => {
     if (!lastAction) return;
     setSel(null);
@@ -147,12 +142,12 @@ export default function Watch({
           paused={paused || holdStill}
           live={live && !replaying}
           // With a slip up, the slip names the limit and the narration has the whole sentence: the bubble steps aside rather than cover it.
-          say={run && !need ? { text: mask(run.reason), at: intro ? `Its last action, ${dayOf(run.at)}` : ago(run.at, now), key: `${intro ? "intro" : (sel ?? "now")}${run.id}`, tone: run.outcome === "failed" ? "err" : "plain" } : null}
+          say={run && !need ? { text: mask(run.reason), at: intro ? "Its last action" : ago(run.at, now), key: `${intro ? "intro" : (sel ?? "now")}${run.id}`, tone: run.outcome === "failed" ? "err" : "plain" } : null}
         />
         {intro ? (
           <p className="sc-replaying" role="status">
             <span className="sc-replaying__dot" aria-hidden="true" />
-            Replaying its last action, {dayOf(intro.at)}
+            Replaying its last action
             <button type="button" className="sc-narr__btn" onClick={() => setIntro(null)}>
               Back to now
             </button>
@@ -160,6 +155,7 @@ export default function Watch({
         ) : null}
         <Scrubber runs={runs} selected={sel} onSelect={pick} now={now} />
       </div>
+      <div className="sc-watch__side">
       <Narration
         runs={runs}
         selected={intro ? null : sel}
@@ -171,6 +167,8 @@ export default function Watch({
         onReplayLast={lastAction ? replayLast : undefined}
         lastActionAt={lastAction?.at ?? null}
       />
+      {aside}
+      </div>
     </div>
   );
 }

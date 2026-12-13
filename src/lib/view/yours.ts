@@ -167,7 +167,8 @@ export function houseNeedsOf(agents: YourAgent[]): NeedItem[] {
     const latest = a.kind === "house" && a.pose === "needs-you" ? a.house?.runs[0] : undefined;
     const need = latest ? needOf(latest) : null;
     if (!need) return [];
-    return [{ id: `${a.ref}.need`, rank: 3, tone: "warn" as const, title: `${a.name} cannot do its job: ${need.limit}`, detail: latest!.reason, action: { label: "See it", href: `/app/agents/${encodeURIComponent(a.ref)}` }, agentRef: a.ref }];
+    const plain = plainLimit(a.name, need.limit);
+    return [{ id: `${a.ref}.need`, rank: 3, tone: "warn" as const, title: plain.title, detail: plain.detail, more: latest!.reason, action: { label: `Open ${a.name}`, href: `/app/agents/${encodeURIComponent(a.ref)}` }, agentRef: a.ref }];
   });
 }
 
@@ -275,6 +276,24 @@ export interface NeedItem {
   detail: string;
   action: { label: string; href: string } | null;
   agentRef?: string;
+  /** The agent's own record, word for word, for whoever wants the detail behind the plain sentence. */
+  more?: string;
+}
+
+/**
+ * A limit an agent stopped at, in its owner's words: what happened, and what
+ * it means for them. The record's own sentence stays one tap away (`more`).
+ * Pure, for tests.
+ */
+export function plainLimit(name: string, limit: string): { title: string; detail: string } {
+  const cap = /lifetime (USDT|WBNB) cap is spent \(([\d.]+) of ([\d.]+)\)/i.exec(limit);
+  if (cap) return { title: `${name} has used its whole ${cap[1].toUpperCase()} spending cap (${cap[2]} of ${cap[3]})`, detail: "It cannot put the position back in range until its owner gives it a new cap." };
+  if (/allowance for RecipientBound is used up/i.test(limit)) return { title: `${name} has no allowance left to spend`, detail: "It cannot act until its owner approves more." };
+  const daily = /Its ([\d.]+) USDT daily repay cap is used/i.exec(limit);
+  if (daily) return { title: `${name} has used today's ${daily[1]} USDT repay cap`, detail: "It repays again tomorrow, or sooner if its owner raises the cap." };
+  if (/no USDT to repay with/i.test(limit)) return { title: `${name} has no USDT to repay with`, detail: "It repays as soon as USDT reaches the account." };
+  if (/has not approved Venus/i.test(limit)) return { title: `${name} cannot repay yet`, detail: "The wallet has not let Venus take its USDT. One approval fixes it." };
+  return { title: `${name} is stopped by a limit`, detail: `${limit}. It cannot act until its owner lifts it.` };
 }
 
 const NAME: Record<string, string> = { "guard-1": "Guard-1", "yield-1": "Yield-1" };

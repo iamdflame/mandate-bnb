@@ -11,7 +11,8 @@ import { untilText } from "@/lib/view/format";
 import { foldChecks, type YourAgent } from "@/lib/view/yours";
 import { useAppData, type AppData } from "./AppData";
 import ActivityList from "./ActivityList";
-import Funds from "./Funds";
+import Funds, { moneyText } from "./Funds";
+import { Val } from "./HideValues";
 import NeedList from "./NeedList";
 import Office from "./Office";
 import WaysIn from "./WaysIn";
@@ -48,7 +49,7 @@ function ViewOnly() {
   const { demo } = useAppData();
   if (id.canSign || !id.address) return null;
   return (
-    <p className="ap-viewonly" role="note">
+    <p className="ap-viewonly" role="note" data-demo={demo ? "" : undefined}>
       {id.kind === "watch" ? <Eye size={16} aria-hidden="true" /> : <Lock size={16} aria-hidden="true" />}
       <span>
         {demo
@@ -158,6 +159,43 @@ function Welcome() {
   );
 }
 
+/**
+ * The three numbers an owner reads first, from the wallet check: the loan's
+ * health factor, positions in range, idle cash. Each says "not read" rather
+ * than inventing a value, and money hides with the eye.
+ */
+function DeskFigures({ data }: { data: AppData }) {
+  if (data.check.state !== "ok") return null;
+  const c = data.check.data;
+  const hf = c.venus && (c.venus.borrowUsd ?? 0) > 0 && typeof c.venus.healthFactor === "number" ? c.venus.healthFactor : null;
+  const open = c.positions.filter((p) => !p.closed);
+  const inRange = open.filter((p) => p.inRange === true).length;
+  return (
+    <dl className="ap-sumstrip ap-figs">
+      <div>
+        <dt>Loan health</dt>
+        <dd className="k-num">{hf === null ? <span>{c.venus ? "No loan" : "Not read"}</span> : hf.toFixed(2)}</dd>
+      </div>
+      <div>
+        <dt>Positions in range</dt>
+        <dd className="k-num" data-warn={open.length && inRange < open.length ? "" : undefined}>
+          {open.length ? (
+            <>
+              {inRange} <span>of {open.length}</span>
+            </>
+          ) : (
+            <span>None open</span>
+          )}
+        </dd>
+      </div>
+      <div>
+        <dt>Idle cash</dt>
+        <dd className="k-num">{c.idle ? <Val>{moneyText(c.idle.totalUsd)}</Val> : <span>Not read</span>}</dd>
+      </div>
+    </dl>
+  );
+}
+
 function DeskSkeleton() {
   return (
     <div className="ap-desk" aria-busy="true" aria-label="Opening your desk">
@@ -205,6 +243,7 @@ export default function Desk() {
         <p className="ap-lede">{lede}</p>
       </header>
       <ViewOnly />
+      <DeskFigures data={data} />
 
       {data.needs.length ? (
         <section aria-labelledby="ap-needs-h" className="ap-sec">

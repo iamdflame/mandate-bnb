@@ -74,3 +74,14 @@ describe("tidyFigures: an agent's long figures read at four significant digits",
     expect(tidyFigures("Position #7546488 is out of range")).toBe("Position #7546488 is out of range");
   });
 });
+
+describe("plainLimit: a limit in its owner's words", () => {
+  it("says Range-1's spent cap plainly and keeps the figures", async () => {
+    const { plainLimit } = await import("@/lib/view/yours");
+    const p = plainLimit("Range-1", "RecipientBound's lifetime USDT cap is spent (0.05 of 0.05)");
+    expect(p.title).toBe("Range-1 has used its whole USDT spending cap (0.05 of 0.05)");
+    expect(p.detail).toMatch(/cannot put the position back in range/);
+    expect(plainLimit("Guard-1", "Its 0.05 USDT daily repay cap is used").title).toBe("Guard-1 has used today's 0.05 USDT repay cap");
+    expect(plainLimit("Yield-1", "Something new").title).toBe("Yield-1 is stopped by a limit");
+  });
+});

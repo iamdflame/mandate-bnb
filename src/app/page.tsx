@@ -10,7 +10,6 @@ import AgentCard from "@/components/k/AgentCard";
 import { CATEGORY_LABEL, type Category } from "@/lib/config";
 import { LEASH_POLICIES, LIMITS } from "@/lib/leash/policy";
 import { viewHome } from "@/lib/view/home";
-import { DEMO_ADDRESS } from "@/lib/demo";
 import { viewAgent, viewJobs, viewMarket } from "@/lib/view/market";
 import { pauseForSlug } from "@/lib/market/paused";
 import { withTimeout } from "@/lib/cache";
@@ -212,17 +211,6 @@ export default async function Home() {
                 })}
               </ul>
             </form>
-            <p className="k-small h-hero__note k-rise" style={{ ["--i" as string]: 4 }}>
-              Paste a wallet in the box and we show what needs doing in it, and which agent can do it; see{" "}
-              <Link className="k-link" href={`/diagnose?q=${DEMO_ADDRESS}`}>
-                our demo wallet
-              </Link>{" "}
-              first. Or{" "}
-              <Link className="k-link" href="/ask">
-                ask every agent at once
-              </Link>{" "}
-              and compare what they answer.
-            </p>
             <Link className="h-hero__guide k-rise" style={{ ["--i" as string]: 5 }} href="/guide">
               <span className="h-hero__play" aria-hidden="true">
                 <Play size={13} />

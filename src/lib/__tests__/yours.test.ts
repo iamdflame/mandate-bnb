@@ -162,7 +162,8 @@ describe("our agents at work on the demo account", () => {
       ["house.range-1", "house", "needs", "needs-you", "Needs you"],
       ["house.grid-1", "house", "stopped", "asleep", "Paused"],
     ]);
-    expect(houseNeedsOf(list)).toEqual([expect.objectContaining({ id: "house.range-1.need", title: "Range-1 cannot do its job: RecipientBound's lifetime USDT cap is spent (0.05 of 0.05)" })]);
+    // In its owner's words; the record's own sentence stays behind "Details" (13 Dec jury).
+    expect(houseNeedsOf(list)).toEqual([expect.objectContaining({ id: "house.range-1.need", title: "Range-1 has used its whole USDT spending cap (0.05 of 0.05)", more: expect.stringContaining("RecipientBound's lifetime USDT cap is spent") })]);
   });
 
   it("folds the account's hires of one of ours into its row, and lists its turns as the account's activity", async () => {

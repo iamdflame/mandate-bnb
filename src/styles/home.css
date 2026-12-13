@@ -7,6 +7,8 @@
 .h-hero .k-rise { animation-duration: 560ms; }
 .h-hero .h-ask.k-rise { animation-name: k-settle; }
 .h-hero__grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: center; }
+/* With our agents' scene on the stage, the scene takes the larger share of the hero. */
+.h-hero__grid:has(.h-stage--scene) { grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr); }
 .h-hero__copy { display: flex; flex-direction: column; gap: 22px; }
 .h-hero__h { max-width: 15ch; font-size: clamp(3rem, 6vw, 5.75rem); }
 .h-hero__lede { max-width: 50ch; }

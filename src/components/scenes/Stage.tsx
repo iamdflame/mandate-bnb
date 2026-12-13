@@ -162,7 +162,7 @@ export default function Stage<K extends SceneKind>(props: StageProps<K>) {
           <span className="sc-tag__name">{props.agent.name}</span>
           {props.agent.ours ? <span className="sc-tag__ours">Ours</span> : null}
           <span className="sc-tag__state" data-tone={props.replay ? "replay" : props.live && tone === "plain" ? "live" : tone}>
-            {props.replay ? `Replay, ${props.replay}` : word}
+            {props.replay ? "Replaying" : word}
           </span>
         </p>
         {props.replay ? (
