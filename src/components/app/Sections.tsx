@@ -18,6 +18,7 @@ import { useAppData } from "./AppData";
 import ActivityList from "./ActivityList";
 import Funds from "./Funds";
 import { useHideValues, Val } from "./HideValues";
+import { useMotion } from "./Motion";
 import Known from "./Known";
 import NeedList from "./NeedList";
 import { Station } from "./Office";
@@ -295,6 +296,7 @@ export function PermissionsSection() {
 export function SettingsSection() {
   const id = useIdentity();
   const { hidden, toggle } = useHideValues();
+  const motion = useMotion();
   return (
     <div className="ap-section">
       <header className="ap-desk__head">
@@ -339,7 +341,10 @@ export function SettingsSection() {
           <h2 id="ap-set-motion" className="ap-card__h">
             Motion
           </h2>
-          <p className="ap-src">Agents move only when they act. With reduce motion on in your system settings, every scene is a still and every turn a highlighted row.</p>
+          <p className="ap-src">Agents move only when they act, and breathe between turns. Pause it here and every agent is a still and every turn a highlighted card; reduce motion in your system settings does the same.</p>
+          <button type="button" className="k-btn k-btn--sm" aria-pressed={motion.paused} onClick={motion.toggle}>
+            {motion.paused ? "Play motion" : "Pause motion"}
+          </button>
         </section>
         <section className="ap-card ap-card--pad ap-setting" aria-labelledby="ap-set-alerts">
           <h2 id="ap-set-alerts" className="ap-card__h">

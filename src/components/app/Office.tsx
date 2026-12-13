@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Pause, Play } from "lucide-react";
+import { useMotion } from "./Motion";
 import Agent from "@/components/characters/Agent";
 import { untilText } from "@/lib/view/format";
 import type { YourAgent } from "@/lib/view/yours";
@@ -94,6 +95,7 @@ export default function Office({ agents, now, limit, children }: { agents: YourA
   const shown = limit ? agents.slice(0, limit) : agents;
   const more = agents.length - shown.length;
   const { live } = useAppData();
+  const motion = useMotion();
   const leashed = agents.some((a) => a.kind === "leash" && a.group !== "stopped");
   return (
     <section className="ap-office k-treasury" aria-labelledby="ap-office-h">
@@ -109,12 +111,20 @@ export default function Office({ agents, now, limit, children }: { agents: YourA
             </p>
           ) : null}
         </div>
-        {more > 0 ? (
-          <Link href="/app/agents" className="k-btn k-btn--sm ap-office__all">
-            All {agents.length}
-            <ArrowRight size={15} className="k-btn__go" aria-hidden="true" />
-          </Link>
-        ) : null}
+        <div className="ap-office__tools">
+          {agents.length ? (
+            <button type="button" className="k-btn k-btn--sm k-btn--ghost" aria-pressed={motion.paused} onClick={motion.toggle}>
+              {motion.paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
+              {motion.paused ? "Play motion" : "Pause motion"}
+            </button>
+          ) : null}
+          {more > 0 ? (
+            <Link href="/app/agents" className="k-btn k-btn--sm ap-office__all">
+              All {agents.length}
+              <ArrowRight size={15} className="k-btn__go" aria-hidden="true" />
+            </Link>
+          ) : null}
+        </div>
       </header>
       {children ?? (
         <ul className="ap-office__floor" role="list">

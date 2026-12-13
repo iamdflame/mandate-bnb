@@ -2,7 +2,7 @@ import "@/styles/app.css";
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import AppFrame from "@/components/app/AppFrame";
-import { HIDE_VALUES_SCRIPT } from "@/components/app/HideValues";
+import { PREPAINT_SCRIPT } from "@/components/app/prepaint";
 import { IDENTITY_COOKIE, parseIdentityCookie } from "@/lib/identity/resolve";
 
 export const metadata: Metadata = {
@@ -27,7 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const width = /^\d{3}$/.test(sb) ? Math.min(320, Math.max(200, Number(sb))) : 248;
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: HIDE_VALUES_SCRIPT }} />
+      <script dangerouslySetInnerHTML={{ __html: PREPAINT_SCRIPT }} />
       <AppFrame initial={initial} collapsed={collapsed} width={width}>
         {children}
       </AppFrame>

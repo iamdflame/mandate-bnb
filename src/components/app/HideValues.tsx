@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { HIDE_VALUES_KEY as KEY } from "./prepaint";
 
 /**
  * Hide every money figure in the app with one tap, for a screen someone else
@@ -8,8 +9,6 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
  * the app's layout sets the attribute before first paint, so a hidden figure
  * never flashes.
  */
-const KEY = "mandate:hide-values";
-export const HIDE_VALUES_SCRIPT = `try{if(localStorage.getItem(${JSON.stringify(KEY)})==="1")document.documentElement.setAttribute("data-hide-values","")}catch(e){}`;
 
 const Ctx = createContext<{ hidden: boolean; toggle: () => void }>({ hidden: false, toggle: () => undefined });
 

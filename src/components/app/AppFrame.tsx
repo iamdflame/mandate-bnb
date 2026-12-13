@@ -10,6 +10,7 @@ import { IdentityProvider } from "@/lib/identity/useIdentity";
 import type { Identity } from "@/lib/identity/resolve";
 import { APP_MARKET, APP_PLACES, APP_SETTINGS, placeOf } from "./nav";
 import { HideValuesProvider, useHideValues } from "./HideValues";
+import { MotionProvider } from "./Motion";
 import WalletChip from "./WalletChip";
 import { AppDataProvider, useAppData } from "./AppData";
 
@@ -190,6 +191,7 @@ export default function AppFrame({ initial, collapsed: initialCollapsed, width: 
   return (
     <IdentityProvider initial={initial}>
       <HideValuesProvider>
+        <MotionProvider>
         <AppDataProvider>
           <div className="ap-frame" data-collapsed={collapsed ? "1" : "0"} style={{ ["--ap-sb" as string]: collapsed ? undefined : `${width}px` }}>
             <a className="ap-skip" href="#app-main">
@@ -206,6 +208,7 @@ export default function AppFrame({ initial, collapsed: initialCollapsed, width: 
             <PasskeyHost />
           </div>
         </AppDataProvider>
+        </MotionProvider>
       </HideValuesProvider>
     </IdentityProvider>
   );

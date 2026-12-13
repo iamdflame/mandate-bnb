@@ -404,3 +404,11 @@
   .ap-station__beat { animation: none; }
   .ap-station[data-beat] .ap-station__stage > .k-char, .ap-station[data-beat] .ap-station__stage::after { animation: none; }
 }
+
+/* --- paused motion: the person's own still, as reduce motion gives it (components/app/Motion) --- */
+.ap-office__tools { display: flex; align-items: center; gap: 8px; flex: none; }
+:root[data-motion="off"] .ap-frame *,
+:root[data-motion="off"] .ap-frame *::before,
+:root[data-motion="off"] .ap-frame *::after { animation: none !important; transition: none !important; }
+:root[data-motion="off"] .ap-pose[data-pose="on-duty"] .ap-pose__dot,
+:root[data-motion="off"] .ap-live[data-status="live"]::before { box-shadow: 0 0 0 3px rgba(19, 185, 138, 0.25); }

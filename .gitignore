@@ -66,3 +66,7 @@ tools/brand/out/
 tools/brand/.venv/
 .apex/
 .claude/settings.local.json
+
+# Studio captures of our pages and other sites, for design review only (13 Dec)
+design/captures/
+design/references/
