@@ -72,7 +72,8 @@ export default async function Home() {
     // Each founder as the marketplace last read it. They used to be looked up in the first fifty ready agents, so one further down was drawn "not answering" while it answered.
     Promise.all(FOUNDERS.map((f) => withTimeout(viewAgent(f.id).catch(() => null), 4_000))),
     withTimeout(recentLeashes(20).catch(() => null), 4_000),
-    withTimeout(houseActivity().catch(() => null), 4_000),
+    // The hero's stage is drawn from this read: given the market reading's patience, so a slow database does not fall back to the old cast (13 Dec).
+    withTimeout(houseActivity().catch(() => null), 12_000),
   ]);
   /*
     The receipt a leash is worth: a wallet we do not operate gave an agent a
