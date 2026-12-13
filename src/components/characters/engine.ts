@@ -141,6 +141,8 @@ export function character(opts = {}) {
   const house = !!opts.house;
   const seed = String(opts.seed ?? '0');
   const omit = new Set(opts.omit || []);
+  // inner drawings name their parts, so a scene can move the engine's own shield, sprout or face in place
+  const wrap = (name, s) => (opts.inner && s ? `<g data-part="${name}">${s}</g>` : s);
   const id = opts.uid || `mc${(++COUNT).toString(36)}${(hash(job + seed + state + view) % 1679616).toString(36)}`;
   const T = traits(job, seed, house, key);
   const small = size < 60;
@@ -215,7 +217,7 @@ export function character(opts = {}) {
   if (grave) body += `<path d="${B.path}" fill="none" stroke="${MUTED}" stroke-opacity=".28" stroke-width=".8"/>`;
 
   // ---------- features ----------
-  const F = features(key, B, T, P, state, small, g, defs, omit, O);
+  const F = features(key, B, T, P, state, small, g, defs, omit, O, wrap);
 
   // ---------- face ----------
   const fc = face ? faceOf(B, T, P, state, small, g, key, opts) : { eyes: '', rest: '' };
@@ -272,15 +274,21 @@ export function character(opts = {}) {
   }[state];
   const lean = state === 'leashed' ? `transform="rotate(2.5 ${cx} ${bot})"` : failed ? `transform="rotate(-2 ${cx} ${bot})"` : '';
 
+  if (omit.has('ground')) ground = '';
+  const content =
+    `<defs>${defs.join('')}</defs>` +
+    wrap('shadow', ground) + (F.stage || '') +
+    `<g class="${moveCls}" ${O(cx, bot)}><g ${lean}>` +
+    (grave ? `<g opacity=".62">` : '<g>') +
+    F.back + wrap('body', body) + F.mid + wrap('face', fc.eyes + fc.rest + acc) + pin + F.front + wrap('over', over) +
+    `</g></g></g>` + leash + wrap('outside', outside);
+  // `inner`: the drawing without its outer svg, for a scene that places it inside its own (components/scenes).
+  // Put it in an <svg> with the viewBox `frame(size)` gives, so its motion keeps its own origins.
+  if (opts.inner) return `<g class="mc mc-${key} mc-${state}${small ? ' mc-sm' : ''}" style="--mc-d:${delay}s">` + content + `</g>`;
   const aria = esc(opts.title || `${house ? J.name : 'Agent ' + seed}, ${J.label.toLowerCase()}, ${state}`);
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" class="mc mc-${key} mc-${state}${small ? ' mc-sm' : ''}" viewBox="${small ? '18 22 84 84' : '8 10 104 104'}" width="${size}" height="${size}" role="img" aria-label="${aria}" style="--mc-d:${delay}s">` +
-    `<defs>${defs.join('')}</defs>` +
-    ground + (F.stage || '') +
-    `<g class="${moveCls}" ${O(cx, bot)}><g ${lean}>` +
-    (grave ? `<g opacity=".62">` : '<g>') +
-    F.back + body + F.mid + fc.eyes + fc.rest + acc + pin + F.front + over +
-    `</g></g></g>` + leash + outside + `</svg>`;
+    content + `</svg>`;
   return svg;
 }
 
@@ -495,7 +503,7 @@ function accessory(T, B, P, state, g) {
 }
 
 // ---------- signature features ----------
-function features(key, B, T, P, state, small, g, defs, omit, O) {
+function features(key, B, T, P, state, small, g, defs, omit, O, wrap = (name, s) => s) {
   const out = { back: '', mid: '', front: '', stage: '' };
   const working = state === 'working';
   const { cx, view } = B;
@@ -504,11 +512,10 @@ function features(key, B, T, P, state, small, g, defs, omit, O) {
 
   if (key === 'range') {
     // two range marks standing on the head, the price ball kept between them
-    const off = B.rx * .6 * (view === 'side' ? 0 : 1) * (view === 'three-quarter' ? .86 : 1);
-    const mid = cx + B.shift * .55;
+    const { off, mid, bh } = rangeAt(B, T, small);
     const bw = small ? 6.2 : 4.6, foot = small ? 5.5 : 5.6;
-    const bh = (small ? 20 : 21) * T.fh;
     const bracket = (x, dir, far) => {
+      if (omit.has('brackets')) return '';
       const hy = topY(B, x) + 1.6, y0 = hy - bh;
       const ft = view === 'side' ? 1.4 : foot;
       const d = `M${n(x + dir * ft)} ${n(y0)}L${n(x)} ${n(y0)}L${n(x)} ${n(hy)}L${n(x + dir * ft)} ${n(hy)}`;
@@ -524,8 +531,7 @@ function features(key, B, T, P, state, small, g, defs, omit, O) {
     // the ball
     let ball = '';
     if (!omit.has('ball')) {
-      const br = small ? 7.4 : 6.6;
-      const by = topY(B, mid) - br + 1.2;
+      const { br, by } = ballAt(B, mid, small);
       const dropY = n(topY(B, mid + 13) - topY(B, mid));
       const inner = `<ellipse cx="${n(mid + 1.4)}" cy="${n(by + br - .6)}" rx="${n(br * .8)}" ry="1.6" fill="${INK}" opacity=".35"/>` +
         `<circle cx="${n(mid)}" cy="${n(by)}" r="${n(br)}" fill="${pearl}"/>` +
@@ -534,8 +540,8 @@ function features(key, B, T, P, state, small, g, defs, omit, O) {
       ball = working ? `<g class="a-rball" style="--by:${dropY}px">${inner}</g>` : inner;
       if (state === 'dozing' || state === 'graveyard') ball = `<g transform="translate(0 0)">${inner}</g>`;
     }
-    if (view === 'side') out.front = bracket(mid - 6, 1, true) + ball + bracket(mid + 5, -1, false);
-    else out.front = marks + ball;
+    if (view === 'side') out.front = wrap('brackets', bracket(mid - 6, 1, true)) + wrap('ball', ball) + wrap('brackets', bracket(mid + 5, -1, false));
+    else out.front = wrap('brackets', marks) + wrap('ball', ball);
   }
 
   if (key === 'grid') {
@@ -564,28 +570,26 @@ function features(key, B, T, P, state, small, g, defs, omit, O) {
         const mark = `<rect x="${n(lx - hw - 1.4)}" y="${n(y - rh / 2 - .5)}" width="${n(hw * 2 + 2.8)}" height="${rh + 1}" rx="${n((rh + 1) / 2)}" fill="${P.hi}"/><rect x="${n(lx - hw)}" y="${n(y - rh / 2)}" width="${n(hw * 1.3)}" height=".8" rx=".4" fill="#fff" opacity=".8"/><path d="M${n(lx + hw + 3.2)} ${n(y)}l3 -2.4v4.8z" fill="${P.hi}"/>`;
         inlay += working ? `<g class="a-gmark" style="--sp:${n(-sp2)}px">${mark}</g>` : mark;
       }
-      out.mid = inlay;
+      out.mid = wrap('inlay', inlay);
     } else if (view === 'side') {
       let s = '';
       const ex = cx + B.rx - 1.2;
       for (let i = 0; i < n0; i++) { const y = top + i * sp; s += `<rect x="${n(ex - 1)}" y="${n(y - 1.7)}" width="3.6" height="3.4" rx="1.4" fill="${enamel}"/>`; }
       out.mid = s;
     }
-    if (working) {
+    if (working && !omit.has('ladder')) {
       // the ladder it climbs, standing behind it
       const lw = B.rx + 4.5, y0 = B.top - 22, y1 = B.bottom + 1;
       let lad = `<path d="M${n(cx - lw)} ${n(y0)}V${n(y1)}M${n(cx + lw)} ${n(y0)}V${n(y1)}" stroke="${P.deep}" stroke-width="3" stroke-linecap="round"/>` +
         `<path d="M${n(cx - lw - .7)} ${n(y0 + 1)}V${n(y1)}M${n(cx + lw - .7)} ${n(y0 + 1)}V${n(y1)}" stroke="${P.light}" stroke-opacity=".45" stroke-width=".8"/>`;
       for (let y = B.bottom - 6; y > y0 + 2; y -= 6) lad += `<rect x="${n(cx - lw)}" y="${n(y - 1)}" width="${n(lw * 2)}" height="2" rx="1" fill="${P.shade}" opacity=".9"/>`;
-      out.stage = `<g opacity=".95">${lad}</g>`;
+      out.stage = wrap('ladder', `<g opacity=".95">${lad}</g>`);
     }
   }
 
   if (key === 'yield') {
     // a sprout grows from the crown; working: it carries a coin to a better spot
-    const bx = cx + B.shift * .5, by = B.top + 2.2;
-    const s = (small ? 1.25 : 1) * T.fh;
-    const tipY = by - 13 * s;
+    const { bx, by, s, tipY } = sproutAt(B, T, small);
     const leaf = (x, y, len, ang, w) => {
       const d = `M0 0C${n(len * .25)} ${n(-len * w)} ${n(len * .75)} ${n(-len * w)} ${n(len)} 0C${n(len * .75)} ${n(len * w * .7)} ${n(len * .25)} ${n(len * w * .7)} 0 0Z`;
       return `<g transform="translate(${n(x)} ${n(y)}) rotate(${ang})"><path d="${d}" fill="${enamel}"/>` + (small ? '' : `<path d="M1.5 0Q${n(len * .5)} ${n(-len * .06)} ${n(len * .86)} 0" fill="none" stroke="${P.shade}" stroke-opacity=".6" stroke-width=".7"/><path d="M${n(len * .2)} ${n(-len * w * .55)}Q${n(len * .45)} ${n(-len * w * .78)} ${n(len * .65)} ${n(-len * w * .62)}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".7" stroke-linecap="round"/>`) + `</g>`;
@@ -595,24 +599,23 @@ function features(key, B, T, P, state, small, g, defs, omit, O) {
     let leaves = leaf(bx, tipY + 1, 13 * s, flip > 0 ? -38 : -142, .36) + leaf(bx, tipY + 3, 10 * s, flip > 0 ? -150 : -30, .36);
     if (T.leaves === 3 && !small) leaves += leaf(bx, tipY + .5, 7 * s, -92, .38);
     const sprout = `<ellipse cx="${n(bx)}" cy="${n(by + 1.5)}" rx="4" ry="1.4" fill="${INK}" opacity=".3"/>` + stem + leaves;
-    let front = working ? `<g class="a-ysprout" ${O(bx, by + 2)}>${sprout}</g>` : sprout;
+    let front = omit.has('sprout') ? '' : wrap('sprout', working ? `<g class="a-ysprout" ${O(bx, by + 2)}>${sprout}</g>` : sprout);
     if (working) {
-      const kx = cx + 15, ky = topY(B, kx) - 5.2;
-      defs.push(`<linearGradient id="${g('k')}" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#fbe8bf"/><stop offset=".45" stop-color="#f4cf86"/><stop offset="1" stop-color="#b07a24"/></linearGradient>`);
-      const coin = `<ellipse cx="${n(kx + .6)}" cy="${n(ky + 5)}" rx="4.6" ry="1.2" fill="${INK}" opacity=".3"/><circle cx="${n(kx)}" cy="${n(ky)}" r="5.6" fill="url(#${g('k')})"/><circle cx="${n(kx)}" cy="${n(ky)}" r="3.9" fill="none" stroke="#b07a24" stroke-opacity=".7" stroke-width=".8"/><path d="M${n(kx)} ${n(ky - 2)}V${n(ky + 2)}" stroke="#b07a24" stroke-width="1.1" stroke-linecap="round"/><circle cx="${n(kx - 2)}" cy="${n(ky - 2.4)}" r="1" fill="#fff" opacity=".85"/>`;
-      front += `<g class="a-ycoin" style="--cy:${n(B.bottom - ky - 2.5)}px">${coin}</g>`;
+      if (!omit.has('coin')) {
+        const { kx, ky } = coinAt(B);
+        defs.push(`<linearGradient id="${g('k')}" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#fbe8bf"/><stop offset=".45" stop-color="#f4cf86"/><stop offset="1" stop-color="#b07a24"/></linearGradient>`);
+        const coin = `<ellipse cx="${n(kx + .6)}" cy="${n(ky + 5)}" rx="4.6" ry="1.2" fill="${INK}" opacity=".3"/><circle cx="${n(kx)}" cy="${n(ky)}" r="5.6" fill="url(#${g('k')})"/><circle cx="${n(kx)}" cy="${n(ky)}" r="3.9" fill="none" stroke="#b07a24" stroke-opacity=".7" stroke-width=".8"/><path d="M${n(kx)} ${n(ky - 2)}V${n(ky + 2)}" stroke="#b07a24" stroke-width="1.1" stroke-linecap="round"/><circle cx="${n(kx - 2)}" cy="${n(ky - 2.4)}" r="1" fill="#fff" opacity=".85"/>`;
+        front += wrap('coin', `<g class="a-ycoin" style="--cy:${n(B.bottom - ky - 2.5)}px">${coin}</g>`);
+      }
       // the better spot it is heading for
-      out.stage = `<g class="a-yspot" ${O(108, B.bottom + 1)}><ellipse cx="108" cy="${B.bottom + 1}" rx="7" ry="2" fill="none" stroke="${P.light}" stroke-width="1" stroke-dasharray="2 1.6" opacity=".8"/></g>`;
+      if (!omit.has('spot')) out.stage = wrap('spot', `<g class="a-yspot" ${O(108, B.bottom + 1)}><ellipse cx="108" cy="${B.bottom + 1}" rx="7" ry="2" fill="none" stroke="${P.light}" stroke-width="1" stroke-dasharray="2 1.6" opacity=".8"/></g>`);
     }
     out.front = front;
   }
 
-  if (key === 'guard') {
+  if (key === 'guard' && !omit.has('shield')) {
     // a shield with a health gauge on it; working: the needle drops toward the red line, it raises the shield, the needle jumps back
-    const sc = small ? 1.3 : 1;
-    let sx = view === 'front' ? cx + B.rx * .62 : view === 'three-quarter' ? cx + B.rx * .5 : view === 'side' ? cx + B.rx * .86 : cx - B.rx * .7;
-    const sy = B.bottom - 19 * sc;
-    const sxScale = view === 'side' ? .5 : view === 'three-quarter' ? .86 : 1;
+    const { sc, sx, sy, sxScale } = shieldAt(B, small);
     const shieldD = `M-12 -11Q-12 -14.5 -8.6 -14.5L8.6 -14.5Q12 -14.5 12 -11L12 -1C12 7.5 6 12.6 0 15C-6 12.6 -12 7.5 -12 -1Z`;
     defs.push(`<linearGradient id="${g('sr')}" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="${P.hi}"/><stop offset=".5" stop-color="${P.main}"/><stop offset="1" stop-color="${P.deep}"/></linearGradient>`);
     let inner = `<ellipse cx="-2" cy="16" rx="11" ry="2.4" fill="${INK}" opacity=".3"/>` +
@@ -632,15 +635,101 @@ function features(key, B, T, P, state, small, g, defs, omit, O) {
       }
       const restA = state === 'failed' ? -62 : state === 'graveyard' ? -86 : 38;
       const needle = `<g transform="rotate(${restA} 0 ${pyv})"><path d="M-1.1 ${pyv}L0 ${n(pyv - R + .6)}L1.1 ${pyv}Z" fill="${P.ink}" stroke="${P.ink}" stroke-width=".8" stroke-linejoin="round"/></g>`;
-      inner += working ? `<g class="a-gneedle" style="transform-origin:0px ${pyv}px">${needle}</g>` : needle;
+      if (!omit.has('needle')) inner += wrap('needle', working ? `<g class="a-gneedle" style="transform-origin:0px ${pyv}px">${needle}</g>` : needle);
       inner += `<circle cx="0" cy="${pyv}" r="${small ? 2 : 1.7}" fill="${P.ink}"/>`;
       if (!small) inner += `<path d="M-9.2 -10.6Q-9 -12.6 -6.6 -12.6L-1 -12.6" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1" stroke-linecap="round"/>`;
     }
     const placed = `<g transform="translate(${n(sx)} ${n(sy)}) scale(${n(sc * sxScale)} ${sc})">${inner}</g>`;
-    const wrapped = working ? `<g class="a-gshield" ${O(sx, sy + 14)}>${placed}</g>` : placed;
+    const wrapped = wrap('shield', working ? `<g class="a-gshield" ${O(sx, sy + 14)}>${placed}</g>` : placed);
     if (view === 'back') out.back = wrapped; else out.front = wrapped;
   }
   return out;
+}
+
+// ---------- where the signature features sit (shared by features() and rig(), so they can never disagree) ----------
+function rangeAt(B, T, small) {
+  const view = B.view;
+  const off = B.rx * .6 * (view === 'side' ? 0 : 1) * (view === 'three-quarter' ? .86 : 1);
+  const mid = B.cx + B.shift * .55;
+  const bh = (small ? 20 : 21) * T.fh;
+  return { off, mid, bh };
+}
+function ballAt(B, mid, small) {
+  const br = small ? 7.4 : 6.6;
+  const by = topY(B, mid) - br + 1.2;
+  return { br, by };
+}
+function sproutAt(B, T, small) {
+  const bx = B.cx + B.shift * .5, by = B.top + 2.2;
+  const s = (small ? 1.25 : 1) * T.fh;
+  const tipY = by - 13 * s;
+  return { bx, by, s, tipY };
+}
+function coinAt(B) {
+  const kx = B.cx + 15, ky = topY(B, kx) - 5.2;
+  return { kx, ky };
+}
+function shieldAt(B, small) {
+  const view = B.view, cx = B.cx;
+  const sc = small ? 1.3 : 1;
+  let sx = view === 'front' ? cx + B.rx * .62 : view === 'three-quarter' ? cx + B.rx * .5 : view === 'side' ? cx + B.rx * .86 : cx - B.rx * .7;
+  const sy = B.bottom - 19 * sc;
+  const sxScale = view === 'side' ? .5 : view === 'three-quarter' ? .86 : 1;
+  return { sc, sx, sy, sxScale };
+}
+
+// ---------- the rig: where a scene may hold, carry and stand things (components/characters/rig.ts types it) ----------
+export function rig(opts = {}) {
+  const job = JOBS[opts.job] ? opts.job : 'rebalancing';
+  const J = JOBS[job];
+  const key = J.key;
+  const view = VIEWS.includes(opts.view) ? opts.view : 'front';
+  const size = opts.size ?? 120;
+  const small = size < 60;
+  const T = traits(job, String(opts.seed ?? '0'), !!opts.house, key);
+  const B = bodyOf(key, T, view);
+  const a = anchorsOf(B, view);
+  // the head line: the top of the body, sampled across it
+  const headLine = [];
+  for (let i = -4; i <= 4; i++) { const x = B.cx + (B.rx * .9 * i) / 4; headLine.push([n(x), n(topY(B, x))]); }
+  const props = {};
+  if (key === 'range') {
+    const { off, mid, bh } = rangeAt(B, T, small);
+    const { br, by } = ballAt(B, mid, small);
+    const post = (x) => { const foot = topY(B, x) + 1.6; return { x: n(x), top: n(foot - bh), foot: n(foot) }; };
+    props.ball = { x: n(mid), y: n(by), r: br };
+    props.brackets = view === 'side' ? [post(mid - 6), post(mid + 5)] : [post(mid - off), post(mid + off)];
+  }
+  if (key === 'guard') {
+    const { sc, sx, sy, sxScale } = shieldAt(B, small);
+    // the shield is drawn about (x, y); its gauge turns about `pivot`; the working loop raises it about `lift`
+    props.shield = { x: n(sx), y: n(sy), scale: [n(sc * sxScale), sc], pivot: [n(sx), n(sy + 3.2 * sc)], radius: n(7.4 * sc), lift: [n(sx), n(sy + 14)], top: n(sy - 14.5 * sc), bottom: n(sy + 15 * sc) };
+  }
+  if (key === 'yield') {
+    const { bx, by, tipY } = sproutAt(B, T, small);
+    const { kx, ky } = coinAt(B);
+    props.sprout = { x: n(bx), y: n(by), tip: n(tipY) };
+    props.coin = { x: n(kx), y: n(ky), r: 5.6 };
+  }
+  if (key === 'grid') {
+    const top = B.collarY + (small ? 4 : 5), bottom = B.bottom - (small ? 9 : 8);
+    const hw = Math.min(halfW(B, (top + bottom) / 2) * .62, 15) * (view === 'three-quarter' ? .84 : 1);
+    const rungs = small ? 3 : T.rungs;
+    props.ladder = { x: n(B.fx + (view === 'three-quarter' ? -1 : 0)), top: n(top), bottom: n(bottom), halfWidth: n(hw), rungs, climb: { halfWidth: n(B.rx + 4.5), top: n(B.top - 22), bottom: n(B.bottom + 1), step: 6 } };
+  }
+  return {
+    job, key, view, size, small,
+    frame: frame(size),
+    ground: [B.cx, B.bottom],
+    body: { cx: B.cx, top: n(B.top), bottom: B.bottom, rx: n(B.rx), h: n(B.h), waist: n(B.waist) },
+    head: [n(B.cx + B.shift * .5), n(B.top)],
+    headLine,
+    face: [n(B.fx), n(B.faceY)],
+    collar: n(B.collarY),
+    ring: [n(a.ring[0]), n(a.ring[1])],
+    tag: [n(a.tag[0]), n(a.tag[1])],
+    props,
+  };
 }
 
 // ---------- motion ----------

@@ -1,0 +1,267 @@
+/*
+  Scenes (components/scenes): an agent doing its job on the Treasury ground.
+
+  The ground is a deep green with bone type and a fine grain, and only stages
+  wear it. The seal green stays the one live signal, with ink text on it.
+  Colours read the tokens the lead adds to tokens.css, with these values as
+  the fallback until then:
+
+    --k-treasury-ground  #0B2F25   the stage
+    --k-treasury-bone    #F2F5EE   type and the instruments' marks on it
+
+  Motion: only transform and opacity, no filters on anything that moves. The
+  breathing runs on the actor layer as a whole, which the compositor moves
+  without repainting; one-offs move parts inside it only while a run plays.
+  A stage moves only while it holds a slot (characters/clock claimSlot): on
+  screen, the tab visible, and among the few allowed at this width.
+*/
+
+.sc-stage {
+  --sc-ground: var(--k-treasury-ground, #0b2f25);
+  --sc-bone: var(--k-treasury-bone, #f2f5ee);
+  --sc-bone-2: color-mix(in oklab, var(--sc-bone) 68%, var(--sc-ground));
+  --sc-bone-3: color-mix(in oklab, var(--sc-bone) 46%, var(--sc-ground));
+  --sc-ink: var(--c-bg, #0b0d0e);
+  --sc-seal: var(--c-accent, #13b98a);
+  --sc-warn: var(--c-warn, #e8a33a);
+  --sc-err: var(--c-err, #f6465d);
+  --sc-ease: var(--k-ease, cubic-bezier(0.16, 1, 0.3, 1));
+  position: relative;
+  display: grid;
+  gap: 10px;
+  container-type: inline-size;
+  container-name: sc-stage;
+  min-width: 0;
+  color: var(--sc-bone);
+}
+
+/* ---------------------------------------------------------------- the ground */
+
+.sc-scene {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 20px;
+  background:
+    radial-gradient(52% 62% at 42% 44%, color-mix(in oklab, var(--sc-ground) 86%, var(--sc-bone)) 0%, transparent 72%),
+    radial-gradient(120% 90% at 50% 120%, color-mix(in oklab, var(--sc-ground) 62%, #000) 0%, transparent 60%),
+    linear-gradient(180deg, color-mix(in oklab, var(--sc-ground) 84%, #000) 0%, var(--sc-ground) 48%, color-mix(in oklab, var(--sc-ground) 74%, #000) 100%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--sc-bone) 9%, transparent),
+    inset 0 1px 0 color-mix(in oklab, var(--sc-bone) 10%, transparent),
+    0 1px 1px rgba(0, 0, 0, 0.3),
+    0 18px 40px -18px rgba(0, 0, 0, 0.6);
+}
+.sc-stage[data-size="lg"] .sc-scene { border-radius: 22px; }
+
+/* Grain, on the ground only: a static image under every layer that moves. */
+.sc-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.55;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .96 0 0 0 0 .93 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+/* A vignette, so the light sits on the work. */
+.sc-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(100% 100% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.28) 100%);
+}
+
+.sc-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.sc-layer g { transform-box: view-box; }
+
+/* Type drawn on the stage, in its own units (so it scales with the stage). */
+.sc-t { fill: var(--sc-bone); font-family: var(--f-sans, Inter, system-ui, sans-serif); font-size: 6.6px; font-weight: 500; letter-spacing: 0.01em; }
+.sc-t--dim { fill: var(--sc-bone-2); }
+.sc-t--faint { fill: var(--sc-bone-3); }
+.sc-t--num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+.sc-t--big { font-family: var(--f-display, "Instrument Sans", Inter, system-ui, sans-serif); font-weight: 600; letter-spacing: -0.02em; }
+.sc-t--ink { fill: var(--sc-ink); }
+.sc-t--b { font-weight: 650; }
+.sc-stage[data-size="sm"] .sc-t { font-size: 9.6px; }
+.sc-stage[data-size="sm"] .sc-lg-only { display: none; }
+.sc-stage[data-size="lg"] .sc-sm-only { display: none; }
+
+/* ---------------------------------------------------------------- the actor */
+
+/* Breathing: the only motion between real events, on the drawing as a whole. */
+.sc-scene[data-moving] .sc-actor { will-change: transform; }
+.sc-scene[data-moving] .sc-actor[data-breath="calm"] { animation: sc-breathe 3.6s ease-in-out infinite; }
+.sc-scene[data-moving] .sc-actor[data-breath="doze"] { animation: sc-doze 5.2s ease-in-out infinite; }
+@keyframes sc-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.01, 1.024); } }
+@keyframes sc-doze { 0%, 100% { transform: scale(1, 1); } 45% { transform: scale(1.02, 1.04); } }
+
+/* The engine's own loops stay off on a stage: the scene plays what happened, once. */
+.sc-scene .mc [class*="a-"] { animation: none; }
+.sc-scene[data-moving] .mc .a-blink { animation: mc-blink 4.8s infinite var(--mc-d, 0s); }
+.sc-scene[data-moving] .mc .a-z { animation: mc-z 3.8s steps(10, end) infinite var(--mc-d, 0s); }
+.sc-scene[data-moving] .mc .a-z2 { animation: mc-z 3.8s steps(10, end) infinite calc(var(--mc-d, 0s) - 1.9s); }
+.sc-scene[data-moving][data-play][data-state="celebrating"] .mc .a-spark { animation: mc-spark 1.6s ease-out var(--sc-spark-delay, 0s) 1 both; }
+.sc-scene[data-moving][data-play][data-state="failing"] .mc .a-pulse { animation: mc-pulse 0.5s ease-in-out 3; }
+
+/* ---------------------------------------------------------------- the tag */
+
+.sc-tag {
+  position: absolute;
+  z-index: 3;
+  left: 14px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 28px);
+  font: 600 0.8125rem/1 var(--f-sans, Inter, system-ui, sans-serif);
+  pointer-events: none;
+}
+.sc-tag__name { color: var(--sc-bone); font-family: var(--f-display, inherit); font-size: 0.9375rem; letter-spacing: -0.01em; white-space: nowrap; }
+.sc-tag__ours {
+  padding: 3px 7px;
+  border-radius: 999px;
+  color: var(--sc-bone-2);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sc-bone) 22%, transparent);
+  font-size: 0.75rem;
+}
+.sc-tag__state { display: inline-flex; align-items: center; gap: 6px; color: var(--sc-bone-2); white-space: nowrap; }
+.sc-tag__state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--sc-bone-3); }
+.sc-tag__state[data-tone="live"] { padding: 4px 8px 4px 7px; border-radius: 999px; background: var(--sc-seal); color: var(--sc-ink); }
+.sc-tag__state[data-tone="live"]::before { background: var(--sc-ink); }
+.sc-tag__state[data-tone="warn"]::before { background: var(--sc-warn); }
+.sc-tag__state[data-tone="err"]::before { background: var(--sc-err); }
+.sc-tag__state[data-tone="need"] { padding: 4px 8px 4px 7px; border-radius: 999px; background: var(--sc-bone); color: var(--sc-ink); }
+.sc-tag__state[data-tone="need"]::before { background: var(--sc-warn); }
+.sc-tag__state[data-tone="dim"] { color: var(--sc-bone-3); }
+
+/* ---------------------------------------------------------------- the bubble */
+
+.sc-say {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  left: 14px;
+  width: min(54%, 340px);
+  pointer-events: auto;
+}
+.sc-bubble {
+  position: relative;
+  margin: 0;
+  padding: 9px 12px 10px;
+  border-radius: 14px 14px 14px 5px;
+  background: var(--sc-bone);
+  color: var(--sc-ink);
+  font: 500 0.8125rem/1.4 var(--f-sans, Inter, system-ui, sans-serif);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 10px 24px -12px rgba(0, 0, 0, 0.55), 0 2px 4px rgba(0, 0, 0, 0.18);
+  transform-origin: 12% 100%;
+}
+.sc-bubble__text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; text-wrap: pretty; }
+.sc-bubble[data-tone="err"] { box-shadow: inset 3px 0 0 var(--sc-err), 0 10px 24px -12px rgba(0, 0, 0, 0.55); }
+.sc-bubble[data-tone="warn"] { box-shadow: inset 3px 0 0 var(--sc-warn), 0 10px 24px -12px rgba(0, 0, 0, 0.55); }
+.sc-bubble__at { display: block; margin-bottom: 2px; color: color-mix(in oklab, var(--sc-ink) 58%, var(--sc-bone)); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sc-bubble[data-fresh] { animation: sc-bubble-in 240ms var(--sc-ease) both; }
+@keyframes sc-bubble-in { from { opacity: 0; transform: translateY(4px) scale(0.96); } to { opacity: 1; transform: none; } }
+
+/* On a narrow stage the bubble steps out under the scene instead of covering it. */
+@container sc-stage (max-width: 459px) {
+  .sc-say { position: static; width: auto; }
+  .sc-bubble { border-radius: 5px 14px 14px 14px; }
+  .sc-bubble__text { -webkit-line-clamp: 4; }
+  .sc-tag { left: 10px; bottom: 9px; gap: 6px; }
+  .sc-tag__name { font-size: 0.875rem; }
+}
+
+/* ---------------------------------------------------------------- narration */
+
+.sc-narr { display: grid; gap: 8px; }
+.sc-narr__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sc-narr__title { margin: 0; font: 600 0.875rem/1.2 var(--f-sans, Inter, system-ui, sans-serif); color: var(--c-text, #fafaf8); }
+.sc-narr__ctl { display: flex; align-items: center; gap: 6px; }
+.sc-narr__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--c-text, #fafaf8) 7%, transparent);
+  color: var(--c-text, #fafaf8);
+  font: 600 0.8125rem/1 var(--f-sans, Inter, system-ui, sans-serif);
+  cursor: pointer;
+  transition: transform var(--k-d-micro, 130ms) var(--sc-ease), background-color var(--k-d-micro, 130ms) var(--sc-ease);
+}
+.sc-narr__btn:hover { background: color-mix(in oklab, var(--c-text, #fafaf8) 11%, transparent); }
+.sc-narr__btn:active { transform: scale(0.96); }
+.sc-narr__btn:focus-visible { outline: 2px solid var(--sc-seal); outline-offset: 2px; }
+.sc-narr__btn svg { width: 15px; height: 15px; }
+@media (pointer: coarse) { .sc-narr__btn { min-height: 44px; } }
+
+.sc-narr__rail { display: grid; margin: 0; padding: 0; list-style: none; border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--k-hair, rgba(255, 255, 255, 0.07)); }
+.sc-narr__row { display: block; }
+.sc-narr__row + .sc-narr__row { border-top: 1px solid var(--k-hair, rgba(255, 255, 255, 0.07)); }
+.sc-narr__pick {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--c-text-2, #a2a8af);
+  font: 400 0.875rem/1.45 var(--f-sans, Inter, system-ui, sans-serif);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--k-d-ui, 220ms) var(--sc-ease);
+}
+.sc-narr__pick:hover { background: color-mix(in oklab, var(--c-text, #fafaf8) 4%, transparent); }
+.sc-narr__pick:focus-visible { outline: 2px solid var(--sc-seal); outline-offset: -2px; }
+.sc-narr__pick[aria-current="true"] { background: color-mix(in oklab, var(--sc-ground) 70%, transparent); color: var(--c-text, #fafaf8); }
+.sc-narr__at { color: var(--c-text-3, #858c95); font-size: 0.8125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sc-narr__what { min-width: 0; text-wrap: pretty; }
+.sc-narr__row[data-outcome="acted"] .sc-narr__at, .sc-narr__row[data-outcome="partial"] .sc-narr__at { color: var(--c-accent-hi, #2dd4a4); }
+.sc-narr__row[data-outcome="failed"] .sc-narr__at { color: var(--sc-err); }
+.sc-narr__row[data-fresh] .sc-narr__pick { background: var(--c-accent-soft, rgba(19, 185, 138, 0.12)); }
+
+.sc-scrub { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; font: 500 0.8125rem/1 var(--f-sans, Inter, system-ui, sans-serif); color: var(--c-text-3, #858c95); }
+.sc-scrub input[type="range"] { width: 100%; min-height: 28px; accent-color: var(--sc-seal); }
+.sc-scrub input[type="range"]:focus-visible { outline: 2px solid var(--sc-seal); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-scene .sc-actor { animation: none !important; }
+  .sc-scene .mc * { animation: none !important; }
+  .sc-bubble[data-fresh] { animation: none; }
+  .sc-narr__pick { transition: none; }
+}
+
+/* ---------------------------------------------------------------- the lab (app/lab/scenes) */
+
+.sc-lab { max-width: 1440px; margin: 0 auto; padding: 32px clamp(16px, 3vw, 40px) 96px; display: grid; gap: 40px; color: var(--c-text, #fafaf8); }
+.sc-lab__head { display: grid; gap: 8px; max-width: 72ch; }
+.sc-lab__head h1 { margin: 0; font: 600 clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem)/1.1 var(--f-display, inherit); letter-spacing: -0.02em; }
+.sc-lab__note { margin: 0; padding: 10px 14px; border-radius: 12px; background: color-mix(in oklab, var(--c-warn, #e8a33a) 14%, transparent); color: var(--c-text, #fafaf8); font-size: 0.9375rem; }
+.sc-lab__sec { display: grid; gap: 16px; }
+.sc-lab__sec h2 { margin: 0; font: 600 1.375rem/1.2 var(--f-display, inherit); letter-spacing: -0.015em; }
+.sc-lab__grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
+.sc-lab__grid--lg { grid-template-columns: repeat(auto-fill, minmax(min(100%, 600px), 1fr)); }
+.sc-lab__cell { display: grid; gap: 8px; margin: 0; }
+.sc-lab__cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; font: 500 0.875rem/1.3 var(--f-sans, inherit); color: var(--c-text-2, #a2a8af); }
+.sc-lab__cap code { font-family: var(--f-mono, monospace); font-size: 0.8125rem; color: var(--c-text, #fafaf8); }
+.sc-lab__real { display: grid; gap: 14px; max-width: 880px; }
+.sc-lab__src { margin: 0; color: var(--c-text-3, #858c95); font-size: 0.8125rem; }
