@@ -1,0 +1,35 @@
+{
+  "readAt": "2026-12-13T15:33:40.968Z",
+  "census": {
+    "at": "2026-12-13T15:25:47.162Z",
+    "minutes": 8,
+    "stale": false,
+    "hot": 190
+  },
+  "listed": 839,
+  "hireable": 30,
+  "byJob": {
+    "rebalancing": 126,
+    "health-factor": 141,
+    "grid-trading": 394,
+    "yield-optimisation": 174,
+    "none": 4
+  },
+  "answeredLastDay": 181,
+  "turns": {
+    "guard-1": 100,
+    "range-1": 100,
+    "yield-1": 100,
+    "grid-1": 0
+  },
+  "graves": {
+    "took": 21,
+    "refused": 112,
+    "unchecked": 1,
+    "ours": 82,
+    "theirs": {
+      "took": 21,
+      "refused": 30
+    }
+  }
+}
