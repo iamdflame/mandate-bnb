@@ -9,7 +9,9 @@ export default function NetworkBadge({ compact = false }: { compact?: boolean })
       <span>
         {/* A narrow header has room for the short name; the network is stated either way. */}
         <span className="x-net__full">BNB Smart Chain</span>
-        <span className="x-net__abbr">BSC</span> <span className="x-net__sep">·</span> {NETWORK.short}
+        <span className="x-net__abbr">BSC</span>
+        {/* Two words side by side, never joined by a middle dot (13 Dec). */}
+        <span className="x-net__net">{NETWORK.short}</span>
         {compact ? null : <span className="x-net__id x-mono"> {NETWORK.chainId}</span>}
       </span>
     </Link>

@@ -99,7 +99,7 @@ export const REFERENCE: ReferenceAgent[] = [
     category: "rebalancing",
     keyEnv: "HOUSE_RANGE_KEY",
     description:
-      "Recenters PancakeSwap V3 positions that have drifted out of range, through RecipientBound, a contract whose mint and collect have no recipient argument: the position and its tokens can only go back to their owner. Sells a position check and a recenter plan over x402 for 0.05 USD1.",
+      "Recenters PancakeSwap V3 positions that have drifted out of range, through RecipientBound, a contract whose mint and collect have no recipient argument: the position and its tokens can only go back to their owner. Sells a position check and a recenter plan, per answer over x402 or as an escrowed job on BNB Chain's ERC-8183 kernel.",
   },
   {
     slug: "grid-1",
@@ -107,7 +107,7 @@ export const REFERENCE: ReferenceAgent[] = [
     category: "grid-trading",
     keyEnv: "HOUSE_GRID_KEY",
     description:
-      "Trades a 25 basis point grid on PancakeSwap V3 WBNB/USDT 0.05% through SwapBound, which fixes the pair and pays only the principal. Its window, fills, win rate and drawdown, is read from the contract's own events, losses included. Sells the window and its next signal over x402 for 0.05 USD1.",
+      "Trades a 25 basis point grid on PancakeSwap V3 WBNB/USDT 0.05% through SwapBound, which fixes the pair and pays only the principal. Its window, fills, win rate and drawdown, is read from the contract's own events, losses included. Sells the window and its next signal, per answer over x402 or as an escrowed job on BNB Chain's ERC-8183 kernel.",
   },
   {
     slug: "yield-1",
@@ -115,7 +115,7 @@ export const REFERENCE: ReferenceAgent[] = [
     category: "yield-optimisation",
     keyEnv: "HOUSE_YIELD_KEY",
     description:
-      "Compares USDT supply rates on Venus and Aave at the current block and supplies only where the call credits the caller. Sells a wallet's idle cash and placement report over x402 for 0.05 USD1.",
+      "Compares USDT supply rates on Venus and Aave at the current block and supplies only where the call credits the caller. Sells a wallet's idle cash and placement report, per answer over x402 or as an escrowed job on BNB Chain's ERC-8183 kernel.",
   },
   {
     slug: "guard-1",
@@ -123,11 +123,23 @@ export const REFERENCE: ReferenceAgent[] = [
     category: "health-factor",
     keyEnv: "HOUSE_GUARD_KEY",
     description:
-      "Reads a Venus account's health factor with Venus's own oracle and repays the account's own debt under its trigger, through a session that cannot borrow. Sells a health factor report and repayment advice over x402 for 0.05 USD1.",
+      "Reads a Venus account's health factor with Venus's own oracle and repays the account's own debt under its trigger, through a session that cannot borrow. Sells a health factor report and repayment advice, per answer over x402 or as an escrowed job on BNB Chain's ERC-8183 kernel.",
   },
 ];
 
 export const referenceBySlug = (slug: string): ReferenceAgent | null => REFERENCE.find((r) => r.slug === slug) ?? null;
+
+/**
+ * One of our four's description as its registration serves it now, by token
+ * id; null for anyone else's. The crawl keeps the words it read at the time,
+ * and ours said "for 0.05 USD1" beside a $0.01 escrowed job until the next
+ * read (13 Dec): for our own agents the served words are the source.
+ */
+export function referenceDescriptionFor(tokenId: string): string | null {
+  const regs = referenceRegistrations();
+  const slug = Object.keys(regs).find((k) => regs[k]?.tokenId === tokenId);
+  return slug ? (referenceBySlug(slug)?.description ?? null) : null;
+}
 
 export interface ReferenceRegistration {
   tokenId: string;

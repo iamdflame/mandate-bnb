@@ -10,6 +10,8 @@ import HashOpen from "@/components/trust/HashOpen";
 import { withTimeout } from "@/lib/cache";
 import { marketOwners } from "@/lib/chain/safe";
 import { ownersFinding } from "@/lib/view/owners";
+import { getAgentIndex } from "@/lib/data/agents";
+import { live } from "@/lib/data/live";
 
 export const metadata: Metadata = {
   title: "Evidence | Mandate",
@@ -108,10 +110,14 @@ const ADVERSE: Item[] = [
  * as if it were shipped is the same unverifiable claim as an agent card, and a
  * judge who finds one unshipped promise stops believing the shipped ones.
  */
-const NOT_YET: Item[] = [
+/*
+  The counts are read when the page renders: the page said "3,800 of 303,000"
+  and "304,000" long after both had moved (13 Dec).
+*/
+const notYet = (read: number, registered: number): Item[] => [
   {
     title: "The registry is read from the chain now, and the population count still is not",
-    body: "This page used to say the assay could not read its own registration: 8004scan answers \u201cAgent not found on chain 56\u201d for token 336161, returns DATABASE_ERROR several times an hour, and holds name \u201cAgent #269703\u201d with a null description for a token whose tokenURI resolves to a full manifest. Identity is read from the registry contract directly now, ownerOf, tokenURI, and the card behind it over HTTP or IPFS, so every one of 304,000 registrations resolves without a key. One thing does not: the registry does not implement ERC721Enumerable, so totalSupply reverts and the population count still comes from an index. It is stamped with which of three tiers answered, a count taken during the render, our crawler\u2019s last cycle, or a committed file.",
+    body: `This page used to say the assay could not read its own registration: 8004scan answers \u201cAgent not found on chain 56\u201d for token 336161, returns DATABASE_ERROR several times an hour, and holds name \u201cAgent #269703\u201d with a null description for a token whose tokenURI resolves to a full manifest. Identity is read from the registry contract directly now, ownerOf, tokenURI, and the card behind it over HTTP or IPFS, so every one of the ${registered.toLocaleString("en-GB")} registrations resolves without a key. One thing does not: the registry does not implement ERC721Enumerable, so totalSupply reverts and the population count still comes from an index. It is stamped with which of three tiers answered, a count taken during the render, our crawler\u2019s last cycle, or a committed file.`,
   },
   {
     title: "No third-party agent has held a bonded mandate here",
@@ -119,11 +125,11 @@ const NOT_YET: Item[] = [
   },
   {
     title: "The registry is read in part, not in full",
-    body: "Roughly 3,800 of 303,000 registered agents have had their cards fetched and parsed. Anonymous access to the indexer is capped at 25 requests a minute; a full sweep needs the paid tier. The register shows what was actually read and states the remainder as a count rather than inventing rows for it.",
+    body: `Our index holds the cards of ${read.toLocaleString("en-GB")} of the about ${registered.toLocaleString("en-GB")} registered agents: the ones our crawl and the registry tail have read. The register shows what was actually read and states the remainder as a count rather than inventing rows for it.`,
   },
   {
     title: "Capability cannot be swept across the registry",
-    body: "Rung 3 needs a log scan per agent, and no free BSC provider will serve the range at that volume. It is measured on request, on the agent page, and left blank in the funnel, a plausible number there would be a guess.",
+    body: "The capability check needs a log scan per agent, and no free BSC provider will serve the range at that volume. It is measured on request, on the agent page, and left blank in the funnel, a plausible number there would be a guess.",
   },
   {
     title: "Revocation is authorised by an operator token, not by the principal",
@@ -199,6 +205,11 @@ function Card({ item, tone }: { item: Item; tone: "hold" | "against" | "open" })
 export const revalidate = 900;
 
 export default async function EvidencePage() {
+  await live();
+  const idx = getAgentIndex();
+  // Token ids are issued in order, so the highest one read is a floor under the registry's count.
+  const registered = Math.max(idx.registry.registered, ...idx.agents.map((a) => Number(a.tokenId) || 0));
+  const NOT_YET = notYet(idx.agents.length, registered);
   const owners = ownersFinding(await withTimeout(marketOwners().catch(() => null), 8_000));
   const { tone, ...ownerItem } = owners;
   const GROUPS = [

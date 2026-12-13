@@ -161,7 +161,7 @@ export async function marketAgent(tokenId: string): Promise<MarketAgent | null> 
 }
 
 /** The four jobs: how many agents can be hired for each now, and the lowest price among them. */
-export async function marketJobs(): Promise<{ job: Category; label: string; ready: number; listed: number; from: string | null; browse: string }[]> {
+export async function marketJobs(): Promise<{ job: Category; label: string; ready: number; listed: number; from: string | null; fromUsd: number | null; browse: string }[]> {
   const all = await loaded();
   return CATEGORIES.map((c) => {
     const here = all.filter((l) => l.category === c);
@@ -170,6 +170,7 @@ export async function marketJobs(): Promise<{ job: Category; label: string; read
       .map((x) => ({ usd: hirePriceUsd(x.l, x.v), label: card(x.l, x.v).price }))
       .filter((x) => x.usd !== null)
       .sort((a, b) => a.usd! - b.usd!)[0];
-    return { job: c, label: CATEGORY_LABEL[c], ready: ready.length, listed: here.length, from: cheapest?.label ?? null, browse: `${SITE}/agents?category=${c}` };
+    // `from` is the cheapest hire as its token reads ("0.01 $U"); `fromUsd` the same in dollars, which the pages show.
+    return { job: c, label: CATEGORY_LABEL[c], ready: ready.length, listed: here.length, from: cheapest?.label ?? null, fromUsd: cheapest?.usd ?? null, browse: `${SITE}/agents?category=${c}` };
   });
 }

@@ -97,7 +97,6 @@ export default async function StatusPage() {
   const spanTo = Date.now();
   const spanFrom = up?.since ? Math.max(Date.parse(up.since), spanTo - 14 * 86_400_000) : spanTo - 14 * 86_400_000;
   const at = (iso: string) => Math.min(100, Math.max(0, ((Date.parse(iso) - spanFrom) / Math.max(1, spanTo - spanFrom)) * 100));
-  const passing = checks.filter((c) => c.ok).length;
   const boxWord = (b: Box, kind: "req" | "def") => (b.state === "done" ? (kind === "req" ? "met" : "true") : b.state === "partly" ? "part way" : kind === "req" ? "not met" : "not yet");
   const boxTone = (b: Box) => (b.state === "done" ? "pass" : b.state === "partly" ? "warn" : "fail");
 
@@ -106,8 +105,12 @@ export default async function StatusPage() {
       <div className="tr">
         <HashOpen />
         <TrustHead
-          title={ok ? (upkeepOk ? "Everything is working." : "The marketplace is working.") : "Something is not working."}
-          lede="Each check reads what a page needs, from the chain and from our own services, every five minutes."
+          title={ok ? (upkeepOk ? "Everything is working." : "Hiring works.") : "Something a buyer needs is not working."}
+          lede={
+            ok && !upkeepOk
+              ? `${upkeep.filter((c) => !c.ok).length} of our ${upkeep.length} upkeep checks ${upkeep.filter((c) => !c.ok).length === 1 ? "is" : "are"} red. That stops our own agents or tests, not anyone's hire.`
+              : "Each check reads what a page needs, from the chain and from our own services, every five minutes."
+          }
           art={
             <div className="tr-pulse" data-ok={ok ? "1" : "0"} aria-hidden="true">
               <div className="tr-pulse__ring" />
@@ -121,9 +124,17 @@ export default async function StatusPage() {
           }
           source={
             <>
+              {/* Both counts, each beside what it decides: "7 of 9 working" sat under "The marketplace is working." (13 Dec). */}
               <span>
-                Read at {new Date(checkedAt).toUTCString().slice(17, 22)} UTC, {passing} of {checks.length} working
+                Read at {new Date(checkedAt).toUTCString().slice(17, 22)} UTC: hiring {site.filter((c) => c.ok).length} of {site.length} working, our upkeep {upkeep.filter((c) => c.ok).length} of {upkeep.length}
               </span>
+              {up && up.samples > 0 ? (
+                <span>
+                  <a className="k-link" href="#history">
+                    Hiring worked in {(100 * (up.siteRatio ?? 0)).toFixed(1)}% of the last {up.samples} samples
+                  </a>
+                </span>
+              ) : null}
               <span>Commit {commit}</span>
               <span>checked {new Date().toISOString().slice(0, 19).replace("T", " ")} UTC</span>
             </>

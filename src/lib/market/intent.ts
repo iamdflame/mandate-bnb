@@ -28,6 +28,8 @@ const VOCAB: Record<Category, [RegExp, number][]> = {
     [/\byield\b|\bapy\b|\bapr\b/, 3],
     [/\bstablecoin|\bstable\b|\busdt\b|\busd1\b|\busdc\b/, 1],
     [/\bearn|\binterest|\bsavings?\b|\bidle\b/, 2],
+    // How people ask for yield without the word: "make money on my USDT" found nothing (13 Dec).
+    [/\bmake money|\bmoney\b|\bprofit|\bpassive income|\bincome\b|\breturns?\b|\bgrow (my|it)\b|\bwork for me\b/, 2],
     [/\bfarm|\bvault|\bcompound|\bstak/, 2],
     [/\boptimi[sz]e|\bbetter rate|\bbest rate/, 1],
   ],

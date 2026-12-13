@@ -20,6 +20,8 @@ import { viewGraveCounts } from "@/lib/view/trust";
 import { recentLeashes } from "@/lib/leash/store";
 import { isTeam } from "@/lib/team";
 import { answeredAgo, poseOf } from "@/lib/view/state";
+import { houseActivity, type HouseRun } from "@/lib/house/runs";
+import { usdText } from "@/lib/view/agent";
 
 export const metadata: Metadata = {
   title: "MANDATE | BNB Smart Chain Agent Marketplace",
@@ -62,7 +64,7 @@ const since = (iso: string | null) => {
  * with its own transactions, the leash, and what failed.
  */
 export default async function Home() {
-  const [home, market, jobs, graves, founders, leashes] = await Promise.all([
+  const [home, market, jobs, graves, founders, leashes, activity] = await Promise.all([
     viewHome(),
     viewMarket({ view: "ready", limit: 50 }),
     viewJobs(),
@@ -70,13 +72,16 @@ export default async function Home() {
     // Each founder as the marketplace last read it. They used to be looked up in the first fifty ready agents, so one further down was drawn "not answering" while it answered.
     Promise.all(FOUNDERS.map((f) => withTimeout(viewAgent(f.id).catch(() => null), 4_000))),
     withTimeout(recentLeashes(20).catch(() => null), 4_000),
+    withTimeout(houseActivity().catch(() => null), 4_000),
   ]);
   /*
     The receipt a leash is worth: a wallet we do not operate gave an agent a
     leash, the agent acted through it, and the owner took it back. The latest
     one that did all three is shown with its transactions; ours never are.
   */
-  const receipt = (leashes ?? []).find((l) => !isTeam(l.wallet) && !(l.owner && isTeam(l.owner)) && l.firstActTx && l.revokeTx) ?? null;
+  const outsideLeashes = (leashes ?? []).filter((l) => !isTeam(l.wallet) && !(l.owner && isTeam(l.owner)) && l.firstActTx && l.revokeTx);
+  // The section pitches Guard-1, so its proof is Guard-1's where one exists; another agent's is said as that agent's (13 Dec).
+  const receipt = outsideLeashes.find((l) => l.slug === "guard-1") ?? outsideLeashes[0] ?? null;
   await withTimeout(warm(["testnet-sellers"]).catch(() => undefined), 4_000);
   // Agents a visitor can hire free on BNB's testnet, in test $U: counted apart, never added to mainnet's figure.
   const testnetReady = testnetListings().filter((a) => a.hireable).length;
@@ -84,8 +89,24 @@ export default async function Home() {
   const byReady = [...jobs].sort((a, b) => b.ready - a.ready);
   const byId = new Map(FOUNDERS.map((f, i) => [f.id, founders[i] ?? ready.find((a) => a.tokenId === f.id)] as const));
   const hireable = home.stages.find((s) => s.key === "hireable")?.n ?? market.ready;
-  const r = home.receipt;
-  const hiredId = r?.tokenId ?? "344119";
+  /*
+    The hero shows a hire only while it is news: under 48 hours old. An older
+    one read as a dead market ("Latest hire, 11 days ago" under a pulsing live
+    dot, 13 Dec), so it moves to the record and the hero shows what our
+    agents last did instead, from their own run records. A dot pulses only
+    for something under 15 minutes old.
+  */
+  const ageMin = (iso: string | null | undefined) => (iso ? (Date.now() - Date.parse(iso)) / 60_000 : Infinity);
+  const latestHire = home.receipt;
+  const r = latestHire && ageMin(latestHire.at) < 48 * 60 ? latestHire : null;
+  const SLUG_ID: Record<string, string> = { "range-1": "344119", "grid-1": "344121", "yield-1": "344122", "guard-1": "344123" };
+  const beats = Object.entries(activity ?? {})
+    .map(([slug, a]) => ({ slug, id: SLUG_ID[slug], run: a.last as HouseRun | null }))
+    .filter((b): b is { slug: string; id: string; run: HouseRun } => Boolean(b.id && b.run && b.run.mode === "live" && b.run.outcome !== "skipped"))
+    .sort((a, b) => Date.parse(b.run.at) - Date.parse(a.run.at))
+    .slice(0, 3);
+  // Someone is on a leash only while a hire is news; otherwise every founder stands in its own pose.
+  const hiredId = r?.tokenId ?? null;
 
   // The stage, in a 640 x 560 box: founders on a lit floor, the latest hire holding one on the leash.
   const SPOTS: Record<string, { x: number; y: number; size: number; z: number }> = {
@@ -95,9 +116,9 @@ export default async function Home() {
     "344119": { x: 204, y: 286, size: 226, z: 3 },
     "344123": { x: 446, y: 330, size: 172, z: 2 },
   };
-  const hired = SPOTS[hiredId] ?? SPOTS["344119"];
+  const hired = (hiredId && SPOTS[hiredId]) || SPOTS["344119"]!;
   const hiredJob = FOUNDERS.find((f) => f.id === hiredId)?.job ?? "rebalancing";
-  const ring = anchors({ job: hiredJob, seed: hiredId, state: "leashed", house: true, size: hired.size }).ring as [number, number];
+  const ring = anchors({ job: hiredJob, seed: hiredId ?? "344119", state: "leashed", house: true, size: hired.size }).ring as [number, number];
   const collar = { x: hired.x + ((ring[0] - 8) / 104) * hired.size, y: hired.y + ((ring[1] - 10) / 104) * hired.size };
   const leashFrom = { x: 236, y: 178 };
   const leash = `M ${leashFrom.x} ${leashFrom.y} C ${leashFrom.x + 70} ${leashFrom.y + 170}, ${collar.x + 190} ${collar.y + 30}, ${collar.x} ${collar.y}`;
@@ -112,7 +133,7 @@ export default async function Home() {
         <div className="k-wrap k-wrap--wide h-hero__grid">
           <div className="h-hero__copy">
             <p className="h-live k-rise" style={{ ["--i" as string]: 0 }}>
-              <span className="k-dot k-dot--live" aria-hidden="true" />
+              <span className={`k-dot ${home.censusMinutes !== null && home.censusMinutes <= 15 ? "k-dot--live" : "k-dot--ready"}`} aria-hidden="true" />
               <span>
                 <strong className="k-num">{hireable}</strong> agents ready to hire on mainnet
                 {testnetReady ? (
@@ -126,6 +147,20 @@ export default async function Home() {
               </span>
               {home.censusMinutes !== null ? <span className="h-live__age">checked {home.censusMinutes < 60 ? `${Math.max(1, home.censusMinutes)} min` : `${Math.round(home.censusMinutes / 60)} h`} ago</span> : null}
             </p>
+            {/* On a phone the stage falls below the fold, so our four stand here, small, in the poses their last calls show (13 Dec). */}
+            <ul className="h-cast" aria-label="Our four agents">
+              {FOUNDERS.map((f) => {
+                const a = byId.get(f.id);
+                return (
+                  <li key={f.id}>
+                    <Link href={`/agents/${f.id}`} className="h-cast__a" data-job={f.job}>
+                      <Agent job={f.job} seed={f.id} house size={52} state={a ? poseOf(a) : "dozing"} slot="cast" />
+                      <span>{f.name}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
             {/* The brief's front door (docs/frontendprompt.md 8): what the place is, then one box for what you need. */}
             <h1 className="k-mega h-hero__h k-rise" id="h-hero" style={{ ["--i" as string]: 1 }}>
               Find an agent.
@@ -155,7 +190,9 @@ export default async function Home() {
                       <Link href={`/agents?q=${encodeURIComponent(JOB_COPY[j.job].ask)}`} className="h-job-chip" data-job={j.job}>
                         <Agent job={j.job} seed={f.id} house size={30} state="ready" slot="chip" />
                         <span>{JOB_COPY[j.job].want}</span>
-                        <span className="h-job-chip__n k-num">{j.ready}</span>
+                        <span className="h-job-chip__n k-num" aria-label={`${j.ready} ready to hire`}>
+                          {j.ready} ready
+                        </span>
                       </Link>
                     </li>
                   );
@@ -180,11 +217,13 @@ export default async function Home() {
             <div className="h-stage__box">
               <div className="h-stage__cast">
               <div className="h-stage__floor" aria-hidden="true" />
-              <svg className="h-stage__leash" viewBox="0 0 640 560" aria-hidden="true" focusable="false">
-                <path className="h-stage__case" d={leash} pathLength={1} />
-                <path d={leash} pathLength={1} />
-                <circle cx={collar.x} cy={collar.y} r="4.5" />
-              </svg>
+              {hiredId ? (
+                <svg className="h-stage__leash" viewBox="0 0 640 560" aria-hidden="true" focusable="false">
+                  <path className="h-stage__case" d={leash} pathLength={1} />
+                  <path d={leash} pathLength={1} />
+                  <circle cx={collar.x} cy={collar.y} r="4.5" />
+                </svg>
+              ) : null}
               {FOUNDERS.map((f, i) => {
                 const s = SPOTS[f.id];
                 const a = byId.get(f.id);
@@ -209,11 +248,11 @@ export default async function Home() {
               {r ? (
                 <article className="h-receipt k-panel k-panel--float" aria-label="The latest hire">
                   <p className="h-receipt__k">
-                    <span className="k-dot k-dot--live" aria-hidden="true" /> Latest hire, {since(r.at) ?? "recently"}
+                    <span className={`k-dot ${ageMin(r.at) <= 15 ? "k-dot--live" : "k-dot--ready"}`} aria-hidden="true" /> Latest hire, {since(r.at) ?? "recently"}
                   </p>
                   <p className="h-receipt__who">
                     <Link href={`/agents/${r.tokenId}`}>{r.agent}</Link>
-                    <span className="h-receipt__price k-num">{/^\d+$/.test(String(r.budget)) ? `${formatUnits(BigInt(r.budget), 18)} $U` : r.budget}</span>
+                    <span className="h-receipt__price k-num">{/^\d+$/.test(String(r.budget)) ? usdText(Number(formatUnits(BigInt(r.budget), 18))) : r.budget}</span>
                   </p>
                   <ol className="h-receipt__steps">
                     {r.steps.map((s, i) => (
@@ -234,6 +273,40 @@ export default async function Home() {
                     <Link className="k-link" href={`/hires/${r.jobId}`}>
                       See this hire
                     </Link>
+                  </p>
+                </article>
+              ) : beats.length ? (
+                <article className="h-receipt h-beat k-panel k-panel--float" aria-label="What our agents last did">
+                  <p className="h-receipt__k">
+                    <span className={`k-dot ${ageMin(beats[0]!.run.at) <= 15 ? "k-dot--live" : "k-dot--ready"}`} aria-hidden="true" /> Our agents, last at work
+                  </p>
+                  <ol className="h-beat__runs">
+                    {beats.map((b) => {
+                      const f = FOUNDERS.find((x) => x.id === b.id)!;
+                      const tx = b.run.txs[0]?.tx ?? null;
+                      return (
+                        <li key={b.slug}>
+                          <span className="h-beat__who">
+                            <Link href={`/agents/${b.id}`}>{f.name}</Link>
+                            <span className="h-beat__at">{since(b.run.at)}</span>
+                          </span>
+                          <span className="h-beat__what">{b.run.reason}</span>
+                          {tx ? (
+                            <a className="k-mono h-receipt__tx" href={`https://bscscan.com/tx/${tx}`} target="_blank" rel="noreferrer" aria-label={`${f.name}'s transaction on BscScan`}>
+                              {short(tx)}
+                            </a>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  <p className="h-receipt__note">
+                    On our demo account, from their own run records.{" "}
+                    {latestHire ? (
+                      <Link className="k-link" href={`/hires/${latestHire.jobId}`}>
+                        Latest hire: {since(latestHire.at)}
+                      </Link>
+                    ) : null}
                   </p>
                 </article>
               ) : null}
@@ -274,7 +347,7 @@ export default async function Home() {
                         <span className="k-num">
                           <strong>{j.ready}</strong> of {j.listed} ready
                         </span>
-                        {j.from ? <span className="k-num">from {j.from}</span> : null}
+                        {j.fromUsd !== null && j.fromUsd !== undefined ? <span className="k-num">from {usdText(j.fromUsd)}</span> : j.from ? <span className="k-num">from {j.from}</span> : null}
                       </span>
                     </span>
                   </Link>
@@ -389,7 +462,7 @@ export default async function Home() {
             </dl>
             {receipt ? (
               <p className="h-leash__receipt">
-                On {new Date(receipt.grantedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })} a wallet we do not run put {receipt.slug === "yield-1" ? "Yield-1" : "Guard-1"} on a leash of {receipt.dailyUsdt} USDT a day. It{" "}
+                {receipt.slug === "guard-1" ? "" : "The same leash, on another of ours: "}On {new Date(receipt.grantedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })} a wallet we do not run put {receipt.slug === "yield-1" ? "Yield-1" : "Guard-1"} on a leash of {receipt.dailyUsdt} USDT a day. It{" "}
                 <a href={`https://bscscan.com/tx/${receipt.firstActTx}`} target="_blank" rel="noreferrer">
                   {receipt.slug === "yield-1" ? "supplied the wallet's USDT to Venus" : "repaid the wallet's Venus debt"}
                 </a>
@@ -401,7 +474,7 @@ export default async function Home() {
               </p>
             ) : null}
             <div className="k-row">
-              <Link href="/leash" className="k-btn k-btn--primary">
+              <Link href="/leash" className="k-btn">
                 Put Guard-1 on a leash <ArrowRight size={16} className="k-btn__go" aria-hidden="true" />
               </Link>
               <Link href="/agents/344123" className="k-btn k-btn--ghost">

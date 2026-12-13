@@ -47,6 +47,7 @@ import { kernelRecordFor } from "@/lib/escrow/kernel-record";
 import { recordDetail, recordLine } from "@/lib/view/record";
 import { fixtureDir } from "@/lib/view/fixtures";
 import { viewAgent } from "@/lib/view/market";
+import { referenceDescriptionFor } from "@/lib/house";
 import { hireWords, optionWords, payOptions, workView } from "@/lib/view/agent";
 import RevealAfter from "@/components/k/RevealAfter";
 
@@ -188,7 +189,9 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
   const slug = slugOf;
   const leash = slug ? HOUSE_LEASHES.find((h) => h.slug === slug) : undefined;
   const pp = priceParts(l);
-  const said = sentences(agent.description);
+  // Ours in the words their registration serves now; everyone else in the words the crawl read.
+  const description = referenceDescriptionFor(l.tokenId) ?? agent.description;
+  const said = sentences(description);
   const shownSaid = said.slice(0, 5);
   const alternatives = l.category ? `/agents?category=${l.category}&hireable=1` : "/agents?hireable=1";
 
@@ -508,7 +511,7 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
                 {said.length > shownSaid.length ? (
                   <details className="mk-more">
                     <summary>Read its full description</summary>
-                    <p className="k-body">{agent.description}</p>
+                    <p className="k-body">{description}</p>
                   </details>
                 ) : null}
                 {l.copies > 1 ? (

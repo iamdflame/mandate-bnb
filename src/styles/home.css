@@ -3,6 +3,9 @@
 /* --- hero ------------------------------------------------------------- */
 .h-hero { position: relative; overflow: clip; padding-block: clamp(32px, 5vw, 64px) clamp(56px, 7vw, 96px); }
 .h-hero__pool { position: absolute; inset: -20% -10% auto; height: 120%; pointer-events: none; background: radial-gradient(42% 38% at 72% 42%, rgba(19, 185, 138, 0.16), transparent 70%), radial-gradient(30% 30% at 20% 10%, rgba(60, 196, 180, 0.07), transparent 70%); }
+/* The front door settles in under a second, and the box you type in never blurs: it took 2.6 s with the form blurred at 150 ms (13 Dec). */
+.h-hero .k-rise { animation-duration: 560ms; }
+.h-hero .h-ask.k-rise { animation-name: k-settle; }
 .h-hero__grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: center; }
 .h-hero__copy { display: flex; flex-direction: column; gap: 22px; }
 .h-hero__h { max-width: 15ch; font-size: clamp(3rem, 6vw, 5.75rem); }
@@ -25,7 +28,7 @@
 .h-job-chip:hover .k-char { transform: translateY(-2px) rotate(-6deg); }
 /* The brief's own examples are longer than a two-column chip: they wrap to a second line rather than lose their end (9 Dec). */
 .h-job-chip > span:nth-child(2) { flex: 1; min-width: 0; line-height: 1.25; text-wrap: balance; }
-.h-job-chip__n { flex: none; min-width: 26px; height: 22px; padding: 0 7px; border-radius: 999px; display: grid; place-items: center; font-size: 0.75rem; font-weight: 600; color: var(--c-text); background: rgba(255, 255, 255, 0.07); }
+.h-job-chip__n { flex: none; min-width: 26px; height: 24px; padding: 0 9px; white-space: nowrap; border-radius: 999px; display: grid; place-items: center; font-size: 0.75rem; font-weight: 600; color: var(--c-text); background: rgba(255, 255, 255, 0.07); }
 .h-job-chip[data-job="rebalancing"]:hover .h-job-chip__n { background: color-mix(in oklab, var(--c-cat-rebalance) 26%, transparent); }
 .h-job-chip[data-job="grid-trading"]:hover .h-job-chip__n { background: color-mix(in oklab, var(--c-cat-grid) 26%, transparent); }
 .h-job-chip[data-job="yield-optimisation"]:hover .h-job-chip__n { background: color-mix(in oklab, var(--c-cat-yield) 26%, transparent); }
@@ -37,7 +40,7 @@
 .h-stage__cast { position: absolute; inset: 0; }
 .h-stage__floor { position: absolute; left: 4%; right: 2%; top: 46%; bottom: 0; border-radius: 50%; background: radial-gradient(50% 50% at 50% 50%, rgba(19, 185, 138, 0.14), rgba(19, 185, 138, 0.03) 55%, transparent 72%); animation: k-fade 1.2s var(--k-ease) both; }
 .h-stage__floor::before { content: ""; position: absolute; inset: 22% 10%; border-radius: 50%; background: radial-gradient(50% 50% at 50% 50%, rgba(255, 255, 255, 0.05), transparent 70%); }
-.h-founder { position: absolute; margin: 0; display: flex; flex-direction: column; align-items: center; animation: h-drop 900ms var(--k-ease) both; animation-delay: calc(240ms + var(--i) * 110ms); }
+.h-founder { position: absolute; margin: 0; display: flex; flex-direction: column; align-items: center; animation: h-drop 640ms var(--k-ease) both; animation-delay: calc(40ms + var(--i) * 60ms); }
 .h-founder__link { display: block; width: 100%; border-radius: 24px; }
 .h-founder__link .k-char { width: 100% !important; height: auto !important; aspect-ratio: 1; transition: transform 420ms var(--k-ease); }
 .h-founder__link:hover .k-char { transform: translateY(-6px); }
@@ -45,22 +48,32 @@
 .h-founder__name { font: 600 0.875rem/1 var(--f-display); color: var(--c-text); letter-spacing: -0.01em; }
 .h-founder__state { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--c-text-3); }
 .h-stage__leash { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 5; pointer-events: none; }
-.h-stage__leash path { fill: none; stroke: var(--c-accent-hi); stroke-width: 2.4; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(45, 212, 164, 0.55)); stroke-dasharray: 1; stroke-dashoffset: 1; animation: h-leash 1100ms var(--k-ease-in-out) 1050ms forwards; }
+.h-stage__leash path { fill: none; stroke: var(--c-accent-hi); stroke-width: 2.4; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(45, 212, 164, 0.55)); stroke-dasharray: 1; stroke-dashoffset: 1; animation: h-leash 480ms var(--k-ease-in-out) 400ms forwards; }
 .h-stage__leash path.h-stage__case { stroke: #06140f; stroke-width: 6; filter: none; opacity: 0.85; }
-.h-stage__leash circle { stroke: #06140f; stroke-width: 2; fill: var(--c-accent-hi); opacity: 0; animation: k-fade 300ms var(--k-ease) 2050ms forwards; }
+.h-stage__leash circle { stroke: #06140f; stroke-width: 2; fill: var(--c-accent-hi); opacity: 0; animation: k-fade 180ms var(--k-ease) 700ms forwards; }
 /* Above the leash, which starts under it: drawn on top, the line ran through its text (9 Dec). */
-.h-receipt { position: absolute; left: 0; top: 2%; z-index: 6; width: min(320px, 56%); padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 10px; border-radius: 18px; animation: h-card 800ms var(--k-ease) 700ms both; }
+.h-receipt { position: absolute; left: 0; top: 2%; z-index: 6; width: min(320px, 56%); padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 10px; border-radius: 18px; animation: h-card 560ms var(--k-ease) 220ms both; }
 .h-receipt__k { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.75rem; color: var(--c-text-3); }
 .h-receipt__who { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; }
 .h-receipt__who a { font: 600 1.0625rem/1.2 var(--f-display); color: var(--c-text); text-decoration: none; letter-spacing: -0.015em; }
 .h-receipt__who a:hover { color: var(--c-accent-hi); }
 .h-receipt__price { font: 600 0.9375rem/1 var(--f-mono); color: var(--c-text); }
 .h-receipt__steps { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 10px 0 0; list-style: none; border-top: 1px solid var(--k-hair); }
-.h-receipt__steps li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; font-size: 0.8125rem; color: var(--c-text-2); animation: k-rise 600ms var(--k-ease) both; animation-delay: calc(1500ms + var(--i) * 260ms); }
+.h-receipt__steps li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; font-size: 0.8125rem; color: var(--c-text-2); animation: k-rise 420ms var(--k-ease) both; animation-delay: calc(380ms + var(--i) * 70ms); }
 .h-receipt__tick { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: var(--c-accent-ink); background: var(--c-accent-hi); box-shadow: 0 0 0 4px rgba(45, 212, 164, 0.14); }
 .h-receipt__tx { color: var(--c-text-3); text-decoration: none; font-size: 0.75rem; }
 .h-receipt__tx:hover { color: var(--c-accent-hi); }
-.h-receipt__note { margin: 0; font-size: 0.75rem; line-height: 1.45; color: var(--c-text-3); }
+.h-receipt__note { margin: 0; font-size: 0.8125rem; line-height: 1.45; color: var(--c-text-3); }
+/* What our agents last did, when no hire is news: each its own run record, newest first. */
+.h-beat__runs { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 10px 0 0; list-style: none; border-top: 1px solid var(--k-hair); }
+.h-beat__runs li { display: flex; flex-direction: column; gap: 3px; animation: k-rise 420ms var(--k-ease) both; animation-delay: calc(380ms + var(--i, 0) * 70ms); }
+.h-beat__who { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.h-beat__who a { font: 600 0.9375rem/1.2 var(--f-display); color: var(--c-text); text-decoration: none; letter-spacing: -0.01em; }
+.h-beat__who a:hover { color: var(--c-accent-hi); }
+.h-beat__at { font-size: 0.8125rem; color: var(--c-text-3); white-space: nowrap; }
+.h-beat__what { font-size: 0.875rem; line-height: 1.4; color: var(--c-text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Our four, small, for a phone: hidden where the stage shows them. */
+.h-cast { display: none; }
 
 @keyframes h-drop { from { opacity: 0; transform: translateY(-28px) scale(0.92); } 60% { opacity: 1; transform: translateY(3px) scale(1.01); } to { opacity: 1; transform: none; } }
 @keyframes h-leash { to { stroke-dashoffset: 0; } }
@@ -169,9 +182,18 @@
 }
 @media (max-width: 640px) {
   .h-hero { padding-top: 20px; }
-  .h-live { border-radius: 16px; padding: 10px 14px; }
-  .h-live__age { flex-basis: 100%; padding-left: 20px; }
+  /* The pill's dot sat alone on its own line, the pill 111 px tall (13 Dec): a grid keeps it beside the first line. */
+  .h-live { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 2px; border-radius: 16px; padding: 10px 14px; }
+  .h-live > .k-dot { align-self: start; margin-top: 6px; }
+  .h-live__age { grid-column: 2; padding-left: 0; }
   .h-live__age::before { display: none; }
+  .h-cast { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0 0; padding: 0; list-style: none; }
+  .h-cast li { flex: 1; min-width: 0; }
+  .h-cast__a { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; font: 600 0.8125rem/1.2 var(--f-display); color: var(--c-text-2); text-decoration: none; }
+  .h-cast__a .k-char { transition: transform 320ms var(--k-ease); }
+  .h-cast__a:active .k-char { transform: scale(0.94); }
+  .h-stage__cast { display: none; }
+  .h-stage__box { aspect-ratio: auto; }
   /* On a phone the input is its own field and the button sits under it, full width: squeezed into one box, they collided (9 Dec). */
   .h-ask__field { flex-direction: column; align-items: stretch; gap: 10px; padding: 0; min-height: 0; background: none; box-shadow: none; }
   .h-ask__field:focus-within { box-shadow: none; }

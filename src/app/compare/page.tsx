@@ -63,11 +63,14 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
   const hires = hc?.byTokenId;
   const all = listings(hires, hc?.settled, hc?.delivery);
   /*
-    With nothing picked, the two agents the market ranks first for keeping a
-    loan safe, both hireable now: it showed a fixed pair that had both
-    stopped answering (13 Dec).
+    With nothing picked, the two outside agents the market ranks first for
+    keeping a loan safe, both hireable now: it showed a fixed pair that had
+    both stopped answering (13 Dec).
   */
-  const example = applyQuery(all, parseQuery({ q: "", category: "health-factor", view: "ready" })).shown.slice(0, 2).map((l) => l.tokenId);
+  // Two outside agents where there are two, so the example is not ours set against someone else's.
+  const ranked = applyQuery(all, parseQuery({ q: "", category: "health-factor", view: "ready" })).shown;
+  const outside = ranked.filter((l) => !hirePath(l).ours);
+  const example = (outside.length >= 2 ? outside : ranked).slice(0, 2).map((l) => l.tokenId);
   const picked = [...new Set(fromIds.length ? fromIds : fromSlots.length ? fromSlots : example)].slice(0, SLOTS);
   const usingDefault = !fromIds.length && !fromSlots.length;
   const chosen = picked
@@ -145,7 +148,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
       >
         {usingDefault && cols.length >= 2 ? (
           <p className="k-small">
-            An example: the two agents ranked first for keeping a loan safe. Pick your own with Compare on any agent in{" "}
+            An example: two agents from other builders, ranked first for keeping a loan safe. Pick your own with Compare on any agent in{" "}
             <Link className="k-link" href="/agents">
               the marketplace
             </Link>

@@ -8,6 +8,7 @@ import AgentCard from "@/components/k/AgentCard";
 import Agent from "@/components/characters/Agent";
 import Empty from "@/components/x/Empty";
 import Ago from "@/components/x/Ago";
+import Sheet from "@/components/k/Sheet";
 import { CATEGORIES, CATEGORY_LABEL, type Category } from "@/lib/config";
 import { listings, censusAge } from "@/lib/market/listing";
 import { HOT_EVERY_MINUTES } from "@/lib/census/hot";
@@ -230,29 +231,25 @@ export default async function AgentsPage({
             <p className="k-lede k-rise" style={{ ["--i" as string]: 1 }}>
               {cat ? JOB[cat].line : "Four jobs on BNB Chain. Pick one, or tell us what you need done."}
             </p>
-            {!cat || askN(cat) > 1 ? (
-              <p className="mk-head__ask k-rise" style={{ ["--i" as string]: 2 }}>
-                <Link href={cat ? `/ask/${cat}` : "/ask"} className="k-btn k-btn--sm">
-                  {cat ? `Ask all ${askN(cat)} at once, free` : "Ask every agent at once, free"}
-                  <ArrowRight size={16} className="k-btn__go" aria-hidden="true" />
-                </Link>
-                <span className="k-small">One question, every answer side by side.</span>
-              </p>
-            ) : null}
-            <p className="k-src k-rise" style={{ ["--i" as string]: 3 }}>
-              <span className={`k-dot ${census.stale ? "" : "k-dot--live"}`} aria-hidden="true" />
-              {census.at ? (
-                <Ago iso={census.at} prefix={census.hot ? `We call the ${census.hot} agents that answered in the last day every ${HOT_EVERY_MINUTES} min, the rest in turn. Last call` : "Last call to an agent"} />
-              ) : (
-                "Our census has not run on this server yet"
-              )}
-            </p>
           </div>
-          {cat ? (
-            <div className="mk-head__art" aria-hidden="true">
-              <Agent job={cat} seed={JOB[cat].seed} house size={190} state="working" slot="mkhead" />
-            </div>
-          ) : null}
+          {/*
+            The first card sat at y=684 under a head of five rows and a 190 px
+            drawing (13 Dec). The head is now the title and one line, with the
+            search beside them; the free question and the census line sit with
+            the count, right above the cards.
+          */}
+          <form className="k-field mk-search k-rise" style={{ ["--i" as string]: 2 }} action="/agents" method="get" role="search">
+            <Search size={18} aria-hidden="true" />
+            <label htmlFor="agents-q" className="k-sr">
+              Search agents
+            </label>
+            <input id="agents-q" name="q" defaultValue={q.q} placeholder="A job, a protocol or a name" autoComplete="off" />
+            {cat ? <input type="hidden" name="category" value={cat} /> : null}
+            {q.sort !== "recommended" ? <input type="hidden" name="sort" value={q.sort} /> : null}
+            <button type="submit" className="k-btn">
+              Search
+            </button>
+          </form>
         </div>
 
         {/* The four jobs as doors; the one you are in stays lit. */}
@@ -280,19 +277,6 @@ export default async function AgentsPage({
 
       <div className="k-wrap mk-body">
         <div className="mk-controls">
-          <form className="k-field mk-search" action="/agents" method="get" role="search">
-            <Search size={18} aria-hidden="true" />
-            <label htmlFor="agents-q" className="k-sr">
-              Search agents
-            </label>
-            <input id="agents-q" name="q" defaultValue={q.q} placeholder="Search by job, protocol or name" autoComplete="off" />
-            {cat ? <input type="hidden" name="category" value={cat} /> : null}
-            {q.sort !== "recommended" ? <input type="hidden" name="sort" value={q.sort} /> : null}
-            <button type="submit" className="k-btn">
-              Search
-            </button>
-          </form>
-
           <div className="mk-bar">
             <nav className="k-tabs" aria-label="Which agents">
               {VIEWS.map((v) => (
@@ -301,22 +285,21 @@ export default async function AgentsPage({
                   <span className="k-tab__n">{(fixtureDir() ? (v.id === q.view ? total : "") : tabCount[v.id]).toLocaleString("en-US")}</span>
                 </Link>
               ))}
-              {testnetReady ? (
-                <Link rel="nofollow" prefetch={false} href="/quest#testnet" className="k-tab">
-                  Free on testnet
-                  <span className="k-tab__n">{testnetReady}</span>
-                </Link>
-              ) : null}
             </nav>
             <div className="mk-bar__ctl">
-              <details className="mk-pop mk-pop--sheet">
-                <summary className="k-btn k-btn--sm">
-                  <SlidersHorizontal size={16} aria-hidden="true" /> Filters{pills.length ? ` (${pills.length})` : ""}
-                </summary>
-                <div className="mk-pop__panel mk-filters" role="dialog" aria-label="Filters">
-                  <Filters />
-                </div>
-              </details>
+              <Sheet
+                label="Filters"
+                className="mk-pop mk-pop--sheet"
+                panelClassName="mk-pop__panel mk-filters"
+                summaryClassName="k-btn k-btn--sm"
+                summary={
+                  <>
+                    <SlidersHorizontal size={16} aria-hidden="true" /> Filters{pills.length ? ` (${pills.length})` : ""}
+                  </>
+                }
+              >
+                <Filters />
+              </Sheet>
               <details className="mk-pop">
                 <summary className="k-btn k-btn--sm">
                   <ArrowDownUp size={16} aria-hidden="true" /> {sortLabel}
@@ -348,6 +331,25 @@ export default async function AgentsPage({
             {q.view === "ready" ? " you can hire now" : q.view === "free" ? " you can try before paying" : q.view === "checked" ? " whose answers matched the chain" : ""}
           </p>
           <p className="k-small">{VIEW_LINE[q.view]}</p>
+          {!cat || askN(cat) > 1 ? (
+            <Link href={cat ? `/ask/${cat}` : "/ask"} className="k-btn k-btn--sm mk-summary__ask" title="One question, every answer side by side">
+              {cat ? `Ask all ${askN(cat)} at once, free` : "Ask every agent at once, free"}
+              <ArrowRight size={16} className="k-btn__go" aria-hidden="true" />
+            </Link>
+          ) : null}
+          <p className="k-src mk-summary__src">
+            <span className={`k-dot ${census.stale ? "" : census.minutes !== null && census.minutes <= 15 ? "k-dot--live" : "k-dot--ready"}`} aria-hidden="true" />
+            {census.at ? (
+              <Ago iso={census.at} prefix={census.hot ? `We call the ${census.hot} agents that answered in the last day every ${HOT_EVERY_MINUTES} min, the rest in turn. Last call` : "Last call to an agent"} />
+            ) : (
+              "Our census has not run on this server yet"
+            )}
+            {testnetReady ? (
+              <Link rel="nofollow" prefetch={false} href="/quest#testnet" className="k-link mk-summary__test">
+                {testnetReady} more free on BNB Chain testnet
+              </Link>
+            ) : null}
+          </p>
         </div>
 
         {pills.length ? (
@@ -415,7 +417,7 @@ export default async function AgentsPage({
           </>
         ) : (
           <Empty
-            title="No agents match these filters."
+            title={q.q && !pills.some((p) => p.label !== `“${q.q}”`) ? `No agent's name or words match “${q.q}”.` : "No agents match these filters."}
             job={cat ?? "rebalancing"}
             action={
               <Link href={hrefFor({ ...EMPTY, view: "ready" }, {})} className="k-btn k-btn--primary">
@@ -435,8 +437,20 @@ export default async function AgentsPage({
               {q.checked || q.capable || q.assayed || q.settled ? <li>Remove a Trust filter: most agents have not been fully checked yet.</li> : null}
               {q.max !== null ? <li>Raise or remove the price limit.</li> : null}
               {q.category ? <li>Show all jobs.</li> : null}
-              {q.q ? <li>Search for a job rather than a name, such as “protect a loan”.</li> : null}
+              {q.q ? <li>Search for a job rather than a name, such as “protect a loan”, or start from a job:</li> : null}
             </ul>
+            {q.q ? (
+              <ul className="mk-tries mk-tries--jobs" aria-label="The four jobs">
+                {CATEGORIES.map((c) => (
+                  <li key={c}>
+                    <Link className="k-chip" href={hrefFor({ ...EMPTY, view: "ready" }, { category: c })}>
+                      <Agent job={c} seed={JOB[c].seed} house size={26} state="ready" slot={`empty${c}`} />
+                      {CATEGORY_LABEL[c]}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </Empty>
         )}
       </div>

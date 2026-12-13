@@ -37,6 +37,7 @@ import { collapse } from "@/lib/dedup";
 import { kernelRecordFor } from "@/lib/escrow/kernel-record";
 import type { KernelRecord } from "@/lib/view/record";
 import { workFor, type WorkHere } from "@/lib/market/work";
+import { referenceDescriptionFor } from "@/lib/house";
 
 export type Grade = "measured" | "declared" | "absent" | "untested";
 
@@ -429,7 +430,7 @@ export function toListing(a: IndexedAgent, hires = 0, settled?: number): Listing
     tokenId: a.tokenId,
     name: a.name?.trim() || `Agent ${a.tokenId}`,
     liveness,
-    what: firstSentences(a.description),
+    what: firstSentences(referenceDescriptionFor(a.tokenId) ?? a.description),
     registration: a.registeredTx ? { tx: a.registeredTx, block: a.registeredBlock ?? null } : null,
     category,
     categoryLabel: category ? CATEGORY_LABEL[category] : null,

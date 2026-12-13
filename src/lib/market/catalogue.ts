@@ -41,7 +41,7 @@ export const SORTS: { id: Sort; label: string; how: string }[] = [
 ];
 
 export const RECOMMENDED_RULE =
-  "Hireable now first, then those that have delivered a paid job for a buyer outside MANDATE (read from BNB's escrow), then passed MANDATE checks, then reachable, priced on a rail we can pay, how clearly it matches the job, and past hires. Agents whose last paid work failed come last. Our own agents never outrank an equal agent we do not run.";
+  "Hireable now first, then those that have delivered a paid job for a buyer outside MANDATE (read from BNB's escrow), then passed MANDATE checks, then reachable, priced on a rail we can pay, how clearly it matches the job, and past hires. Agents whose last paid work failed come last. Our own agents never outrank an equal agent we do not run, and no row of four carries more than one of ours while an agent we do not run of the same standing is left to fill it.";
 
 /**
  * The marketplace's four doors. It opens on what can be hired, because a
@@ -284,7 +284,11 @@ export function applyQuery(all: Listing[], q: Query): Result {
     activity: (a, b) => b.settled - a.settled || b.reviews - a.reviews || b.hires - a.hires || b.readiness - a.readiness,
     newest: (a, b) => Date.parse(b.createdAt ?? "0") - Date.parse(a.createdAt ?? "0"),
   };
-  if (!needle) return { shown: [...base].sort(cmp[q.sort]), intent: null, intentUsed: false };
+  const ordered = (list: Listing[]) => {
+    const sorted = list.sort(cmp[q.sort]);
+    return q.sort === "recommended" ? spreadOurs(sorted, (l) => Boolean(isOurs(l)), standing) : sorted;
+  };
+  if (!needle) return { shown: ordered([...base]), intent: null, intentUsed: false };
 
   const hay = (l: Listing) => `${l.name} ${l.what ?? ""} ${l.tokenId} ${l.protocols.join(" ")}`.toLowerCase();
   const words = needle.split(/\s+/).filter((w) => w.length > 1);
@@ -293,10 +297,31 @@ export function applyQuery(all: Listing[], q: Query): Result {
   // Each group is sorted on its own so the literal matches stay on top.
   const byIntent = intent && !q.category ? base.filter((l) => l.category === intent.category && !literal.includes(l)) : [];
   return {
-    shown: [...literal.sort(cmp[q.sort]), ...byIntent.sort(cmp[q.sort])],
+    shown: [...ordered(literal), ...ordered(byIntent)],
     intent,
     intentUsed: byIntent.length > 0,
   };
+}
+
+/**
+ * At most one of ours in each row of four, while an agent we do not run of the
+ * same standing is left to fill the row: in the recommended order three of the
+ * first four cards were ours (13 Dec), which reads as a shop putting its own
+ * goods at eye level. One of ours held back goes first into the next row, and
+ * never below an agent of a lower standing. Pure, for tests.
+ */
+export function spreadOurs<T>(list: readonly T[], isOurs: (x: T) => boolean, tier: (x: T) => number, per = 4): T[] {
+  const out: T[] = [];
+  const held: T[] = [];
+  const oursInRow = () => out.slice(out.length - (out.length % per)).filter(isOurs).length;
+  for (const x of list) {
+    while (held.length && tier(held[0]!) > tier(x)) out.push(held.shift()!);
+    if (held.length && out.length % per === 0) out.push(held.shift()!);
+    if (isOurs(x) && oursInRow() >= 1) held.push(x);
+    else out.push(x);
+  }
+  out.push(...held);
+  return out;
 }
 
 /** The protocols agents declare, most common first, for the filter rail. */

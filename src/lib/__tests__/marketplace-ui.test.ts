@@ -199,6 +199,13 @@ describe("search intent", () => {
     expect(intentOf("Optimise yield")?.category).toBe("yield-optimisation");
   });
 
+  it("hears money asked for without the word yield (it found nothing for these, 13 Dec)", () => {
+    expect(intentOf("make money on my USDT")?.category).toBe("yield-optimisation");
+    expect(intentOf("passive income from stablecoins")?.category).toBe("yield-optimisation");
+    // A loan is still a loan, money or not.
+    expect(intentOf("protect the money in my Venus loan")?.category).toBe("health-factor");
+  });
+
   it("does not decide on one weak word, and returns nothing for a name", () => {
     expect(intentOf("safe")).toBeNull();
     expect(intentOf("Agripinaa")).toBeNull();
@@ -266,5 +273,26 @@ describe("the hire drawer's payment steps", () => {
   it("has no step for idle or a failure, which the drawer shows in place", () => {
     expect(txStepOf("idle")).toBeNull();
     expect(txStepOf("failed")).toBeNull();
+  });
+});
+
+import { spreadOurs } from "@/lib/market/catalogue";
+
+describe("our own agents in the recommended order (13 Dec)", () => {
+  const tier = (x: string) => (x.startsWith("x") ? 1 : 2);
+  const ours = (x: string) => x.startsWith("O") || x.startsWith("xO");
+
+  it("puts at most one of ours in each row of four while outside agents of the same standing are left", () => {
+    expect(spreadOurs(["O1", "O2", "O3", "a", "b", "c", "d", "e", "f"], ours, tier)).toEqual(["O1", "a", "b", "c", "O2", "d", "e", "f", "O3"]);
+  });
+
+  it("never drops one of ours below an agent of a lower standing", () => {
+    expect(spreadOurs(["O1", "O2", "a", "x1", "x2"], ours, tier)).toEqual(["O1", "a", "O2", "x1", "x2"]);
+  });
+
+  it("keeps everyone, and changes nothing when ours are already apart", () => {
+    const list = ["a", "O1", "b", "c", "d", "O2", "e"];
+    expect(spreadOurs(list, ours, tier)).toEqual(list);
+    expect(spreadOurs(["O1", "O2"], ours, tier).sort()).toEqual(["O1", "O2"]);
   });
 });

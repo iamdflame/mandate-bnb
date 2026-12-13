@@ -2091,8 +2091,9 @@ html[data-strip="off"] .x-strip {
   background: var(--c-ok);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-ok) 20%, transparent);
 }
-.x-net__sep {
-  color: var(--c-text-3);
+.x-net__net {
+  margin-left: 0.45em;
+  color: var(--c-text-2);
 }
 .x-net__id {
   color: var(--c-text-3);

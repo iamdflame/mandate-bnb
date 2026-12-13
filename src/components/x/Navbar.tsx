@@ -23,7 +23,6 @@ export const PLACES = [
 ] as const;
 
 const SECONDARY = [
-  { href: "/desk", label: "My desk" },
   { href: "/activity", label: "Live" },
   { href: "/trust", label: "How we check" },
   { href: "/help", label: "Help" },
@@ -35,6 +34,9 @@ export default function Navbar() {
   const reduce = useReducedMotion();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  // The shortcut as this keyboard writes it: ⌘K was shown on Windows (13 Dec).
+  const [mac, setMac] = useState(false);
+  useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)), []);
   const sheet = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const active = PLACES.find((p) => p.match.some((m) => path === m || path.startsWith(`${m}/`)))?.href;
@@ -104,7 +106,7 @@ export default function Navbar() {
           <button type="button" className="k-nav__search" onClick={search} aria-label="Search agents and pages">
             <Search size={16} aria-hidden="true" />
             <span className="k-nav__search-t">Search</span>
-            <kbd className="k-kbd">⌘K</kbd>
+            <kbd className="k-kbd">{mac ? "⌘K" : "Ctrl K"}</kbd>
           </button>
           <Link href="/desk" className="k-nav__desk" aria-current={path.startsWith("/desk") ? "page" : undefined}>
             My desk
@@ -154,6 +156,11 @@ export default function Navbar() {
                   </Link>
                 </m.div>
               ))}
+              {/* Your own desk, as a place: it was a small chip at the foot of the menu (13 Dec). */}
+              <Link href="/desk" className="k-sheet__place" aria-current={path.startsWith("/desk") ? "page" : undefined}>
+                <span className="k-sheet__t">My desk</span>
+                <span className="k-sheet__n">Your hires, the agents on your wallet, and what needs you</span>
+              </Link>
             </nav>
             <div className="k-sheet__wallet">
               <WalletButton />
