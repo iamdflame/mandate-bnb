@@ -40,6 +40,13 @@ describe("our agents on duty, as poses read from their own record (13 Dec)", () 
     expect(crewState({ slug: "guard-1", cadenceMin: 10, paused: null, session: live, runs: [], now: NOW })).toMatchObject({ pose: "asleep", why: "No turn on record yet." });
   });
 
+  it("reads a recorded skip for what it says: a lapse sleeps, a stop fails, neither is late", () => {
+    const lapsed = run({ at: ago(300), outcome: "skipped", reason: "Its leash lapsed on 2026-12-15, so it cannot act. Renewal is the leases job's, not the agent's." });
+    expect(crewState({ slug: "yield-1", cadenceMin: 10, paused: null, session: undefined, runs: [lapsed], now: NOW })).toMatchObject({ pose: "asleep", late: false });
+    const stopped = run({ outcome: "skipped", reason: "Stopped after 3 failed attempts in a row, so a failing transaction is not paid for every run." });
+    expect(crewState({ slug: "guard-1", cadenceMin: 10, paused: null, session: live, runs: [stopped], now: NOW }).pose).toBe("failed");
+  });
+
   it("says late, asleep, after two cadences with no turn", () => {
     const s = crewState({ slug: "guard-1", cadenceMin: 10, paused: null, session: live, runs: [run({ at: ago(26) })], now: NOW });
     expect(s).toMatchObject({ pose: "asleep", late: true });

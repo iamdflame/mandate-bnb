@@ -1,0 +1,73 @@
+/*
+  Our agents on duty, live (components/live/CrewBoard). Each station is an
+  agent in the pose its record shows; a new turn plays once on its face and
+  its row, and a dot pulses only while the stream is live.
+*/
+.lv { display: flex; flex-direction: column; gap: 14px; }
+.lv__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+.lv__status { gap: 8px; }
+.lv__status[data-status="unavailable"] { color: var(--c-warn); }
+.lv__note { max-width: 70ch; }
+
+.lv__crew { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.lv-st { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; border-radius: 18px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.005) 60%), var(--c-surface); box-shadow: var(--k-top-light), 0 0 0 1px var(--k-hair); transition: box-shadow var(--k-d-ui) var(--k-ease); }
+.lv-st__face { display: grid; place-items: center; height: 100px; border-radius: 14px; background: radial-gradient(55% 70% at 50% 85%, color-mix(in oklab, var(--job, #13b98a) 20%, transparent), transparent 72%), var(--job-bg, #111417); }
+.lv-st__face .k-char { transition: transform 420ms var(--k-ease); }
+.lv-st__face:hover .k-char { transform: translateY(-4px); }
+.lv-st__body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.lv-st__top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0; }
+.lv-st__name { font: 600 1.0625rem/1.2 var(--f-display); letter-spacing: -0.015em; color: var(--c-text); }
+.lv-st__pose { font-size: 0.8125rem; font-weight: 600; color: var(--c-accent-hi); }
+.lv-st[data-pose="asleep"] .lv-st__pose, .lv-st[data-pose="unknown"] .lv-st__pose { color: var(--c-text-3); }
+.lv-st[data-pose="alarmed"] .lv-st__pose { color: var(--c-warn); }
+.lv-st[data-pose="failed"] .lv-st__pose { color: var(--c-err); }
+.lv-st[data-pose="alarmed"] { box-shadow: var(--k-top-light), 0 0 0 1px color-mix(in oklab, var(--c-warn) 40%, transparent); }
+.lv-st__why { margin: 0; font-size: 0.9375rem; line-height: 1.45; color: var(--c-text-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.lv-st__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin: 0; font-size: 0.875rem; color: var(--c-text-3); }
+.lv-st__act { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; }
+.lv-st__act a { color: var(--c-text-2); }
+
+/* The ring empties towards the next look. */
+.lv-ring { display: inline-flex; align-items: center; gap: 6px; color: var(--c-text-2); }
+.lv-ring svg { width: 22px; height: 22px; transform: rotate(-90deg); }
+.lv-ring__track { fill: none; stroke: var(--k-hair-strong); stroke-width: 3; }
+.lv-ring__fill { fill: none; stroke: var(--c-accent-hi); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 900ms linear; }
+.lv-ring__t { font-size: 0.8125rem; }
+
+/* A new turn, played once. */
+.lv-st[data-beat="checking"] .lv-ring svg { animation: lv-ping 1200ms var(--k-ease) both; }
+.lv-st[data-beat="celebrating"] { box-shadow: var(--k-top-light), 0 0 0 1px var(--c-accent-line), 0 18px 40px -18px color-mix(in oklab, var(--c-accent) 70%, transparent); }
+.lv-st[data-beat="failing"] { box-shadow: var(--k-top-light), 0 0 0 1px color-mix(in oklab, var(--c-err) 55%, transparent); }
+.lv-st[data-beat="acting"] .lv-st__face .k-char, .lv-st[data-beat="celebrating"] .lv-st__face .k-char { animation: lv-hop 900ms var(--k-ease) both; }
+@keyframes lv-ping { 0% { transform: rotate(-90deg) scale(1); } 40% { transform: rotate(-90deg) scale(1.35); } 100% { transform: rotate(-90deg) scale(1); } }
+@keyframes lv-hop { 0% { transform: none; } 35% { transform: translateY(-10px) scale(1.04); } 100% { transform: none; } }
+
+/* Every turn as it lands. */
+.lv__feed { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-radius: 16px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--k-hair); }
+.lv-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto auto; align-items: baseline; gap: 4px 14px; padding: 11px 16px; font-size: 0.9375rem; transition: background-color 1600ms var(--k-ease); }
+.lv-row + .lv-row { border-top: 1px solid var(--k-hair); }
+.lv-row__who { font-weight: 600; color: var(--c-text); }
+.lv-row__what { color: var(--c-text-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-row__at { font-size: 0.8125rem; color: var(--c-text-3); white-space: nowrap; }
+.lv-row__tx { font-size: 0.8125rem; color: var(--c-text-2); }
+.lv-row[data-outcome="acted"] .lv-row__who, .lv-row[data-outcome="partial"] .lv-row__who { color: var(--c-accent-hi); }
+.lv-row[data-outcome="failed"] .lv-row__who { color: var(--c-err); }
+.lv-row[data-fresh="1"] { background: var(--c-accent-soft); }
+.lv-row--empty { display: block; color: var(--c-text-3); font-size: 0.875rem; }
+
+@media (max-width: 1080px) { .lv__crew { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .lv__crew { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .lv-st { padding: 10px 12px 12px; gap: 8px; }
+  .lv-st__face { height: 84px; }
+  .lv-st__face .k-char { width: 72px !important; height: 72px !important; }
+  .lv-st__why { -webkit-line-clamp: 4; font-size: 0.875rem; }
+  .lv-st__meta span:first-child { display: none; }
+  .lv-row { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 12px; }
+  .lv-row__what { grid-column: 1 / -1; white-space: normal; }
+  .lv-row__tx { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lv-st[data-beat] .lv-ring svg, .lv-st[data-beat] .lv-st__face .k-char { animation: none; }
+  .lv-ring__fill, .lv-row { transition: none; }
+}

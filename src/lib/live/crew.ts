@@ -93,6 +93,16 @@ export function crewState(input: CrewInput): CrewState {
   if (s && s.revokedAt) return { ...base, pose: "asleep", why: "Its session was revoked, so it cannot act.", late: false };
   if (s && s.expiry * 1000 <= now) return { ...base, pose: "asleep", why: `Its leash lapsed on ${new Date(s.expiry * 1000).toISOString().slice(0, 10)}, so it cannot act.`, late: false };
   if (!last) return { ...base, pose: "asleep", why: "No turn on record yet.", late: false };
+  /*
+    A turn it recorded as skipped says why (lib/house/run writes one once, then
+    again only when it changes): a lapsed or revoked leash, or a pause, is
+    sleep, and the stop after failed attempts is a failure. Read before the
+    late check, which a skip written six-hourly would otherwise trip.
+  */
+  if (last.outcome === "skipped") {
+    if (/^Stopped after/.test(last.reason)) return { ...base, pose: "failed", why: last.reason, late: false };
+    if (/lapsed|revoked|holds no session|^Paused by us/.test(last.reason)) return { ...base, pose: "asleep", why: last.reason, late: false };
+  }
   if (cadenceMs && now - Date.parse(last.at) > 2 * cadenceMs) {
     return { ...base, pose: "asleep", late: true, why: `Late: its clock gives it a turn every ${input.cadenceMin} min, and its last was ${Math.round((now - Date.parse(last.at)) / 60_000)} min ago.` };
   }

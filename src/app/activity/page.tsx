@@ -18,6 +18,9 @@ import { live } from "@/lib/data/live";
 import { listPaidCalls } from "@/lib/market/paid-calls";
 import { OPERATED_WALLETS } from "@/lib/market/hires";
 import { byDay, marketEvents, mixed, type EventKind } from "@/lib/market/events";
+import CrewBoard from "@/components/live/CrewBoard";
+import { crewNow } from "@/lib/live/hub";
+import { withTimeout } from "@/lib/cache";
 
 export const metadata: Metadata = {
   title: "Live market | MANDATE",
@@ -99,11 +102,13 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
   await live();
   const strangerTotal = strangerHires().length;
   const strangerPage = pageOf(sp, "hires", strangerTotal);
-  const [feed, book, paid, strangers] = await Promise.all([
+  const [feed, book, paid, strangers, crew] = await Promise.all([
     marketEvents({ limit: 600 }).catch(() => ({ events: [], sources: { probe: null } })),
     readBook().catch(() => null),
     listPaidCalls().catch(() => []),
     strangerHiresLive({ from: strangerPage.from, to: strangerPage.to }).catch(() => []),
+    // Our agents as they stand now, for the live board's first paint; its stream takes over in the browser.
+    withTimeout(crewNow().catch(() => null), 4_000),
   ]);
   const jobPage = pageOf(sp, "jobs", book?.rows.length ?? 0);
   const paidPage = pageOf(sp, "calls", paid.length);
@@ -178,6 +183,11 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
           </nav>
         </div>
       </header>
+
+      {/* Our agents at work, live, first: the tape below is the record, this is the room. */}
+      <div className="k-wrap ac-crew">
+        <CrewBoard initial={crew ?? null} />
+      </div>
 
       <div className="k-wrap ac-act">
         <div className="ac-act__main">
