@@ -62,7 +62,7 @@ export default function AgentDetail({ agentRef }: { agentRef: string }) {
         <>
           {kind && (a.leash || a.house) ? (
             // Its scene, fed its own turns: live as they land, or any earlier one replayed from the scrubber.
-            <section className="ap-watch" aria-label={`${a.name} at work`}>
+            <section className="ap-scene-watch" aria-label={`${a.name} at work`}>
               <Watch
                 agent={{ job: a.job ?? "health-factor", seed: a.tokenId ?? a.ref, house: a.ours, name: a.name, ours: a.ours }}
                 runs={(a.leash?.runs ?? a.house?.runs ?? []).map((r) => ({ ...r, id: r.at }))}

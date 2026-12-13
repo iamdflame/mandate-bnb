@@ -423,11 +423,12 @@
 .ap-office__rest-h { margin: 22px 0 10px; font-size: 0.8125rem; font-weight: 500; color: var(--c-text-3); }
 .ap-office__floor--scenes + .ap-office__floor--rest { margin-top: 14px; }
 .ap-office__floor--rest { grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
-.ap-watch { display: block; }
-.ap-watch .sc-watch { display: grid; grid-template-columns: minmax(0, 7fr) minmax(280px, 4fr); gap: 20px; align-items: start; }
+/* .ap-scene-watch, not .ap-watch: that name is the address-to-watch form */
+.ap-scene-watch { display: block; }
+.ap-scene-watch .sc-watch { display: grid; grid-template-columns: minmax(0, 7fr) minmax(280px, 4fr); gap: 20px; align-items: start; }
 .ap-stage--facts { grid-template-columns: minmax(0, 1fr); }
 .ap-stage--facts .ap-stage__why { color: var(--c-text); }
-@media (max-width: 960px) { .ap-watch .sc-watch { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 960px) { .ap-scene-watch .sc-watch { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 767px) {
   .ap-office__floor > .ap-station--scene { flex: 0 0 min(86vw, 340px); }
 }
