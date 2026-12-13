@@ -208,7 +208,8 @@ const GUARD: HouseService = {
     if (!v || !v.active) return { wallet: i.wallet, venus: false, detail: "no Venus position on this address" };
     const trigger = 3.0;
     const hf = v.healthFactor ?? null;
-    const weighted = (v.markets ?? []).reduce((t, m) => t + m.collateralUsd * m.collateralFactor, 0);
+    // Weighted the way the health factor is: by each market's liquidation threshold for this account.
+    const weighted = (v.markets ?? []).reduce((t, m) => t + m.collateralUsd * (m.liquidationThreshold ?? m.collateralFactor), 0);
     const repayUsd = hf !== null && hf < trigger && v.borrowUsd ? Math.max(0, (v.borrowUsd ?? 0) - weighted / trigger) : 0;
     return {
       wallet: i.wallet,

@@ -323,8 +323,15 @@ export interface VenusMarket {
   symbol: string;
   collateralUsd: number;
   borrowUsd: number;
-  /** Venus's collateral factor for this market, 0 to 1. */
+  /** What this account may borrow against this market, 0 to 1: Venus's own figure for it, E-mode included. */
   collateralFactor: number;
+  /**
+   * Where this market's collateral is liquidated, 0 to 1: Venus's own figure
+   * for this account (getEffectiveLtvFactor, liquidation threshold), so an
+   * account in an E-mode pool is held to its pool's line. The health factor
+   * is weighted by this, not by the collateral factor.
+   */
+  liquidationThreshold: number;
 }
 
 /**
@@ -346,9 +353,11 @@ export interface VenusReading {
   collateralUsd?: number;
   borrowUsd?: number;
   /**
-   * Collateral weighted by collateral factor, over debt. Below 1 is
-   * liquidatable. Null when there is no debt, which is not the same as
-   * "healthy" and is not printed as a number.
+   * Collateral weighted by its liquidation threshold, over debt: below 1 it
+   * can be liquidated. It was weighted by the collateral factor until 13 Dec,
+   * which read a CAKE loan 10% riskier than Venus does and ignored E-mode, so
+   * an agent that computed it right failed our check. Null when there is no
+   * debt, which is not the same as "healthy" and is not printed as a number.
    */
   healthFactor?: number | null;
   /** Spare borrowing capacity, in USD with 18 decimals. */
@@ -398,6 +407,8 @@ const VTOKEN = parseAbi([
 const COMPTROLLER_DETAIL = parseAbi([
   "function oracle() view returns (address)",
   "function markets(address) view returns (bool,uint256,bool)",
+  // 0 weighs by the collateral factor, 1 by the liquidation threshold; per account, so E-mode counts (read 13 Dec on 55 markets).
+  "function getEffectiveLtvFactor(address,address,uint8) view returns (uint256)",
 ]);
 const ORACLE = parseAbi(["function getUnderlyingPrice(address) view returns (uint256)"]);
 
@@ -414,10 +425,10 @@ async function readVenusMarkets(wallet: Address, assets: readonly Address[]) {
   const oracle = (await client.readContract({ address: COMPTROLLER, abi: COMPTROLLER_DETAIL, functionName: "oracle" })) as Address;
   const markets = await Promise.all(
     assets.map(async (vToken) => {
-      const [snap, symbol, market, price] = await Promise.all([
+      const [snap, symbol, factors, price] = await Promise.all([
         client.readContract({ address: vToken, abi: VTOKEN, functionName: "getAccountSnapshot", args: [wallet] }) as Promise<readonly [bigint, bigint, bigint, bigint]>,
         client.readContract({ address: vToken, abi: VTOKEN, functionName: "symbol" }).catch(() => "vToken") as Promise<string>,
-        client.readContract({ address: COMPTROLLER, abi: COMPTROLLER_DETAIL, functionName: "markets", args: [vToken] }) as Promise<readonly [boolean, bigint, boolean]>,
+        effectiveFactors(wallet, vToken),
         client.readContract({ address: oracle, abi: ORACLE, functionName: "getUnderlyingPrice", args: [vToken] }) as Promise<bigint>,
       ]);
       const [, vBalance, borrow, exchangeRate] = snap;
@@ -427,14 +438,35 @@ async function readVenusMarkets(wallet: Address, assets: readonly Address[]) {
         symbol,
         collateralUsd: Number((underlying * price) / 10n ** 30n) / 1e6,
         borrowUsd: Number((borrow * price) / 10n ** 30n) / 1e6,
-        collateralFactor: Number(market[1]) / 1e18,
+        collateralFactor: factors.cf,
+        liquidationThreshold: factors.lt,
       } satisfies VenusMarket;
     }),
   );
   const collateralUsd = markets.reduce((t, m) => t + m.collateralUsd, 0);
   const borrowUsd = markets.reduce((t, m) => t + m.borrowUsd, 0);
-  const weighted = markets.reduce((t, m) => t + m.collateralUsd * m.collateralFactor, 0);
+  const weighted = markets.reduce((t, m) => t + m.collateralUsd * m.liquidationThreshold, 0);
   return { markets, collateralUsd, borrowUsd, healthFactor: borrowUsd > 0 ? weighted / borrowUsd : null };
+}
+
+/**
+ * The two factors Venus applies to this account in this market. A Comptroller
+ * without getEffectiveLtvFactor (before E-mode) falls back to the market's
+ * collateral factor for both, which is the cautious side: the health factor
+ * then reads lower than the true one, never higher.
+ */
+async function effectiveFactors(wallet: Address, vToken: Address): Promise<{ cf: number; lt: number }> {
+  try {
+    const [cf, lt] = (await Promise.all([
+      client.readContract({ address: COMPTROLLER, abi: COMPTROLLER_DETAIL, functionName: "getEffectiveLtvFactor", args: [wallet, vToken, 0] }),
+      client.readContract({ address: COMPTROLLER, abi: COMPTROLLER_DETAIL, functionName: "getEffectiveLtvFactor", args: [wallet, vToken, 1] }),
+    ])) as [bigint, bigint];
+    return { cf: Number(cf) / 1e18, lt: Number(lt) / 1e18 };
+  } catch {
+    const market = (await client.readContract({ address: COMPTROLLER, abi: COMPTROLLER_DETAIL, functionName: "markets", args: [vToken] })) as readonly [boolean, bigint, boolean];
+    const cf = Number(market[1]) / 1e18;
+    return { cf, lt: cf };
+  }
 }
 
 /* ------------------------------------------------------------------ idle cash */
