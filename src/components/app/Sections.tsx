@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Bell, Check, Eye, EyeOff, Inbox, LogOut } from "lucide-react";
 import Agent from "@/components/characters/Agent";
 import { PasskeyStart } from "@/components/x/Passkey";
+import YourApprovals from "@/components/x/YourApprovals";
+import YourHires from "@/components/x/YourHires";
+import AppDeskWallet from "./AppDeskWallet";
 import { forgetWatched } from "@/lib/identity/browser";
 import { useIdentity } from "@/lib/identity/useIdentity";
 import { whenUtc } from "@/lib/view/format";
@@ -54,9 +57,11 @@ const GROUPS: { id: AgentGroup; title: string; empty: string }[] = [
   { id: "stopped", title: "Stopped", empty: "" },
 ];
 
-export function AgentsSection() {
+export function AgentsSection({ ours }: { ours: string[] }) {
   const data = useAppData();
+  const id = useIdentity();
   const now = useNow();
+  const oursSet = useMemo(() => new Set(ours), [ours]);
   const read = data.leashes.state !== "loading" && data.hires.state !== "loading";
   return (
     <Known title="Agents" lede="Every agent on your leash or hired by you, grouped by what it is doing now, each drawn as its own record stands.">
@@ -100,6 +105,24 @@ export function AgentsSection() {
                 </Link>
               </div>
             </div>
+          ) : null}
+          {data.hires.state === "ok" && data.hires.data.some((h) => !h.sponsored) ? (
+            <section className="ap-sec" aria-labelledby="ap-hires-h" id="hires">
+              <div className="ap-sec__head">
+                <h2 id="ap-hires-h" className="ap-h2">
+                  Your hires, one by one
+                </h2>
+              </div>
+              {id.canSign ? (
+                <div className="ap-card ap-card--pad ap-legacy">
+                  <AppDeskWallet>
+                    <YourHires ours={oursSet} />
+                  </AppDeskWallet>
+                </div>
+              ) : (
+                <p className="ap-quiet">Each hire with its receipt, a refund when one is due and a rating, shown here once this wallet is connected: claiming a refund and rating are signed by it.</p>
+              )}
+            </section>
           ) : null}
         </>
       )}
@@ -255,13 +278,13 @@ export function PermissionsSection() {
             Token approvals
           </h2>
         </div>
-        <div className="ap-card ap-card--pad ap-row-card">
-          <p className="ap-src">Every approval a hire here can leave behind (USDT to Permit2, $U to the escrow), with a revoke for each, is on your desk while it moves here.</p>
-          <Link href="/desk#approvals" className="k-btn k-btn--sm">
-            See approvals
-            <ArrowRight size={15} className="k-btn__go" aria-hidden="true" />
-          </Link>
+        <p className="ap-src">What a hire here can leave behind, read from the chain: USDT approved to Permit2 when you pay for a call in USDT, $U approved to the escrow when you fund a job. Each with what it still allows, and a revoke you sign.</p>
+        <div className="ap-card ap-card--pad ap-legacy">
+          <AppDeskWallet>
+            <YourApprovals />
+          </AppDeskWallet>
         </div>
+        {!id.canSign ? <p className="ap-src">To revoke one, connect this wallet: a revoke is a transaction it signs.</p> : null}
       </section>
     </Known>
   );

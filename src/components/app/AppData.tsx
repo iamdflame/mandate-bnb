@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useIdentity } from "@/lib/identity/useIdentity";
-import { activityOf, agentsOf, needsOf, type ActivityRow, type HireIn, type LeashIn, type NeedItem, type YourAgent } from "@/lib/view/yours";
+import { activityOf, agentsOf, needsOf, type ActivityRow, type HireIn, type LeashIn, type NeedItem, type RefundDue, type YourAgent } from "@/lib/view/yours";
 
 /** One source's reading: still coming, read, or not read (and why). An unread source is never shown as nothing. */
 export type Read<T> = { state: "loading" } | { state: "ok"; data: T; at: string } | { state: "unread"; why: string };
@@ -55,6 +55,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [leashes, setLeashes] = useState<Read<LeashIn[]>>({ state: "loading" });
   const [hires, setHires] = useState<Read<HireIn[]>>({ state: "loading" });
   const [check, setCheck] = useState<Read<WalletCheck>>({ state: "loading" });
+  const [refunds, setRefunds] = useState<RefundDue[]>([]);
   const [now, setNow] = useState(() => Date.now());
   const [tick, setTick] = useState(0);
   const refresh = useCallback(() => setTick((t) => t + 1), []);
@@ -69,6 +70,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       setLeashes({ state: "loading" });
       setHires({ state: "loading" });
       setCheck({ state: "loading" });
+      setRefunds([]);
     }
     setNow(Date.now());
     // Lowercase: the API checks a mixed-case address against its checksum, and a pasted one may not carry it.
@@ -81,6 +83,32 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       gone = true;
     };
   }, [address, tick]);
+
+  /*
+    An escrowed job the record does not show as delivered is asked of the
+    kernel: still funded past its deadline means the person's money waits for
+    them to take back. Only those jobs, newest eight, so a long record costs
+    nothing extra.
+  */
+  useEffect(() => {
+    if (hires.state !== "ok") return;
+    let gone = false;
+    const open = hires.data.filter((h) => h.kind === "escrow-job" && !h.completed && !h.sponsored && h.jobId).slice(0, 8);
+    if (!open.length) {
+      setRefunds([]);
+      return;
+    }
+    void Promise.all(
+      open.map(async (h): Promise<RefundDue | null> => {
+        const r = await getJson(`/api/escrow/jobs/${h.jobId}`, (d) => d as { status: string; expiredAt: number; budget: string });
+        if (r.state !== "ok" || r.data.status !== "FUNDED" || r.data.expiredAt * 1000 > Date.now()) return null;
+        return { jobId: h.jobId!, agentId: h.agentId, agentName: h.agentName, budget: r.data.budget, asset: h.asset };
+      }),
+    ).then((list) => !gone && setRefunds(list.filter((x): x is RefundDue => x !== null)));
+    return () => {
+      gone = true;
+    };
+  }, [hires]);
 
   // Back to the tab, or a minute gone while watching: read again.
   useEffect(() => {
@@ -103,11 +131,11 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       hires,
       check,
       agents: agentsOf({ leashes: ls, hires: hs, now }),
-      needs: needsOf({ leashes: ls, venus, now }),
+      needs: needsOf({ leashes: ls, venus, refunds, now }),
       activity: activityOf({ leashes: ls, hires: hs }),
       refresh,
     };
-  }, [address, leashes, hires, check, now, refresh]);
+  }, [address, leashes, hires, check, refunds, now, refresh]);
 
   return <Ctx.Provider value={address ? value : { ...EMPTY, refresh }}>{children}</Ctx.Provider>;
 }

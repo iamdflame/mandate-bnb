@@ -18,7 +18,7 @@
 import { crewState, type CrewRun, type CrewState } from "@/lib/live/crew";
 import { LEASH_CADENCE_MIN } from "@/lib/leash/cadence";
 import { HF_BANDS } from "@/lib/diagnose/bands";
-import { agentLabel } from "./desk";
+import { agentLabel, amountText } from "./desk";
 
 /** A leash as GET /api/leash serves it. */
 export interface LeashIn {
@@ -47,6 +47,18 @@ export interface HireIn {
   onChain: boolean;
   at: string | null;
   sponsored: boolean;
+  /** An escrowed job's number on the kernel. */
+  jobId?: string | null;
+}
+
+/** An escrowed job of the person's that the kernel shows past its deadline and still funded: their money waits to be taken back. */
+export interface RefundDue {
+  jobId: string;
+  agentId: string;
+  agentName: string | null;
+  /** What it holds, raw, with its token, for lib/view/desk amountText. */
+  budget: string;
+  asset: string | null;
 }
 
 /** Our agents that go on a person's leash, by slug. */
@@ -156,7 +168,28 @@ export function agentsOf(input: { leashes: LeashIn[]; hires: HireIn[]; now: numb
     return agent;
   });
   hired.sort((a, b) => Date.parse(b.lastAt ?? "0") - Date.parse(a.lastAt ?? "0"));
-  return [...out, ...hired];
+  // One agent, one row: an agent on the person's leash that they also hired keeps its leash row, which carries the hires.
+  const onLeash = new Map(out.map((a) => [a.tokenId, a]));
+  const apart = hired.filter((h) => {
+    const host = h.tokenId ? onLeash.get(h.tokenId) : undefined;
+    if (!host) return true;
+    host.hires = h.hires;
+    return false;
+  });
+  return [...out, ...apart];
+}
+
+/** The agent a ref names, a hire's ref included when that agent's row is its leash (agentsOf folds them together). */
+export function agentByRef(agents: YourAgent[], ref: string): YourAgent | null {
+  const exact = agents.find((a) => a.ref === ref);
+  if (exact) return exact;
+  const hire = /^hire\.(\d+)$/.exec(ref);
+  return hire ? (agents.find((a) => a.tokenId === hire[1]) ?? null) : null;
+}
+
+/** Whether an activity row belongs to this agent: its own turns, and its hires when they were folded into its leash row. */
+export function rowIsOf(a: YourAgent, r: { agentRef: string }): boolean {
+  return r.agentRef === a.ref || (a.tokenId !== null && r.agentRef === `hire.${a.tokenId}`);
 }
 
 /* ----------------------------------------------------------- needs you */
@@ -189,12 +222,12 @@ function needOfLeash(l: LeashIn, now: number): NeedItem | null {
   const left = l.expiry * 1000 - now;
   if (left < 72 * 3_600_000) {
     const hours = Math.max(1, Math.round(left / 3_600_000));
-    return { id: `ending.${l.id}`, rank: 4, tone: "info", title: `${name}'s leash ends in ${hours < 48 ? `${hours} h` : `${Math.round(hours / 24)} days`}`, detail: "After that it stops acting on your wallet. Renewing keeps the same limits, and you sign it.", action: { label: "Renew", href: `/leash?agent=${l.slug}` }, agentRef: ref };
+    return { id: `ending.${l.id}`, rank: 5, tone: "info", title: `${name}'s leash ends in ${hours < 48 ? `${hours} h` : `${Math.round(hours / 24)} days`}`, detail: "After that it stops acting on your wallet. Renewing keeps the same limits, and you sign it.", action: { label: "Renew", href: `/leash?agent=${l.slug}` }, agentRef: ref };
   }
   return null;
 }
 
-export function needsOf(input: { leashes: LeashIn[]; venus: { healthFactor?: number | null; borrowUsd?: number | null; collateralUsd?: number | null } | null; now: number }): NeedItem[] {
+export function needsOf(input: { leashes: LeashIn[]; venus: { healthFactor?: number | null; borrowUsd?: number | null; collateralUsd?: number | null } | null; refunds?: RefundDue[]; now: number }): NeedItem[] {
   const out: NeedItem[] = [];
   const hf = input.venus?.healthFactor;
   if (typeof hf === "number" && hf < HF_BANDS.thin) {
@@ -211,6 +244,19 @@ export function needsOf(input: { leashes: LeashIn[]; venus: { healthFactor?: num
   for (const l of input.leashes) {
     const n = needOfLeash(l, input.now);
     if (n) out.push(n);
+  }
+  for (const r of input.refunds ?? []) {
+    const amount = amountText(r.budget, r.asset);
+    const who = agentLabel(r.agentId, r.agentName).name;
+    out.push({
+      id: `refund.${r.jobId}`,
+      rank: 4,
+      tone: "warn",
+      title: `A refund is yours to claim${amount ? `: ${amount.main}${amount.token ? ` ${amount.token}` : ""}` : ""} from ${who}`,
+      detail: `Escrowed job #${r.jobId} passed its deadline without a delivery, so the escrow holds your money for you to take back. Claiming it is a transaction you sign.`,
+      action: { label: "Claim it", href: "/app/agents#hires" },
+      agentRef: `hire.${r.agentId}`,
+    });
   }
   return out.sort((a, b) => a.rank - b.rank);
 }

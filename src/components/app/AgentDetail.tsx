@@ -5,11 +5,20 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import Agent from "@/components/characters/Agent";
 import { untilText, whenUtc } from "@/lib/view/format";
 import { dollarText } from "@/lib/view/desk";
+import { agentByRef, rowIsOf, type YourAgent } from "@/lib/view/yours";
 import { useAppData } from "./AppData";
 import ActivityList from "./ActivityList";
 import { Val } from "./HideValues";
 import Known from "./Known";
 import { Since, TxLink, Unread, drawnOf, useNow } from "./parts";
+
+/** What the agent is to the person, in one line, as its record stands. */
+function ledeOf(a: YourAgent | null): string {
+  if (!a) return "One of your agents.";
+  if (a.kind === "hire") return "Hired by you, one job at a time.";
+  if (a.group !== "stopped") return "On your leash: it acts on your wallet within the limits you signed.";
+  return a.leash?.revoked ? "Its leash was revoked: it no longer acts on your wallet." : "Its leash ended: it no longer acts on your wallet.";
+}
 
 /**
  * One of the person's agents: its stage (the Treasury ground, its face in the
@@ -19,13 +28,13 @@ import { Since, TxLink, Unread, drawnOf, useNow } from "./parts";
 export default function AgentDetail({ agentRef }: { agentRef: string }) {
   const data = useAppData();
   const now = useNow();
-  const a = data.agents.find((x) => x.ref === agentRef) ?? null;
+  const a = agentByRef(data.agents, agentRef);
   const read = data.leashes.state !== "loading" && data.hires.state !== "loading";
-  const rows = data.activity.filter((r) => r.agentRef === agentRef);
+  const rows = a ? data.activity.filter((r) => rowIsOf(a, r)) : [];
   const acted = a?.state?.lastAction ?? null;
 
   return (
-    <Known title={a?.name ?? "Agent"} lede={a ? (a.kind === "leash" ? "On your leash: it acts on your wallet within the limits you signed." : "Hired by you, one job at a time.") : "One of your agents."}>
+    <Known title={a?.name ?? "Agent"} lede={ledeOf(a)}>
       <Link href="/app/agents" className="ap-back">
         <ArrowLeft size={15} aria-hidden="true" /> All agents
       </Link>

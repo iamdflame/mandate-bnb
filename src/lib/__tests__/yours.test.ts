@@ -115,3 +115,27 @@ describe("checks in a row read as one line", () => {
     expect(folded[0].text).toBe("HF 1.42, nothing to do.");
   });
 });
+
+describe("a refund the escrow holds for you", () => {
+  it("comes after a failed or blocked agent and before a leash that is ending, with the amount in dollars", () => {
+    const ending = leash({ id: "c", expiry: Math.floor(NOW / 1000) + 3600 });
+    const failed = leash({ id: "a", slug: "yield-1", runs: [{ at: ago(4), outcome: "failed", reason: "It reverted.", readings: {}, txs: [] }] });
+    const refunds = [{ jobId: "1452", agentId: "344119", agentName: "Mandate Range-1", budget: "50000000000000000", asset: "0xcE24439F2D9C6a2289F741120FE202248B666666" }];
+    const n = needsOf({ leashes: [ending, failed], venus: null, refunds, now: NOW });
+    expect(n.map((x) => x.id)).toEqual(["failed.a", "refund.1452", "ending.c"]);
+    expect(n[1]).toMatchObject({ tone: "warn", title: "A refund is yours to claim: $0.05 $U from Range-1", action: { label: "Claim it", href: "/app/agents#hires" } });
+  });
+});
+
+describe("one agent, one row", () => {
+  it("folds the hires of an agent that is also on your leash into its leash row, and finds it by either ref", async () => {
+    const { agentByRef, rowIsOf } = await import("../view/yours");
+    const hires: HireIn[] = [{ kind: "paid-call", agentId: "344122", agentName: "Mandate Yield-1", category: "yield-optimisation", tx: "0x9", amount: "1", asset: "USD1", completed: true, onChain: true, at: ago(90), sponsored: false }];
+    const agents = agentsOf({ leashes: [leash({ slug: "yield-1" })], hires, now: NOW });
+    expect(agents.map((a) => [a.ref, a.name])).toEqual([[`leash.yield-1.${W.toLowerCase()}`, "Yield-1"]]);
+    expect(agents[0].hires?.count).toBe(1);
+    expect(agentByRef(agents, "hire.344122")?.ref).toBe(agents[0].ref);
+    const rows = activityOf({ leashes: [leash({ slug: "yield-1" })], hires });
+    expect(rows.filter((r) => rowIsOf(agents[0], r))).toHaveLength(2);
+  });
+});

@@ -5,10 +5,9 @@ import { Check, X } from "lucide-react";
 import AppShell from "@/components/v2/shell/AppShell";
 import PageHead from "@/components/k/PageHead";
 import DeskYours from "@/components/account/DeskYours";
-import { FOUNDERS } from "@/components/builders/house";
 import { EPOCHS_FROM } from "@/lib/market/epochs";
-import { getAgentIndex } from "@/lib/data/agents";
 import { teamWallets } from "@/lib/team";
+import { ourAgentIds } from "@/lib/view/ours";
 import { bscscanTx, short } from "@/lib/demo";
 import OurAccount, { ChainBlock, OurAccountWaiting, houseNameForSession } from "./OurAccount";
 
@@ -20,13 +19,6 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 // Room for the census slice that runs after the response (see lib/census/refresh).
 export const maxDuration = 60;
-
-/** Our agents' token ids: our four, and every agent a wallet of ours owns (the keepers, the assay office), so each is marked ours wherever it appears. */
-function ourAgentIds(team: Record<string, string>): string[] {
-  const ids = new Set(FOUNDERS.map((f) => f.id));
-  for (const a of getAgentIndex().agents) if (a.owner && team[a.owner.toLowerCase()]) ids.add(a.tokenId);
-  return [...ids];
-}
 
 /**
  * My Desk.
