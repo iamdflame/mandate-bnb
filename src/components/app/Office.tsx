@@ -5,7 +5,20 @@ import { ArrowRight } from "lucide-react";
 import Agent from "@/components/characters/Agent";
 import { untilText } from "@/lib/view/format";
 import type { YourAgent } from "@/lib/view/yours";
+import type { CharacterState } from "@/components/characters/Agent";
+import { useAppData, type Beat } from "./AppData";
 import { Since, TxLink, drawnOf } from "./parts";
+
+/** How a beat draws the agent while it plays: at work, delivered, failed; a look keeps its pose. */
+function drawnInBeat(a: YourAgent, beat: Beat | undefined): CharacterState {
+  if (beat?.beat === "acting") return "working";
+  if (beat?.beat === "celebrating") return "delivered";
+  if (beat?.beat === "failing") return "failed";
+  return drawnOf(a);
+}
+
+/** The word for a turn that just landed, said once over its own reason. */
+const BEAT_WORD: Record<Beat["beat"], string> = { checking: "Just looked", acting: "Acting now", celebrating: "Just acted", failing: "Just failed" };
 
 /** Where a person's agent lives in the app. */
 export const agentHref = (ref: string) => `/app/agents/${encodeURIComponent(ref)}`;
@@ -18,11 +31,12 @@ export const agentHref = (ref: string) => `/app/agents/${encodeURIComponent(ref)
 export function Station({ agent: a, now, slot, size = 112, i = 0 }: { agent: YourAgent; now: number | null; slot: string; size?: number; i?: number }) {
   const acted = a.state?.lastAction ?? null;
   const actedRun = acted && a.leash ? a.leash.runs.find((r) => r.at === acted.at) : null;
+  const beat = useAppData().beats[a.ref];
   return (
-    <li className="ap-station" data-pose={a.pose} data-group={a.group} style={{ ["--i" as string]: i }}>
+    <li className="ap-station" data-pose={a.pose} data-group={a.group} data-beat={beat?.beat} style={{ ["--i" as string]: i }}>
       <Link href={agentHref(a.ref)} className="ap-station__link">
         <span className="ap-station__stage">
-          <Agent job={a.job} seed={a.tokenId ?? a.ref} house={a.ours} size={size} state={drawnOf(a)} slot={slot} />
+          <Agent job={a.job} seed={a.tokenId ?? a.ref} house={a.ours} size={size} state={drawnInBeat(a, beat)} slot={slot} />
         </span>
         <span className="ap-station__id">
           <span className="ap-station__name">{a.name}</span>
@@ -32,7 +46,13 @@ export function Station({ agent: a, now, slot, size = 112, i = 0 }: { agent: You
           </span>
         </span>
       </Link>
-      <p className="ap-station__why">{a.why}</p>
+      {beat ? (
+        <p className="ap-station__why ap-station__beat" role="status" data-beat={beat.beat}>
+          <span className="ap-station__beat-w">{BEAT_WORD[beat.beat]}</span> {beat.reason}
+        </p>
+      ) : (
+        <p className="ap-station__why">{a.why}</p>
+      )}
       <dl className="ap-station__facts">
         {a.nextDue && now ? (
           <div>
@@ -67,9 +87,14 @@ export function Station({ agent: a, now, slot, size = 112, i = 0 }: { agent: You
  * agents that hold money): every agent on your leash or hired by you, each at
  * its station. The floor is the Treasury ground, the one deep green surface.
  */
+/** Whether a turn reaches the desk as it lands, said plainly; nothing claims live that is not. */
+const LIVE_WORD: Record<string, string> = { live: "Live: a turn lands here as it happens", connecting: "Connecting", reconnecting: "Reconnecting", unavailable: "Not live just now: read every minute" };
+
 export default function Office({ agents, now, limit, children }: { agents: YourAgent[]; now: number | null; limit?: number; children?: React.ReactNode }) {
   const shown = limit ? agents.slice(0, limit) : agents;
   const more = agents.length - shown.length;
+  const { live } = useAppData();
+  const leashed = agents.some((a) => a.kind === "leash" && a.group !== "stopped");
   return (
     <section className="ap-office k-treasury" aria-labelledby="ap-office-h">
       <header className="ap-office__head">
@@ -78,6 +103,11 @@ export default function Office({ agents, now, limit, children }: { agents: YourA
             Your agents at work
           </h2>
           <p className="ap-office__sub">Each drawn as its own record stands. They move when they act, and only then.</p>
+          {leashed && LIVE_WORD[live] ? (
+            <p className="ap-live" data-status={live}>
+              {LIVE_WORD[live]}
+            </p>
+          ) : null}
         </div>
         {more > 0 ? (
           <Link href="/app/agents" className="k-btn k-btn--sm ap-office__all">

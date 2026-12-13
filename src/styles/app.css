@@ -373,3 +373,34 @@
   .ap-station, .ap-hf__dot, .ap-more svg { transition: none; }
   .ap-station:hover { transform: none; }
 }
+
+/* --- live: a turn that just landed plays once on its agent ------------------ */
+.ap-live { display: inline-flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 0.8125rem; color: var(--c-text-2); }
+.ap-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--s-8); flex: none; }
+.ap-live[data-status="live"]::before { background: var(--c-accent); animation: ap-live 2.4s var(--k-ease) infinite; }
+.ap-live[data-status="connecting"]::before, .ap-live[data-status="reconnecting"]::before { background: var(--c-warn); }
+/* the beat's words take the place of the agent's standing sentence while it plays */
+.ap-station__beat { padding: 8px 10px; border-radius: 12px; color: var(--c-text); background: rgba(19, 185, 138, 0.14); box-shadow: inset 0 0 0 1px var(--c-accent-line); -webkit-line-clamp: 4; animation: ap-pop 320ms var(--k-ease) both; }
+.ap-station__beat[data-beat="failing"] { background: rgba(246, 70, 93, 0.14); box-shadow: inset 0 0 0 1px rgba(246, 70, 93, 0.45); }
+.ap-station__beat[data-beat="checking"] { background: rgba(242, 245, 238, 0.07); box-shadow: inset 0 0 0 1px var(--k-hair-strong); }
+.ap-station__beat-w { font-weight: 600; }
+.ap-station[data-beat] { box-shadow: inset 0 1px 0 rgba(242, 245, 238, 0.1), 0 0 0 1px var(--c-accent-line), 0 18px 40px -22px rgba(19, 185, 138, 0.45); }
+.ap-station[data-beat="failing"] { box-shadow: inset 0 1px 0 rgba(242, 245, 238, 0.1), 0 0 0 1px rgba(246, 70, 93, 0.5), 0 18px 40px -22px rgba(246, 70, 93, 0.4); }
+.ap-station[data-beat="checking"] .ap-station__stage > .k-char { animation: ap-look 1.2s var(--k-ease) 1; }
+.ap-station[data-beat="acting"] .ap-station__stage > .k-char { animation: ap-work 0.6s ease-in-out 4; }
+.ap-station[data-beat="celebrating"] .ap-station__stage > .k-char { animation: ap-hop 0.8s var(--k-ease) 2; }
+.ap-station[data-beat="failing"] .ap-station__stage > .k-char { animation: ap-shake 0.42s ease-in-out 3; }
+/* a ring off the floor when it acted and it landed */
+.ap-station[data-beat="celebrating"] .ap-station__stage::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 64%; height: 24px; border-radius: 50%; box-shadow: 0 0 0 2px var(--c-accent); transform: translateX(-50%) scale(0.6); opacity: 0; animation: ap-ring 1.2s var(--k-ease) 2; pointer-events: none; }
+@keyframes ap-pop { from { opacity: 0; transform: translateY(4px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes ap-look { 0%, 100% { transform: none; } 30% { transform: rotate(-6deg) translateY(-2px); } 65% { transform: rotate(5deg) translateY(-2px); } }
+@keyframes ap-work { 0%, 100% { transform: none; } 50% { transform: translateY(-5px) scale(1.03); } }
+@keyframes ap-hop { 0%, 100% { transform: none; } 35% { transform: translateY(-14px) scale(1.04); } 60% { transform: translateY(0) scale(0.98, 1.02); } }
+@keyframes ap-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px) rotate(-2deg); } 75% { transform: translateX(4px) rotate(2deg); } }
+@keyframes ap-ring { 0% { opacity: 0.9; transform: translateX(-50%) scale(0.6); } 100% { opacity: 0; transform: translateX(-50%) scale(1.5); } }
+@media (prefers-reduced-motion: reduce) {
+  /* a beat is a highlighted card and its words; nothing moves */
+  .ap-live[data-status="live"]::before { animation: none; }
+  .ap-station__beat { animation: none; }
+  .ap-station[data-beat] .ap-station__stage > .k-char, .ap-station[data-beat] .ap-station__stage::after { animation: none; }
+}

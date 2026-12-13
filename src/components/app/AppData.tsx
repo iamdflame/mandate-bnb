@@ -2,7 +2,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useIdentity } from "@/lib/identity/useIdentity";
-import { activityOf, agentsOf, needsOf, type ActivityRow, type HireIn, type LeashIn, type NeedItem, type RefundDue, type YourAgent } from "@/lib/view/yours";
+import { activityOf, agentsOf, crewRunOf, needsOf, type ActivityRow, type HireIn, type LeashIn, type NeedItem, type RefundDue, type YourAgent } from "@/lib/view/yours";
+import { BEAT_MS, beatOf, type CrewBeat } from "@/lib/live/crew";
+import { useWalletLive, type WalletLiveStatus } from "@/lib/live/useWalletLive";
 
 /** One source's reading: still coming, read, or not read (and why). An unread source is never shown as nothing. */
 export type Read<T> = { state: "loading" } | { state: "ok"; data: T; at: string } | { state: "unread"; why: string };
@@ -24,10 +26,26 @@ export interface AppData {
   agents: YourAgent[];
   needs: NeedItem[];
   activity: ActivityRow[];
+  /** The wallet's live stream: whether a turn reaches the desk as it lands. */
+  live: WalletLiveStatus;
+  /** The one-off a turn that just landed plays on its agent, by agent ref, with the turn's own words. */
+  beats: Record<string, Beat>;
   refresh: () => void;
 }
 
-const EMPTY: AppData = { address: null, leashes: { state: "loading" }, hires: { state: "loading" }, check: { state: "loading" }, agents: [], needs: [], activity: [], refresh: () => undefined };
+export interface Beat {
+  beat: CrewBeat;
+  id: number;
+  reason: string;
+  outcome: string;
+}
+
+/** How long a beat holds the stage: its motion (lib/live/crew BEAT_MS), and long enough to read the words. */
+const BEAT_HOLD_MS = 6_000;
+/** A turn older than this, met on a reconnect after time away, refreshes the desk without a show. */
+const FRESH_MS = 120_000;
+
+const EMPTY: AppData = { address: null, leashes: { state: "loading" }, hires: { state: "loading" }, check: { state: "loading" }, agents: [], needs: [], activity: [], live: "idle", beats: {}, refresh: () => undefined };
 const Ctx = createContext<AppData>(EMPTY);
 
 async function getJson<T>(url: string, pick: (j: unknown) => T): Promise<Read<T>> {
@@ -60,6 +78,27 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [tick, setTick] = useState(0);
   const refresh = useCallback(() => setTick((t) => t + 1), []);
   const shown = useRef<string | null>(null);
+  const [beats, setBeats] = useState<Record<string, Beat>>({});
+
+  // A turn on this wallet lands: read the desk again, and play it once on the agent that took it.
+  const live = useWalletLive(address, (e) => {
+    refresh();
+    const run = crewRunOf(e.run as LeashIn["runs"][number]);
+    const beat = beatOf(run);
+    if (!beat || Date.now() - Date.parse(e.run.at) > FRESH_MS) return;
+    const ref = `leash.${e.slug}.${e.wallet}`;
+    setBeats((b) => ({ ...b, [ref]: { beat, id: e.id, reason: e.run.reason, outcome: e.run.outcome } }));
+    window.setTimeout(
+      () =>
+        setBeats((b) => {
+          if (b[ref]?.id !== e.id) return b;
+          const rest = { ...b };
+          delete rest[ref];
+          return rest;
+        }),
+      Math.max(BEAT_MS[beat], BEAT_HOLD_MS),
+    );
+  });
 
   useEffect(() => {
     if (!address) return;
@@ -133,9 +172,11 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       agents: agentsOf({ leashes: ls, hires: hs, now }),
       needs: needsOf({ leashes: ls, venus, refunds, now }),
       activity: activityOf({ leashes: ls, hires: hs }),
+      live,
+      beats,
       refresh,
     };
-  }, [address, leashes, hires, check, refunds, now, refresh]);
+  }, [address, leashes, hires, check, refunds, now, live, beats, refresh]);
 
   return <Ctx.Provider value={address ? value : { ...EMPTY, refresh }}>{children}</Ctx.Provider>;
 }
