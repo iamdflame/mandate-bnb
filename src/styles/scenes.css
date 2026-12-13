@@ -183,6 +183,8 @@
   .sc-bubble__text { -webkit-line-clamp: 4; }
   .sc-tag { left: 10px; bottom: 9px; gap: 6px; }
   .sc-tag__name { font-size: 0.875rem; }
+  /* The courier keeps the idle cash it carries at the floor on the left, where the tag sits: on a narrow stage the tag goes up top. */
+  .sc-stage[data-kind="courier"] .sc-tag { bottom: auto; top: 10px; }
 }
 
 /* ---------------------------------------------------------------- narration */

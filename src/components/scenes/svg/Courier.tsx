@@ -210,7 +210,9 @@ export default function Courier({ agent, state, inputs, play, moving, reduced, s
   const rateText = inputs.apr === null ? "not read" : pctText(inputs.apr);
   const needLines = need ? wrapText(need, 22, 2) : [];
   const breath = state === "asleep" ? "doze" : state === "idle" || state === "alarmed" || state === "needs-you" ? "calm" : "none";
-  const coinStack = [0, 1, 2];
+  // Coins only for cash that is there: none for an amount the run did not read, none for nothing idle.
+  const idleAmount = inputs.idle === null || inputs.idle === undefined ? null : Number(inputs.idle);
+  const coinStack = idleAmount !== null && Number.isFinite(idleAmount) && idleAmount > 0 ? [0, 1, 2] : [];
 
   // The door: two pillars and an arch; the agent goes in between them.
   const arch = (w: number, top: number) => `M${DOOR - w} ${FLOOR}V${top + w}A${w} ${w} 0 0 1 ${DOOR + w} ${top + w}V${FLOOR}`;
@@ -241,8 +243,8 @@ export default function Courier({ agent, state, inputs, play, moving, reduced, s
         <FloorShadow x={CASH} rx={22} id={`${id}cs`} tint="#f4cf86" />
         <rect x={CASH - 21} y={FLOOR - 13} width="42" height="13" rx="3.5" fill={`url(#${id}bone)`} />
         <rect x={CASH - 19} y={FLOOR - 12} width="38" height=".8" rx=".4" fill="#fff" opacity=".9" />
-        {/* the cash only when the run read it: unknown is drawn as an empty plinth, never as money */}
-        {(inputs.idle === null || inputs.idle === undefined ? [] : coinStack).map((i) => (
+        {/* the cash only when the run read some: unknown or none is drawn as an empty plinth, never as money */}
+        {coinStack.map((i) => (
           <g key={i} transform={`translate(${CASH} ${FLOOR - 16 - i * 4.2})`}>
             <ellipse cx="0" cy="1.6" rx="11.5" ry="3.8" fill={`url(#${id}edge)`} />
             <ellipse cx="0" cy="0" rx="11.5" ry="3.8" fill={`url(#${id}k)`} />

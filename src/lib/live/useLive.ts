@@ -31,12 +31,14 @@ export interface LiveSnapshot {
   runs: LiveRun[];
   /** The one-off each agent is playing now, if any, and until when. */
   beats: Record<string, { beat: CrewBeat; until: number; id: number }>;
+  /** Each agent's newest turn, readings and all, for its scene. */
+  latest: Record<string, CrewRun>;
   cursor: number | null;
   /** When the server last said hello. */
   at: string | null;
 }
 
-const EMPTY: LiveSnapshot = { status: "idle", crew: {}, runs: [], beats: {}, cursor: null, at: null };
+const EMPTY: LiveSnapshot = { status: "idle", crew: {}, runs: [], beats: {}, latest: {}, cursor: null, at: null };
 let snap: LiveSnapshot = EMPTY;
 const subs = new Set<() => void>();
 let es: EventSource | null = null;
@@ -54,11 +56,13 @@ function open() {
   const src = new EventSource(snap.cursor === null ? "/api/live" : `/api/live?after=${snap.cursor}`);
   es = src;
   src.addEventListener("hello", (e) => {
-    const d = JSON.parse((e as MessageEvent).data) as { at: string; crew: Record<string, CrewState>; recent?: LiveRun[] };
+    const d = JSON.parse((e as MessageEvent).data) as { at: string; crew: Record<string, CrewState>; recent?: LiveRun[]; latest?: Record<string, CrewRun | null> };
+    const latest = { ...snap.latest };
+    for (const [slug, run] of Object.entries(d.latest ?? {})) if (run && !(latest[slug] && Date.parse(latest[slug]!.at) > Date.parse(run.at))) latest[slug] = run;
     const id = Number((e as MessageEvent).lastEventId);
     // The latest work, on a first connection only: a resumed stream already holds it.
     const runs = snap.runs.length ? snap.runs : (d.recent ?? []);
-    set({ status: "live", crew: d.crew, at: d.at, runs, cursor: Number.isFinite(id) && id > 0 ? Math.max(id, snap.cursor ?? 0) : snap.cursor });
+    set({ status: "live", crew: d.crew, at: d.at, runs, latest, cursor: Number.isFinite(id) && id > 0 ? Math.max(id, snap.cursor ?? 0) : snap.cursor });
   });
   src.addEventListener("run", (e) => {
     const r = JSON.parse((e as MessageEvent).data) as LiveRun;
@@ -75,7 +79,7 @@ function open() {
         }
       }, BEAT_MS[beat]);
     }
-    set({ cursor: r.id, crew: { ...snap.crew, [r.slug]: r.state }, runs: [r, ...snap.runs].slice(0, 40), beats });
+    set({ cursor: r.id, crew: { ...snap.crew, [r.slug]: r.state }, runs: [r, ...snap.runs].slice(0, 40), beats, latest: { ...snap.latest, [r.slug]: r.run } });
   });
   src.addEventListener("unavailable", () => set({ status: "unavailable" }));
   src.onerror = () => {

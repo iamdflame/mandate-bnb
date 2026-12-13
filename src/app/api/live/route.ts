@@ -17,7 +17,7 @@
  * ours wherever this is shown.
  */
 
-import { CREW, cursorNow, recentRuns, stateOf, watchRuns } from "@/lib/live/hub";
+import { CREW, cursorNow, latestRuns, recentRuns, stateOf, watchRuns } from "@/lib/live/hub";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,7 +56,8 @@ export async function GET(request: Request) {
       }
       // What the watcher missed while it was away, then everyone's state now.
       for (const e of watch.missed) send("run", e, e.id);
-      send("hello", { at: new Date().toISOString(), crew: Object.fromEntries(CREW.map((s) => [s, stateOf(s)])), recent: after === null ? recentRuns(12) : [], ours: true }, cursorNow());
+      // latest: each agent's newest turn with its readings, so a scene draws what the agent last read.
+      send("hello", { at: new Date().toISOString(), crew: Object.fromEntries(CREW.map((s) => [s, stateOf(s)])), latest: latestRuns(), recent: after === null ? recentRuns(12) : [], ours: true }, cursorNow());
 
       const beat = setInterval(() => write(`: ${Date.now()}\n\n`), HEARTBEAT_MS);
       const end = setTimeout(() => close(), STREAM_MS);

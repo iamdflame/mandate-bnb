@@ -3,9 +3,12 @@
 import "@/styles/live.css";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Agent, { type CharacterState } from "@/components/characters/Agent";
+import Stage from "@/components/scenes/Stage";
+import { inputsOf } from "@/components/scenes/Watch";
 import { useLive, type LiveRun } from "@/lib/live/useLive";
-import type { CrewBeat, CrewState } from "@/lib/live/crew";
+import type { CrewRun, CrewState } from "@/lib/live/crew";
+import { needOf } from "@/lib/scenes/state";
+import { SCENE_OF_JOB } from "@/lib/scenes/words";
 
 /** Our four, by the slug their runs are recorded under. */
 const CREW: { slug: string; id: string; name: string; job: string; watches: string }[] = [
@@ -16,14 +19,6 @@ const CREW: { slug: string; id: string; name: string; job: string; watches: stri
 ];
 
 const POSE_WORD: Record<CrewState["pose"], string> = { "on-duty": "On duty", alarmed: "Alarm", failed: "Failed", asleep: "Asleep" };
-
-/** How a pose and the beat playing on it are drawn: a beat shows once, then the pose returns. */
-function drawn(pose: CrewState["pose"], beat: CrewBeat | undefined): CharacterState {
-  if (beat === "acting") return "working";
-  if (beat === "celebrating") return "delivered";
-  if (beat === "failing") return "failed";
-  return pose === "asleep" ? "dozing" : pose === "failed" ? "failed" : "awake";
-}
 
 const short = (tx: string) => `${tx.slice(0, 6)}…${tx.slice(-4)}`;
 const sinceText = (iso: string, now: number) => {
@@ -58,14 +53,23 @@ function CheckRing({ last, next, now, label }: { last: string | null; next: stri
  * lands. A new turn plays once on the face (lib/live/crew), and under reduced
  * motion it is a highlighted row instead.
  */
-export default function CrewBoard({ initial }: { initial: Record<string, CrewState> | null }) {
+export default function CrewBoard({ initial, initialLatest = null }: { initial: Record<string, CrewState> | null; initialLatest?: Record<string, CrewRun | null> | null }) {
   const live = useLive();
-  const [now, setNow] = useState(() => Date.now());
+  // The browser's time only: the server's differs by the time it took to arrive, and the ring and the ages drawn from it would not match on hydration.
+  const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
+    setNow(Date.now());
     const t = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(t);
   }, []);
   const crew = Object.keys(live.crew).length ? live.crew : (initial ?? {});
+  // Each agent's newest turn, from the stream once it speaks, the page's first read until then.
+  const latestOf = (slug: string): CrewRun | null => {
+    const a = live.latest[slug] ?? null;
+    const b = initialLatest?.[slug] ?? null;
+    if (a && b) return Date.parse(a.at) >= Date.parse(b.at) ? a : b;
+    return a ?? b;
+  };
   const status = live.status === "live" ? "live" : live.status === "unavailable" ? "unavailable" : live.status === "idle" ? "connecting" : live.status;
 
   return (
@@ -88,18 +92,30 @@ export default function CrewBoard({ initial }: { initial: Record<string, CrewSta
           const tx = s?.lastAction?.txs[0]?.tx ?? null;
           return (
             <li key={a.slug} className="lv-st" data-job={a.job} data-pose={s?.pose ?? "unknown"} data-beat={beat}>
-              <Link href={`/agents/${a.id}`} className="lv-st__face" aria-label={`${a.name}, ${s ? POSE_WORD[s.pose].toLowerCase() : "not read"}`}>
-                <Agent job={a.job} seed={a.id} house size={88} state={s ? drawn(s.pose, beat) : "dozing"} slot={`lv${a.slug}`} />
+              {/* Its scene: its job, drawn from what its newest turn read; a turn that lands plays here. */}
+              <Link href={`/agents/${a.id}`} className="lv-st__scene" aria-label={`${a.name}, ${s ? POSE_WORD[s.pose].toLowerCase() : "not read"}. Its page`}>
+                <Stage
+                  agent={{ job: a.job, seed: a.id, house: true, name: a.name, ours: true }}
+                  kind={SCENE_OF_JOB[a.job] ?? "guard"}
+                  inputs={inputsOf(SCENE_OF_JOB[a.job] ?? "guard", latestOf(a.slug))}
+                  pose={s ? s.pose : null}
+                  beat={beat && live.beats[a.slug] ? { beat, id: live.beats[a.slug]!.id } : null}
+                  need={(() => {
+                    const r = latestOf(a.slug);
+                    return r ? needOf(r) : null;
+                  })()}
+                  size="sm"
+                  live={status === "live"}
+                  say={beat && latestOf(a.slug) ? { text: latestOf(a.slug)!.reason, key: live.beats[a.slug]?.id, tone: beat === "failing" ? "err" : "plain" } : null}
+                />
               </Link>
               <div className="lv-st__body">
-                <p className="lv-st__top">
-                  <span className="lv-st__name">{a.name}</span>
-                  <span className="lv-st__pose">{s ? (s.late ? "Late" : POSE_WORD[s.pose]) : "Not read"}</span>
-                </p>
+                {/* Its name and state are on its scene's tag; only lateness, which the scene does not say, is said here. */}
+                {s?.late ? <p className="lv-st__top"><span className="lv-st__pose">Late</span></p> : null}
                 <p className="lv-st__why">{s?.why ?? "Its record could not be read just now."}</p>
                 <p className="lv-st__meta">
                   <span>Watches {a.watches}</span>
-                  {s && s.pose !== "asleep" ? <CheckRing last={s.lastAt} next={s.nextDue} now={now} label={a.name} /> : null}
+                  {now !== null && s && s.pose !== "asleep" ? <CheckRing last={s.lastAt} next={s.nextDue} now={now} label={a.name} /> : null}
                 </p>
                 <p className="lv-st__act k-src">
                   {s?.lastAction ? (
@@ -131,7 +147,7 @@ export default function CrewBoard({ initial }: { initial: Record<string, CrewSta
             <li key={r.id} className="lv-row" data-outcome={r.run.outcome} data-fresh={fresh ? "1" : undefined}>
               <span className="lv-row__who">{a?.name ?? r.slug}</span>
               <span className="lv-row__what">{r.run.reason}</span>
-              <span className="lv-row__at k-num">{sinceText(r.run.at, now)}</span>
+              <span className="lv-row__at k-num">{now !== null ? sinceText(r.run.at, now) : null}</span>
               {tx ? (
                 <a className="lv-row__tx k-mono" href={`https://bscscan.com/tx/${tx}`} target="_blank" rel="noreferrer">
                   {short(tx)}

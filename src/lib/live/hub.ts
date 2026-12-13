@@ -179,6 +179,24 @@ export function recentRuns(limit = 12): RunEvent[] {
     });
 }
 
+/** Each agent's newest turn, readings and all, so a scene can draw what it last read (lib/scenes/inputs); null before any. */
+export function latestRuns(): Record<CrewSlug, CrewRun | null> {
+  return Object.fromEntries(
+    CREW.map((s) => {
+      const r = (recent.get(s) ?? [])[0] as (CrewRun & { id?: number; slug?: string }) | undefined;
+      if (!r) return [s, null];
+      const { id: _id, slug: _slug, ...run } = r;
+      return [s, run as CrewRun];
+    }),
+  ) as Record<CrewSlug, CrewRun | null>;
+}
+
+/** Each agent's newest turn, for a page's first render before its stream connects. */
+export async function latestNow(): Promise<Record<CrewSlug, CrewRun | null> | null> {
+  const ok = await prime().catch(() => false);
+  return ok ? latestRuns() : null;
+}
+
 /** Each agent's state now, for a page's first render before its stream connects. */
 export async function crewNow(): Promise<Record<CrewSlug, CrewState> | null> {
   const ok = await prime().catch(() => false);
