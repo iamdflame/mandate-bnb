@@ -197,7 +197,7 @@ export default function Keeper({ agent, state, inputs, play, moving, reduced, si
     postR.current?.setAttribute("transform", css(chain(tr(7 * v.burst, up + 4 * v.burst), rot(58 * v.burst, xR, BEAM_Y))));
     // The figures under them: the old range until the posts come down on the new one.
     const showNew = v.cam > 0.5;
-    const text = known ? `${priceText(showNew ? lo1 : lo0)}|${priceText(showNew ? hi1 : hi0)}` : "not read|not read";
+    const text = known ? `${priceText(showNew ? lo1 : lo0)}|${priceText(showNew ? hi1 : hi0)}` : "|";
     if (labL.current && labR.current && shownRange.current !== text) {
       const [a, b] = text.split("|");
       labL.current.textContent = a;
@@ -306,10 +306,10 @@ export default function Keeper({ agent, state, inputs, play, moving, reduced, si
             <path d={`M${xR - 1.1} ${BEAM_Y - POST_H}V${BEAM_Y - 6}`} stroke="#fff" strokeOpacity=".65" strokeWidth=".9" strokeLinecap="round" />
           </g>
           <text ref={labL} className="sc-t sc-t--num sc-t--dim" x={xL - 5} y={BEAM_Y - 12} textAnchor="end">
-            {known ? priceText(lo0) : "not read"}
+            {known ? priceText(lo0) : ""}
           </text>
           <text ref={labR} className="sc-t sc-t--num sc-t--dim" x={xR + 5} y={BEAM_Y - 12} textAnchor="start">
-            {known ? priceText(hi0) : "not read"}
+            {known ? priceText(hi0) : ""}
           </text>
         </g>
         {/* the marble: the price */}
@@ -327,9 +327,7 @@ export default function Keeper({ agent, state, inputs, play, moving, reduced, si
                 </tspan>
                 {priceText(inputs.price)}
               </>
-            ) : (
-              "Price not read"
-            )}
+            ) : null}
           </text>
         </g>
         <g ref={slip} opacity="0">

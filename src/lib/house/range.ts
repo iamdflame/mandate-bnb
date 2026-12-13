@@ -27,6 +27,7 @@ import { marketClient } from "@/lib/chain/market";
 import { POSITION_MANAGER, RECIPIENT_BOUND, RECIPIENT_BOUND_ABI, USDT, WBNB, WBNB_USDT_POOL } from "@/lib/chain/leash";
 import { recenterRecord } from "@/lib/demo";
 import type { HouseRun } from "@/lib/house/runs";
+import { bnbAgainstRange, bnbRangeText } from "@/lib/house/range-words";
 import type { Call, Sent, TurnContext, TurnResult } from "@/lib/house/types";
 
 const SPACING = 10;
@@ -199,29 +200,29 @@ export function decideRange(r: RangeReadings, now: number, account: Address): Ra
   }
   if (!r.approvals.nfts) return { step: "none", outcome: "skipped", reason: "The account has not approved RecipientBound to manage its positions." };
   const plan = mintPlan(r);
-  const range = `[${r.lower}, ${r.upper})`;
+  // In prices, as /diagnose says it; the ticks stay in the run's readings.
+  const where = bnbAgainstRange(r.tick, r.lower, r.upper);
   if (r.liquidity > 0n) {
     if (r.tick >= r.lower && r.tick < r.upper) {
-      return { step: "none", outcome: "nothing", reason: `${p} is in range: the pool is at tick ${r.tick}, inside ${range}, so it is earning and there is nothing to do.` };
+      return { step: "none", outcome: "nothing", reason: `${p} is in range: ${where}, so it is earning and there is nothing to do.` };
     }
-    const side = r.tick < r.lower ? "below" : "above";
     if (!plan.feasible) {
       return {
         step: "none",
         outcome: "nothing",
-        reason: `${p} is out of range (tick ${r.tick} is ${side} ${range}), but a new range could not be opened: ${plan.why}. It does not start a recenter it cannot finish.`,
+        reason: `${p} is out of range: ${where}, but a new range could not be opened: ${plan.why}. It does not start a recenter it cannot finish.`,
       };
     }
     return {
       step: "withdraw",
-      reason: `${p} is out of range: the pool is at tick ${r.tick}, ${side} ${range}. Withdraw it, collect to the account, and open [${plan.lo}, ${plan.hi}) around the price.`,
+      reason: `${p} is out of range: ${where}. Withdraw it, collect to the account, and open a new range of ${bnbRangeText(plan.lo, plan.hi)} around the price.`,
       plan,
     };
   }
   // No liquidity: a recenter was cut off, and the chain says how far it got.
   if (r.owed0 > 0n || r.owed1 > 0n) return { step: "collect", reason: `${p} was withdrawn and its tokens are still owed: collect them to the account.`, plan };
   if (!plan.feasible) return { step: "none", outcome: "nothing", reason: `${p} is empty, and a new range could not be opened: ${plan.why}.` };
-  return { step: "mint", reason: `${p} is empty after a withdrawal: open [${plan.lo}, ${plan.hi}) around tick ${r.tick}.`, plan };
+  return { step: "mint", reason: `${p} is empty after a withdrawal: open a new range of ${bnbRangeText(plan.lo, plan.hi)} around the price.`, plan };
 }
 
 const read = <T>(address: Address, abi: Abi, functionName: string, args: unknown[] = []) =>

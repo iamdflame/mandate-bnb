@@ -2,6 +2,7 @@
 
 import { HF_BANDS } from "@/lib/diagnose/bands";
 import { numberText } from "@/lib/view/desk";
+import { rangeInPrices, showPrice, type RangeInPrices } from "@/lib/diagnose/range";
 import type { Read, WalletCheck } from "./AppData";
 import { Val } from "./HideValues";
 import { Since, Unread } from "./parts";
@@ -26,8 +27,43 @@ export function HfGauge({ hf }: { hf: number }) {
   );
 }
 
-/** A position's range as a bar, the price's tick marked on it: inside the band is in range. */
-export function RangeBar({ p }: { p: Position }) {
+/** A price axis: the span every position of one pair is drawn on, so different ranges draw as different bars. */
+export interface PriceAxis {
+  min: number;
+  max: number;
+}
+
+/** One axis per pair, from every range and price on it, with a little room at each end. */
+export function axesOf(ranges: (RangeInPrices | null)[]): Map<string, PriceAxis> {
+  const out = new Map<string, PriceAxis>();
+  for (const r of ranges) {
+    if (!r) continue;
+    const key = `${r.base}/${r.quote}`;
+    const a = out.get(key) ?? { min: Infinity, max: -Infinity };
+    out.set(key, { min: Math.min(a.min, r.low, r.now), max: Math.max(a.max, r.high, r.now) });
+  }
+  for (const [k, a] of out) {
+    const pad = Math.max((a.max - a.min) * 0.08, a.max * 0.01);
+    out.set(k, { min: Math.max(0, a.min - pad), max: a.max + pad });
+  }
+  return out;
+}
+
+/**
+ * A position's range as a bar on its pair's price axis, the price marked on
+ * it: inside the band is in range. Without prices (a token that would not
+ * give its decimals) it falls back to the range and tick alone.
+ */
+export function RangeBar({ p, r, axis }: { p: Position; r?: RangeInPrices | null; axis?: PriceAxis | null }) {
+  if (r && axis && axis.max > axis.min) {
+    const at = (v: number) => `${Math.min(100, Math.max(0, ((v - axis.min) / (axis.max - axis.min)) * 100))}%`;
+    return (
+      <span className="ap-range" data-in={p.inRange === null ? "unknown" : p.inRange ? "1" : "0"} aria-hidden="true">
+        <span className="ap-range__band" style={{ left: at(r.low), right: `calc(100% - ${at(r.high)})` }} />
+        <span className="ap-range__tick" style={{ left: at(r.now) }} />
+      </span>
+    );
+  }
   const w = Math.max(1, p.tickUpper - p.tickLower);
   const lo = p.tickLower - w * 0.6;
   const span = w * 2.2;
@@ -38,6 +74,13 @@ export function RangeBar({ p }: { p: Position }) {
       {p.tick !== null ? <span className="ap-range__tick" style={{ left: pos(p.tick) }} /> : null}
     </span>
   );
+}
+
+/** Where the price sits against a range, in prices: "453.2 USDT, 41.7% below 776.6 to 793.1". */
+export function rangeWords(r: RangeInPrices): string {
+  const span = `${showPrice(r.low)} to ${showPrice(r.high)} ${r.quote}`;
+  if (!r.side) return `${r.base} at ${showPrice(r.now)}, inside ${span}`;
+  return `${r.base} at ${showPrice(r.now)}, ${Math.max(0.1, r.outBy * 100).toFixed(1)}% ${r.side} ${span}`;
 }
 
 const pair = (p: Position) => `${p.symbol0 ?? "?"} / ${p.symbol1 ?? "?"}`;
@@ -70,6 +113,10 @@ export default function Funds({ check, now, onRetry, full = false }: { check: Re
   const v = c.venus;
   const loan = v && (v.borrowUsd ?? 0) > 0;
   const open = c.positions.filter((p) => !p.closed);
+  // Every position of a pair on one price axis: a range far from the price looks far from it.
+  const ranges = new Map(open.map((p) => [p.tokenId, rangeInPrices(p)]));
+  const axes = axesOf([...ranges.values()]);
+  const axisFor = (r: RangeInPrices | null | undefined) => (r ? (axes.get(`${r.base}/${r.quote}`) ?? null) : null);
   const inRange = open.filter((p) => p.inRange === true).length;
   const idle = c.idle;
   // Venus answered that the account is in its markets, but not with what is in them: not read, never "no loan".
@@ -117,15 +164,19 @@ export default function Funds({ check, now, onRetry, full = false }: { check: Re
               <span className="ap-fund__unit">of {open.length} in range</span>
             </p>
             <ul className="ap-fund__list" role="list">
-              {open.slice(0, full ? open.length : 3).map((p) => (
-                <li key={p.tokenId}>
-                  <span className="ap-fund__pair">{pair(p)}</span>
-                  <RangeBar p={p} />
-                  <span className="ap-fund__state" data-in={p.inRange === null ? "unknown" : p.inRange ? "1" : "0"}>
-                    {p.inRange === null ? "Not read" : p.inRange ? "In range" : "Out of range"}
-                  </span>
-                </li>
-              ))}
+              {open.slice(0, full ? open.length : 3).map((p) => {
+                const r = ranges.get(p.tokenId) ?? null;
+                return (
+                  <li key={p.tokenId} title={r ? rangeWords(r) : undefined}>
+                    <span className="ap-fund__pair">{pair(p)}</span>
+                    <RangeBar p={p} r={r} axis={axisFor(r)} />
+                    <span className="ap-fund__state" data-in={p.inRange === null ? "unknown" : p.inRange ? "1" : "0"}>
+                      {p.inRange === null ? "Not read" : p.inRange ? "In range" : "Out of range"}
+                    </span>
+                    {full && r ? <span className="ap-fund__where k-num">{rangeWords(r)}</span> : null}
+                  </li>
+                );
+              })}
             </ul>
           </>
         ) : (

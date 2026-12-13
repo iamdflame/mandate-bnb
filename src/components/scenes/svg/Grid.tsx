@@ -250,11 +250,7 @@ export default function Grid({ agent, state, inputs, play, moving, reduced, size
                 </text>
               ) : null}
             </>
-          ) : (
-            <text className="sc-t sc-t--dim" x={LX + HALFW + 9} y={yOf(n - 1) + 2.4}>
-              price not read
-            </text>
-          )}
+          ) : null}
         </g>
       </svg>
 

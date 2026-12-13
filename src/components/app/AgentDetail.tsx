@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import Agent from "@/components/characters/Agent";
 import { untilText, whenUtc } from "@/lib/view/format";
-import { dollarText } from "@/lib/view/desk";
-import { agentByRef, foldChecks, rowIsOf, type YourAgent } from "@/lib/view/yours";
+import { amountText, dollarText } from "@/lib/view/desk";
+import { addressUrl } from "@/lib/chain/deployments";
+import { agentByRef, foldChecks, rowIsOf, type HireIn, type YourAgent } from "@/lib/view/yours";
 import { useIdentity } from "@/lib/identity/useIdentity";
 import Watch from "@/components/scenes/Watch";
 import { useAppData } from "./AppData";
@@ -15,6 +16,63 @@ import { sceneOfAgent } from "./Office";
 import { Val } from "./HideValues";
 import Known from "./Known";
 import { Since, TxLink, Unread, drawnOf, useNow } from "./parts";
+
+const HIRE_WORD: Record<string, string> = { "paid-call": "Paid call", "market-job": "Job with capital", "escrow-job": "Escrowed job" };
+
+/** What became of a hire, as its record says it. */
+function hireDone(h: HireIn): string {
+  if (h.kind === "paid-call") return h.completed ? "It answered." : "It did not answer.";
+  if (h.kind === "market-job") return h.completed ? "It ran its full term." : "Not finished.";
+  return h.completed ? "It delivered." : "Not delivered.";
+}
+
+/**
+ * Every hire of this agent from the wallet, one receipt each: what kind, what
+ * became of it, what it held, and where to check it. A job on the market
+ * contract has no time on record, so it is named by its job number instead.
+ */
+function HireReceipts({ hires, now }: { hires: HireIn[]; now: number | null }) {
+  if (!hires.length) return <p className="ap-quiet">No hire on record yet.</p>;
+  const sorted = [...hires].sort((x, y) => Date.parse(y.at ?? "0") - Date.parse(x.at ?? "0"));
+  return (
+    <ol className="ap-receipts" role="list">
+      {sorted.map((h, i) => {
+        const amount = h.amount ? amountText(h.amount, h.asset) : null;
+        return (
+          <li key={`${h.kind}.${h.tx ?? h.jobId ?? i}.${h.contract ?? ""}`} className="ap-receipt">
+            <div className="ap-receipt__main">
+              <p className="ap-receipt__t">
+                {HIRE_WORD[h.kind] ?? "Hire"}
+                {h.jobId ? <span className="ap-receipt__id k-num">Job #{h.jobId}</span> : null}
+              </p>
+              <p className="ap-receipt__d">{hireDone(h)}</p>
+            </div>
+            <div className="ap-receipt__side">
+              {amount ? (
+                <span className="ap-act__amt">
+                  <Val>{amount.main}</Val>
+                  {amount.token ? <span className="ap-act__tok">{amount.token}</span> : null}
+                </span>
+              ) : null}
+              {h.at ? (
+                <span className="ap-act__when">
+                  <Since iso={h.at} now={now} />
+                </span>
+              ) : null}
+              {h.tx ? (
+                <TxLink tx={h.tx} />
+              ) : h.contract ? (
+                <a className="ap-tx" href={addressUrl(h.contract)} target="_blank" rel="noreferrer">
+                  Its contract <ExternalLink size={12} aria-hidden="true" />
+                </a>
+              ) : null}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 /** What the agent is to the person, in one line, as its record stands. */
 function ledeOf(a: YourAgent | null): string {
@@ -36,7 +94,7 @@ export default function AgentDetail({ agentRef }: { agentRef: string }) {
   const a = agentByRef(data.agents, agentRef);
   const read = data.leashes.state !== "loading" && data.hires.state !== "loading";
   const rows = a ? data.activity.filter((r) => rowIsOf(a, r)) : [];
-  const acted = a?.state?.lastAction ?? null;
+  const acted = a?.lastAction ? { at: a.lastAction.at, txs: a.lastAction.txs } : (a?.state?.lastAction ?? null);
   const motion = useMotion();
   const watching = useIdentity().kind === "watch";
   const kind = a ? sceneOfAgent(a) : null;
@@ -66,6 +124,8 @@ export default function AgentDetail({ agentRef }: { agentRef: string }) {
               <Watch
                 agent={{ job: a.job ?? "health-factor", seed: a.tokenId ?? a.ref, house: a.ours, name: a.name, ours: a.ours }}
                 runs={(a.leash?.runs ?? a.house?.runs ?? []).map((r) => ({ ...r, id: r.at }))}
+                lastAction={a.lastAction ? { ...a.lastAction, id: `last.${a.lastAction.at}` } : null}
+                bnbUsd={data.bnbUsd}
                 pose={a.group === "stopped" ? "asleep" : (a.state?.pose ?? null)}
                 beat={beat ? { beat: beat.beat, id: beat.id } : null}
                 size="lg"
@@ -148,7 +208,15 @@ export default function AgentDetail({ agentRef }: { agentRef: string }) {
                 {a.kind === "hire" ? (watching ? "Hires from this wallet" : "Your hires") : "Its turns"}
               </h2>
             </div>
-            <div className="ap-card ap-card--pad">{rows.length ? <ActivityList rows={foldChecks(rows)} now={now} /> : <p className="ap-quiet">No turn on record yet.</p>}</div>
+            <div className="ap-card ap-card--pad">
+              {a.kind === "hire" ? (
+                <HireReceipts hires={data.hires.state === "ok" ? data.hires.data.filter((h) => !h.sponsored && h.agentId === a.tokenId) : []} now={now} />
+              ) : rows.length ? (
+                <ActivityList rows={foldChecks(rows)} now={now} />
+              ) : (
+                <p className="ap-quiet">No turn on record yet.</p>
+              )}
+            </div>
           </section>
         </>
       )}

@@ -123,7 +123,7 @@ function TopBar() {
       <button type="button" className="ap-icon-btn" onClick={toggle} aria-pressed={hidden} aria-label={hidden ? "Show values" : "Hide values"} title={hidden ? "Show values" : "Hide values"}>
         {hidden ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
       </button>
-      <Link href="/agents" className="k-btn k-btn--sm k-btn--primary">
+      <Link href="/agents" className="k-btn k-btn--sm k-btn--primary" aria-label="Hire an agent">
         <Plus size={16} aria-hidden="true" />
         <span className="ap-top__hire-t">Hire an agent</span>
       </Link>

@@ -4,11 +4,17 @@ import Link from "next/link";
 import Agent, { type CharacterState } from "@/components/characters/Agent";
 import { amountText } from "@/lib/view/desk";
 import type { ActivityRow } from "@/lib/view/yours";
-import { Val } from "./HideValues";
+import { useMask, Val } from "./HideValues";
 import { agentHref } from "./Office";
 import { Since, TxLink } from "./parts";
 
 const OURS = new Set(["344119", "344121", "344122", "344123"]);
+
+/** "Checked 4 times"; a fold that reaches the oldest turn read says only what was read: "Checked at each of its last 12 turns". */
+function wordOf(r: ActivityRow): string {
+  if (!r.repeats || r.repeats < 2) return r.word;
+  return r.toEnd ? `${r.word} at each of its last ${r.repeats} turns` : `${r.word} ${r.repeats} times`;
+}
 
 /** The face on a row is who; its pose is how that turn went. */
 const FACE: Record<ActivityRow["tone"], CharacterState> = { acted: "delivered", checked: "awake", dry: "awake", skipped: "dozing", failed: "failed", hired: "ready" };
@@ -19,6 +25,7 @@ const FACE: Record<ActivityRow["tone"], CharacterState> = { acted: "delivered", 
  */
 export default function ActivityList({ rows, now, limit }: { rows: ActivityRow[]; now: number | null; limit?: number }) {
   const shown = limit ? rows.slice(0, limit) : rows;
+  const mask = useMask();
   return (
     <ol className="ap-acts" role="list">
       {shown.map((r, i) => {
@@ -35,10 +42,10 @@ export default function ActivityList({ rows, now, limit }: { rows: ActivityRow[]
                   {r.agentName}
                 </Link>
                 <span className="ap-act__word" data-tone={r.tone}>
-                  {r.repeats && r.repeats > 1 ? `${r.word} ${r.repeats} times` : r.word}
+                  {wordOf(r)}
                 </span>
               </p>
-              <p className="ap-act__d">{r.text}</p>
+              <p className="ap-act__d">{mask(r.text)}</p>
             </div>
             <div className="ap-act__side">
               {amount ? (

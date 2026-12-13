@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Bell, Check, Eye, EyeOff, Inbox, LogOut } from "lucide-react";
+import { ArrowRight, Bell, Check, ExternalLink, Eye, EyeOff, Inbox, LogOut } from "lucide-react";
 import Agent from "@/components/characters/Agent";
 import { PasskeyStart } from "@/components/x/Passkey";
 import YourApprovals from "@/components/x/YourApprovals";
@@ -11,6 +11,8 @@ import AppDeskWallet from "./AppDeskWallet";
 import { forgetWatched } from "@/lib/identity/browser";
 import { useIdentity } from "@/lib/identity/useIdentity";
 import { whenUtc } from "@/lib/view/format";
+import { addressUrl } from "@/lib/chain/deployments";
+import type { AgentSession } from "@/lib/view/altana";
 import { dollarText } from "@/lib/view/desk";
 import { moneyText } from "./Funds";
 import type { ActivityRow, AgentGroup, YourAgent } from "@/lib/view/yours";
@@ -23,7 +25,7 @@ import Known from "./Known";
 import NeedList from "./NeedList";
 import { Station } from "./Office";
 import WaysIn from "./WaysIn";
-import { Unread, useNow } from "./parts";
+import { Addr, TxLink, Unread, useNow } from "./parts";
 
 /* ------------------------------------------------------------ needs you */
 
@@ -106,6 +108,11 @@ export function AgentsSection({ ours }: { ours: string[] }) {
                 </Link>
               </div>
             </div>
+          ) : null}
+          {data.testHires > 0 ? (
+            <p className="ap-src">
+              This is one of our own wallets: its {data.testHires === 1 ? "hire was a test" : `${data.testHires} hires were tests`} of hiring end to end, so {data.testHires === 1 ? "it is" : "they are"} not shown as its agents.
+            </p>
           ) : null}
           {data.hires.state === "ok" && data.hires.data.some((h) => !h.sponsored) ? (
             <section className="ap-sec" aria-labelledby="ap-hires-h" id="hires">
@@ -239,6 +246,8 @@ export function PermissionsSection() {
   const leashed = data.agents.filter((a) => a.kind === "leash");
   return (
     <Known title="Permissions" lede="What each agent may do with your wallet, and the way to take it back. Every change is signed by you.">
+      {data.sessions ? <DemoSessionsBlock read={data.sessions} now={now} onRetry={data.refresh} /> : null}
+      {data.demo && !leashed.length ? null : (
       <section className="ap-sec" aria-labelledby="ap-leashes-h">
         <div className="ap-sec__head">
           <h2 id="ap-leashes-h" className="ap-h2">
@@ -273,6 +282,7 @@ export function PermissionsSection() {
         )}
         {!id.canSign && leashed.some((a) => a.group !== "stopped") ? <p className="ap-src">To revoke, connect this wallet: a revoke is a transaction it signs.</p> : null}
       </section>
+      )}
       <section className="ap-sec" aria-labelledby="ap-approvals-h" id="approvals">
         <div className="ap-sec__head">
           <h2 id="ap-approvals-h" className="ap-h2">
@@ -288,6 +298,94 @@ export function PermissionsSection() {
         {!id.canSign ? <p className="ap-src">To revoke one, connect this wallet: a revoke is a transaction it signs.</p> : null}
       </section>
     </Known>
+  );
+}
+
+/** What the KeyStore says of a session now, in words. */
+const VERDICT: Record<string, { word: string; tone: "ok" | "warn" | "err" }> = {
+  matches: { word: "KeyStore agrees", tone: "ok" },
+  "registry says expired": { word: "Ended, KeyStore agrees", tone: "warn" },
+  "registry says revoked": { word: "Revoked, KeyStore agrees", tone: "warn" },
+  "expiry differs": { word: "KeyStore gives another end date", tone: "err" },
+  "not registered": { word: "Not in the KeyStore", tone: "err" },
+  unreadable: { word: "KeyStore not read", tone: "warn" },
+};
+
+const HOUSE_JOB: Record<string, string> = { "range-1": "rebalancing", "grid-1": "grid-trading", "yield-1": "yield-optimisation", "guard-1": "health-factor" };
+
+/**
+ * Our demo account's permissions: the session each of our agents acts
+ * through, as Altana's KeyStore holds it (which calls, how much a day, until
+ * when), with the KeyStore's own answer read now beside it. Only the
+ * account's owner can revoke one; a revoke ends the key at once.
+ */
+function DemoSessionsBlock({ read, now, onRetry }: { read: NonNullable<ReturnType<typeof useAppData>["sessions"]>; now: number | null; onRetry: () => void }) {
+  return (
+    <section className="ap-sec" aria-labelledby="ap-sessions-h">
+      <div className="ap-sec__head">
+        <h2 id="ap-sessions-h" className="ap-h2">
+          Sessions our agents act through
+        </h2>
+      </div>
+      <p className="ap-src">
+        Each of our agents holds a session this account granted in Altana&rsquo;s KeyStore: the calls it may make, how much it may move a day, and until when. The KeyStore is read now, beside each one.
+      </p>
+      {read.state === "loading" ? (
+        <span className="ap-skel" style={{ height: 160 }} aria-label="Reading the sessions" />
+      ) : read.state === "unread" ? (
+        <Unread what="The sessions" why={read.why} onRetry={onRetry} />
+      ) : (
+        <>
+          <ul className="ap-perms" role="list">
+            {read.data.agents.map((s: AgentSession, i) => {
+              const ended = s.state !== "live" || (now !== null && s.expiry !== null && s.expiry * 1000 <= now);
+              const v = s.keystore ? VERDICT[s.keystore] : null;
+              return (
+                <li key={s.slug} className="ap-perm" data-live={ended ? "0" : "1"}>
+                  <Agent job={HOUSE_JOB[s.slug] ?? s.job} seed={s.tokenId} house size={44} state={ended ? "dozing" : "leashed"} omit={["leash"]} slot={`ss${i}`} />
+                  <div className="ap-perm__main">
+                    <p className="ap-perm__t">
+                      {s.name}
+                      {v ? (
+                        <span className={`ap-verdict ap-verdict--${v.tone}`}>
+                          <span className="ap-pose__dot" aria-hidden="true" />
+                          {v.word}
+                        </span>
+                      ) : null}
+                    </p>
+                    {s.caps.length ? (
+                      <ul className="ap-caps" role="list" aria-label="What it may move">
+                        {s.caps.map((c) => (
+                          <li key={c} className="ap-cap k-num">
+                            Up to <Val>{c}</Val>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    <p className="ap-perm__d">
+                      {s.state === "paused" ? "Paused by us, left to end. " : null}
+                      {s.expiry ? `${ended ? "Ended" : "Until"} ${whenUtc(new Date(s.expiry * 1000).toISOString())}.` : "No end on record."} {s.calls ? `${s.calls === 1 ? "One call" : `${s.calls} calls`} allowed, each named.` : null}
+                    </p>
+                  </div>
+                  {s.registrationTx ? <TxLink tx={s.registrationTx} label="Granted" /> : null}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="ap-src">
+            Only this account&rsquo;s owner can revoke a session: a revoke is a transaction its wallet signs, and it ends the key at once.{" "}
+            {read.data.keystore ? (
+              <a className="ap-tx" href={addressUrl(read.data.keystore)} target="_blank" rel="noreferrer">
+                The KeyStore on BscScan <ExternalLink size={12} aria-hidden="true" />
+              </a>
+            ) : null}{" "}
+            <Link href="/altana" className="ap-tx">
+              How the sessions work
+            </Link>
+          </p>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -311,7 +409,9 @@ export function SettingsSection() {
           {id.address ? (
             <>
               <p className="ap-src">{id.kind === "watch" ? "Watching, view only." : id.kind === "passkey" ? "Your passkey wallet." : "Connected."}</p>
-              <p className="k-mono ap-setting__addr">{id.address}</p>
+              <p className="ap-setting__addr">
+                <Addr address={id.address} />
+              </p>
               <div className="k-row" style={{ ["--gap" as string]: "8px" }}>
                 {id.kind === "watch" ? (
                   <button type="button" className="k-btn k-btn--sm" onClick={forgetWatched}>

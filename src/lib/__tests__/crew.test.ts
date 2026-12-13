@@ -19,7 +19,8 @@ describe("our agents on duty, as poses read from their own record (13 Dec)", () 
     expect(s.why).toBe("The loan it guards is at a health factor of 1.40, under its 3.00 trigger.");
     const range = crewState({ slug: "range-1", cadenceMin: 15, paused: null, session: live, runs: [run({ readings: { tick: -61239, range: [-66760, -66550] } })], now: NOW });
     expect(range.pose).toBe("alarmed");
-    expect(range.why).toMatch(/out of range: tick -61239/);
+    // In prices, as /diagnose words it (13 Dec): BNB at about 453 USDT, below a range near 777 to 793.
+    expect(range.why).toMatch(/^The position it keeps is out of range: BNB is at 45\d\.\d USDT, below its range of 77\d\.\d to 79\d\.\d USDT\.$/);
   });
 
   it("is not alarmed by an old alarm its latest look has seen clear", () => {

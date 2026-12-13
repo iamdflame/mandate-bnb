@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, CircleAlert, Clock } from "lucide-react";
 import type { NeedItem } from "@/lib/view/yours";
+import { useMask } from "./HideValues";
 
 const ICON = { danger: CircleAlert, warn: AlertTriangle, info: Clock } as const;
 
@@ -13,6 +14,7 @@ const ICON = { danger: CircleAlert, warn: AlertTriangle, info: Clock } as const;
  */
 export default function NeedList({ items, limit }: { items: NeedItem[]; limit?: number }) {
   const shown = limit ? items.slice(0, limit) : items;
+  const mask = useMask();
   return (
     <ul className="ap-needs" role="list">
       {shown.map((n) => {
@@ -24,7 +26,7 @@ export default function NeedList({ items, limit }: { items: NeedItem[]; limit?: 
             </span>
             <div className="ap-need__main">
               <p className="ap-need__t">{n.title}</p>
-              <p className="ap-need__d">{n.detail}</p>
+              <p className="ap-need__d">{mask(n.detail)}</p>
             </div>
             {n.action ? (
               <Link href={n.action.href} className={`k-btn k-btn--sm${n.tone === "danger" ? " k-btn--primary" : ""} ap-need__go`}>

@@ -4,7 +4,7 @@ import "@/styles/live.css";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Stage from "@/components/scenes/Stage";
-import { inputsOf } from "@/components/scenes/Watch";
+import { bnbOfRun, inputsOf } from "@/components/scenes/Watch";
 import { useLive, type LiveRun } from "@/lib/live/useLive";
 import type { CrewRun, CrewState } from "@/lib/live/crew";
 import { needOf } from "@/lib/scenes/state";
@@ -86,7 +86,7 @@ export default function CrewBoard({ initial, initialLatest = null }: { initial: 
       <p className="k-small lv__note">Ours, acting on our own demo account through sessions its owner granted. Each turn is from their own run record.</p>
 
       <ul className="lv__crew">
-        {CREW.map((a) => {
+        {CREW.map((a, _i, all) => {
           const s = crew[a.slug];
           const beat = live.beats[a.slug]?.beat;
           const tx = s?.lastAction?.txs[0]?.tx ?? null;
@@ -97,7 +97,8 @@ export default function CrewBoard({ initial, initialLatest = null }: { initial: 
                 <Stage
                   agent={{ job: a.job, seed: a.id, house: true, name: a.name, ours: true }}
                   kind={SCENE_OF_JOB[a.job] ?? "guard"}
-                  inputs={inputsOf(SCENE_OF_JOB[a.job] ?? "guard", latestOf(a.slug))}
+                  // The grid reads no price of its own while paused: it shows the BNB price Range-1's newest turn read.
+                  inputs={inputsOf(SCENE_OF_JOB[a.job] ?? "guard", latestOf(a.slug), bnbOfRun(latestOf(all.find((x) => x.job === "rebalancing")?.slug ?? "")))}
                   pose={s ? s.pose : null}
                   beat={beat && live.beats[a.slug] ? { beat, id: live.beats[a.slug]!.id } : null}
                   need={(() => {

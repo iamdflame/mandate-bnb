@@ -18,6 +18,7 @@ import { animate } from "motion/react";
 import type { SceneProps, SceneState } from "../contract";
 import type { CharacterState } from "@/components/characters/Agent";
 import { pctText, shortTx, usdtText } from "@/lib/scenes/words";
+import { useMask } from "@/components/app/HideValues";
 import {
   FLOOR,
   H,
@@ -140,6 +141,8 @@ function faceOf(s: SceneState): { face: CharacterState; look: [number, number] |
 }
 
 export default function Courier({ agent, state, inputs, play, moving, reduced, size, need }: SceneProps<"courier">) {
+  // In the app, hidden values hide the cash it carries too.
+  const mask = useMask();
   const id = useSceneId("c");
   const active = moving && !reduced;
   const { face, look } = faceOf(state);
@@ -206,8 +209,8 @@ export default function Courier({ agent, state, inputs, play, moving, reduced, s
   const partsRef = useParts(drawing, d.html, ["sprout", "face"] as const, render);
   useRender(Object.values(ch), render);
 
-  const idleText = inputs.idle === null || inputs.idle === undefined ? "not read" : usdtText(inputs.idle);
-  const rateText = inputs.apr === null ? "not read" : pctText(inputs.apr);
+  const idleText = inputs.idle === null || inputs.idle === undefined ? null : mask(usdtText(inputs.idle));
+  const rateText = inputs.apr === null ? "" : pctText(inputs.apr);
   const needLines = need ? wrapText(need, 22, 2) : [];
   const breath = state === "asleep" ? "doze" : state === "idle" || state === "alarmed" || state === "needs-you" ? "calm" : "none";
   // Coins only for cash that is there: none for an amount the run did not read, none for nothing idle.
@@ -251,9 +254,11 @@ export default function Courier({ agent, state, inputs, play, moving, reduced, s
             <ellipse cx="0" cy="0" rx="7.5" ry="2.3" fill="none" stroke="#b07a24" strokeOpacity=".6" strokeWidth=".7" />
           </g>
         ))}
-        <text className="sc-t sc-t--num sc-t--dim" x={CASH} y={FLOOR + 13} textAnchor="middle">
-          {size === "lg" ? `idle ${idleText}` : idleText}
-        </text>
+        {idleText !== null ? (
+          <text className="sc-t sc-t--num sc-t--dim" x={CASH} y={FLOOR + 13} textAnchor="middle">
+            {size === "lg" ? `idle ${idleText}` : idleText}
+          </text>
+        ) : null}
 
         {/* the way in: the dark inside of the door */}
         <path d={`${arch(17, 78)}Z`} fill={`url(#${id}in)`} />
@@ -318,6 +323,7 @@ export default function Courier({ agent, state, inputs, play, moving, reduced, s
 
 /** A receipt card, drawn about its bottom centre: what moved, where, at what rate, and the transaction. */
 function Receipt({ amount, to, apr, tx, lg }: { amount: string | null; to: string; apr: number | null; tx: string | null; lg: boolean }) {
+  const mask = useMask();
   const w = CARD.w;
   const h = lg ? CARD.h : 30;
   return (
@@ -326,7 +332,7 @@ function Receipt({ amount, to, apr, tx, lg }: { amount: string | null; to: strin
       <rect x={-w / 2} y={-h} width={w} height={h} rx="3.5" fill="#f2f5ee" />
       <path d={`M${-w / 2 + 6} ${-h + 14.5}H${w / 2 - 6}`} stroke="#0b0d0e" strokeOpacity=".12" strokeWidth=".6" strokeDasharray="1.6 1.4" />
       <text className="sc-t sc-t--ink sc-t--b sc-t--num" x={-w / 2 + 6} y={-h + 10} style={{ fontSize: lg ? 6.6 : 8.4 }}>
-        {amount ? usdtText(amount) : "not read"}
+        {amount ? mask(usdtText(amount)) : ""}
       </text>
       <text className="sc-t sc-t--ink" x={-w / 2 + 6} y={-h + (lg ? 22 : 25)} style={{ fontSize: lg ? 5.2 : 7.4 }}>
         to {to}

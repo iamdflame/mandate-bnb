@@ -31,9 +31,23 @@ export function Since({ iso, now }: { iso: string; now: number | null }) {
 export function TxLink({ tx, label }: { tx: string; label?: string }) {
   return (
     <a className="ap-tx" href={txUrl(tx)} target="_blank" rel="noreferrer">
-      <span className="k-mono">{label ?? shortHex(tx)}</span>
+      {/* A hash is set in mono; a word is not. */}
+      {label ? <span>{label}</span> : <span className="k-mono">{shortHex(tx)}</span>}
       <ExternalLink size={12} aria-hidden="true" />
     </a>
+  );
+}
+
+/**
+ * An address that never breaks badly: when space runs out it loses its
+ * middle, never its last characters, and copying it still copies all of it.
+ */
+export function Addr({ address }: { address: string }) {
+  return (
+    <span className="ap-addr k-mono" title={address}>
+      <span className="ap-addr__head">{address.slice(0, -6)}</span>
+      <span className="ap-addr__tail">{address.slice(-6)}</span>
+    </span>
   );
 }
 

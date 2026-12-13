@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, ExternalLink, LogOut } from "lucide-react";
+import Link from "next/link";
+import { Check, Copy, ExternalLink, KeyRound, LogOut, Settings } from "lucide-react";
 import { useIdentity } from "@/lib/identity/useIdentity";
 import { forgetWatched } from "@/lib/identity/browser";
 import { shortAddress } from "@/lib/identity/resolve";
 import { marketChain } from "@/lib/chain/market";
 import { bnbText } from "@/lib/view/desk";
 import WaysIn from "./WaysIn";
+import { Addr } from "./parts";
 
 const KIND_WORD = { wallet: "Connected", passkey: "Passkey wallet", watch: "Watching", none: "" } as const;
 
@@ -78,8 +80,8 @@ export default function WalletChip() {
           <span>{KIND_WORD[id.kind]}</span>
           <span>{marketChain.name}</span>
         </p>
-        <p className="k-mono" style={{ margin: 0, fontSize: "0.8125rem", overflowWrap: "anywhere", userSelect: "all" }}>
-          {address}
+        <p className="ap-chip__addr">
+          <Addr address={address} />
         </p>
         {id.kind !== "watch" && id.wallet?.address ? <p className="ap-chip__row"><span>Balance</span><span className="ap-val">{id.wallet.balanceWei === null ? "not read" : bnbText(id.wallet.balanceWei)}</span></p> : null}
         {id.kind === "watch" ? <p className="ap-src">View only. To act for this wallet, connect it.</p> : !id.canSign ? <p className="ap-src">View only until you unlock it with its passkey, which you are asked for when you act.</p> : null}
@@ -88,6 +90,14 @@ export default function WalletChip() {
             Switch to {marketChain.name}
           </button>
         ) : null}
+        <nav className="ap-chip__go" aria-label="Your wallet's places">
+          <Link href="/app/permissions" className="ap-chip__link" onClick={() => ref.current && (ref.current.open = false)}>
+            <KeyRound size={16} aria-hidden="true" /> Permissions
+          </Link>
+          <Link href="/app/settings" className="ap-chip__link" onClick={() => ref.current && (ref.current.open = false)}>
+            <Settings size={16} aria-hidden="true" /> Settings
+          </Link>
+        </nav>
         <div className="k-row" style={{ ["--gap" as string]: "8px" }}>
           <button type="button" className="k-btn k-btn--sm" onClick={() => void copy()}>
             {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />} {copied ? "Copied" : "Copy"}

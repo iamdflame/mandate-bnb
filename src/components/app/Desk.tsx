@@ -34,6 +34,8 @@ function headline(data: AppData, now: number | null, kind: string): { title: str
   const next = working.map((a) => a.nextDue).filter((d): d is string => Boolean(d)).sort()[0];
   const duty = working.length ? `${names(working)} ${working.length === 1 ? "is" : "are"} on duty on ${whose}${next && now ? `, next look ${untilText(next, now)}` : ""}.` : "";
   const n = data.needs.length;
+  // A visitor watching our demo account came to see the agents work; what needs its owner is said after.
+  if (data.demo && settled && data.agents.length) return { title: "Our agents at work", lede: `${duty}${n ? ` ${n === 1 ? "One thing needs its owner." : `${n} things need its owner.`}` : ""}`.trim() || "Our four agents, as their records stand." };
   if (n) return { title: n === 1 ? "One thing needs you" : `${n} things need you`, lede: duty || "The most urgent is first." };
   if (!settled) return { title: "Your desk", lede: "Reading your agents and your money from the chain." };
   if (data.check.state === "unread" || data.leashes.state === "unread") return { title: "Your desk", lede: "Part of your wallet was not read just now, so we cannot yet say that nothing needs you." };
@@ -50,7 +52,7 @@ function ViewOnly() {
       {id.kind === "watch" ? <Eye size={16} aria-hidden="true" /> : <Lock size={16} aria-hidden="true" />}
       <span>
         {demo
-          ? "You are watching our demo account: our four agents act on it through sessions its owner granted. To see your own, connect your wallet or paste its address."
+          ? "Watching our demo account: our four agents act on it through sessions its owner granted. Connect your wallet to see your own."
           : id.kind === "watch"
             ? "View only: you are watching this wallet. To act for it, connect it."
             : "View only until you unlock your passkey wallet; you are asked for it when you act."}
@@ -183,6 +185,15 @@ export default function Desk() {
   // On our demo account its agents at work are ours: their records are waited for too, so the floor does not fill in late.
   const agentsRead = data.leashes.state !== "loading" && data.hires.state !== "loading" && (!data.demo || (data.house !== null && data.house.state !== "loading"));
   const empty = agentsRead && data.leashes.state === "ok" && data.hires.state === "ok" && !data.agents.length;
+  const floor = !agentsRead ? (
+    <span className="ap-skel" style={{ height: 300, borderRadius: 22 }} aria-label="Reading your agents" />
+  ) : empty ? (
+    <Office agents={[]} now={now}>
+      <FirstSteps data={data} />
+    </Office>
+  ) : data.agents.length ? (
+    <Office agents={data.agents} now={now} limit={6} />
+  ) : null;
 
   return (
     <div className="ap-desk">
@@ -191,6 +202,9 @@ export default function Desk() {
         <p className="ap-lede">{lede}</p>
       </header>
       <ViewOnly />
+
+      {/* On our demo account a visitor came to watch the agents work: their floor leads, and what needs its owner follows. */}
+      {data.demo ? floor : null}
 
       {data.needs.length ? (
         <section aria-labelledby="ap-needs-h" className="ap-sec">
@@ -209,15 +223,7 @@ export default function Desk() {
         </section>
       ) : null}
 
-      {!agentsRead ? (
-        <span className="ap-skel" style={{ height: 300, borderRadius: 22 }} aria-label="Reading your agents" />
-      ) : empty ? (
-        <Office agents={[]} now={now}>
-          <FirstSteps data={data} />
-        </Office>
-      ) : data.agents.length ? (
-        <Office agents={data.agents} now={now} limit={6} />
-      ) : null}
+      {data.demo ? null : floor}
       {data.leashes.state === "unread" ? <Unread what="Your leashes" why={data.leashes.why} onRetry={data.refresh} /> : null}
       {data.hires.state === "unread" ? <Unread what="Your hires" why={data.hires.why} onRetry={data.refresh} /> : null}
       {data.house?.state === "unread" ? <Unread what="Our agents' record" why={data.house.why} onRetry={data.refresh} /> : null}

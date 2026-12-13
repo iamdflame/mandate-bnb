@@ -1,18 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ArrowRight, Pause, Play } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 import { useMotion } from "./Motion";
 import { useIdentity } from "@/lib/identity/useIdentity";
 import Agent from "@/components/characters/Agent";
 import Stage from "@/components/scenes/Stage";
 import { inputsOf } from "@/components/scenes/Watch";
 import { needOf } from "@/lib/scenes/state";
+import { BEAT_MS, type CrewRun } from "@/lib/live/crew";
 import { SCENE_OF_JOB, type SceneKind } from "@/lib/scenes/words";
 import { untilText } from "@/lib/view/format";
 import type { YourAgent } from "@/lib/view/yours";
 import type { CharacterState } from "@/components/characters/Agent";
 import { useAppData, type Beat } from "./AppData";
+import { useMask } from "./HideValues";
 import { Since, TxLink, drawnOf } from "./parts";
 
 /** How a beat draws the agent while it plays: at work, delivered, failed; a look keeps its pose. */
@@ -45,39 +49,70 @@ export function sceneOfAgent(a: YourAgent): SceneKind | null {
  * its trigger, idle cash and the rate it may use), a turn that just landed
  * played once, and the slip it holds up when only its owner can unblock it.
  */
-export function AgentScene({ agent: a, kind, size }: { agent: YourAgent; kind: SceneKind; size: "sm" | "lg" }) {
-  const { beats, live } = useAppData();
+/** How long the replay of an agent's last action holds its stage: the action's own motion, then time to read what it did. */
+const INTRO_MS = BEAT_MS.acting + BEAT_MS.celebrating + 3_400;
+
+const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
+export function AgentScene({ agent: a, kind, size, delay = 0 }: { agent: YourAgent; kind: SceneKind; size: "sm" | "lg"; delay?: number }) {
+  const { beats, live, bnbUsd } = useAppData();
   const motion = useMotion();
+  const mask = useMask();
+  const reduced = !!useReducedMotion();
   const beat = beats[a.ref];
-  const run = beat?.run ?? a.leash?.runs[0] ?? a.house?.runs[0] ?? null;
-  const need = a.pose === "needs-you" && run ? needOf(run) : null;
+  // When its newest turns did nothing, it opens by replaying its last real action once, said as such with its date.
+  const [intro, setIntro] = useState<CrewRun | null>(null);
+  const last = a.lastAction ?? null;
+  const newest = a.leash?.runs[0] ?? a.house?.runs[0] ?? null;
+  const newestActed = newest ? newest.outcome === "acted" || newest.outcome === "partial" : false;
+  useEffect(() => {
+    if (!last || newestActed || motion.paused || reduced || a.group === "stopped") return;
+    const start = window.setTimeout(() => setIntro(last), 700 + delay);
+    const end = window.setTimeout(() => setIntro(null), 700 + delay + INTRO_MS);
+    return () => {
+      window.clearTimeout(start);
+      window.clearTimeout(end);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [last?.at, motion.paused, reduced]);
+  const playing = intro && !beat ? intro : null;
+  const run = beat?.run ?? playing ?? a.leash?.runs[0] ?? a.house?.runs[0] ?? null;
+  const need = !playing && a.pose === "needs-you" && run ? needOf(run) : null;
   return (
     <Stage
       agent={{ job: a.job ?? "health-factor", seed: a.tokenId ?? a.ref, house: a.ours, name: a.name, ours: a.ours }}
       kind={kind}
-      inputs={inputsOf(kind, run)}
-      pose={a.group === "stopped" ? "asleep" : (a.state?.pose ?? null)}
-      beat={beat ? { beat: beat.beat, id: beat.id } : null}
+      inputs={inputsOf(kind, run, bnbUsd)}
+      pose={a.group === "stopped" ? "asleep" : playing ? "on-duty" : (a.state?.pose ?? null)}
+      beat={beat ? { beat: beat.beat, id: beat.id } : playing ? { beat: "celebrating", id: `last${playing.at}` } : null}
       need={need}
       size={size}
       paused={motion.paused}
-      live={live === "live" && a.group !== "stopped"}
-      say={beat && !need ? { text: beat.reason, key: beat.id, tone: beat.beat === "failing" ? "err" : "plain" } : null}
+      live={live === "live" && a.group !== "stopped" && !playing}
+      say={
+        beat && !need
+          ? { text: mask(beat.reason), key: beat.id, tone: beat.beat === "failing" ? "err" : "plain" }
+          : playing
+            ? { text: mask(playing.reason), at: `Its last action, ${dayOf(playing.at)}`, key: `last${playing.at}`, tone: "plain" }
+            : null
+      }
     />
   );
 }
 
 export function Station({ agent: a, now, slot, size = 112, i = 0 }: { agent: YourAgent; now: number | null; slot: string; size?: number; i?: number }) {
-  const acted = a.state?.lastAction ?? null;
-  const actedRun = acted && a.leash ? a.leash.runs.find((r) => r.at === acted.at) : null;
+  // Its last action however far back (its runs API reads it apart from the page of turns), else the newest in that page.
+  const acted = a.lastAction ? { at: a.lastAction.at, txs: a.lastAction.txs } : (a.state?.lastAction ?? null);
+  const actedRun = a.lastAction ?? (acted && a.leash ? a.leash.runs.find((r) => r.at === acted.at) : null);
   const beat = useAppData().beats[a.ref];
+  const mask = useMask();
   const kind = sceneOfAgent(a);
   return (
     <li className={`ap-station${kind ? " ap-station--scene" : ""}`} data-pose={a.pose} data-group={a.group} data-beat={beat?.beat} style={{ ["--i" as string]: i }}>
       {kind ? (
         // The scene names the agent and its state on its own tag; the link opens its page.
         <Link href={agentHref(a.ref)} className="ap-station__link ap-station__scene" aria-label={`${a.name}: ${a.poseWord.toLowerCase()}. Open its page`}>
-          <AgentScene agent={a} kind={kind} size="sm" />
+          <AgentScene agent={a} kind={kind} size="sm" delay={i * 2_200} />
         </Link>
       ) : (
         <Link href={agentHref(a.ref)} className="ap-station__link">
@@ -95,10 +130,10 @@ export function Station({ agent: a, now, slot, size = 112, i = 0 }: { agent: You
       )}
       {beat && !kind ? (
         <p className="ap-station__why ap-station__beat" role="status" data-beat={beat.beat}>
-          <span className="ap-station__beat-w">{BEAT_WORD[beat.beat]}</span> {beat.reason}
+          <span className="ap-station__beat-w">{BEAT_WORD[beat.beat]}</span> {mask(beat.reason)}
         </p>
       ) : (
-        <p className="ap-station__why">{a.why}</p>
+        <p className="ap-station__why">{mask(a.why)}</p>
       )}
       <dl className="ap-station__facts">
         {a.nextDue && now ? (
@@ -124,7 +159,7 @@ export function Station({ agent: a, now, slot, size = 112, i = 0 }: { agent: You
           </div>
         ) : null}
       </dl>
-      {actedRun ? <p className="ap-station__did">{actedRun.reason}</p> : null}
+      {actedRun ? <p className="ap-station__did">{mask(actedRun.reason)}</p> : null}
     </li>
   );
 }

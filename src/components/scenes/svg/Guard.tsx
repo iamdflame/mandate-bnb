@@ -20,6 +20,7 @@ import { animate } from "motion/react";
 import type { SceneProps, SceneState } from "../contract";
 import type { CharacterState } from "@/components/characters/Agent";
 import { guardBand, hfText, usdtText } from "@/lib/scenes/words";
+import { useMask } from "@/components/app/HideValues";
 import {
   FLOOR,
   H,
@@ -159,6 +160,8 @@ function faceOf(s: SceneState, band: ReturnType<typeof guardBand>): { face: Char
 }
 
 export default function Guard({ agent, state, inputs, play, moving, reduced, size, need }: SceneProps<"guard">) {
+  // In the app, hidden values hide what it repaid too.
+  const mask = useMask();
   const id = useSceneId("g");
   const active = moving && !reduced;
   const band = guardBand(inputs);
@@ -422,10 +425,12 @@ export default function Guard({ agent, state, inputs, play, moving, reduced, siz
 
         {/* the marks' figures, off the dial so the needle never crosses them */}
         <g className="sc-gauge-labels">
-          <text className="sc-t sc-t--num sc-t--b" x={pt(marks.trigA, R_HOUSE + 7)[0]} y={pt(marks.trigA, R_HOUSE + 7)[1]} textAnchor="middle">
-            <tspan className="sc-t--dim" style={{ fontWeight: 500 }}>{size === "lg" ? "its trigger " : "trigger "}</tspan>
-            {inputs.trigger !== null ? hfText(inputs.trigger) : "not read"}
-          </text>
+          {inputs.trigger !== null ? (
+            <text className="sc-t sc-t--num sc-t--b" x={pt(marks.trigA, R_HOUSE + 7)[0]} y={pt(marks.trigA, R_HOUSE + 7)[1]} textAnchor="middle">
+              <tspan className="sc-t--dim" style={{ fontWeight: 500 }}>{size === "lg" ? "its trigger " : "trigger "}</tspan>
+              {hfText(inputs.trigger)}
+            </text>
+          ) : null}
           {marks.mine !== null ? (
             <text className="sc-t sc-t--num" x={pt(marks.mine, R_HOUSE + 6)[0]} y={pt(marks.mine, R_HOUSE + 6)[1] + 2} textAnchor="end" style={{ fill: "#f6b0a3" }}>
               yours {hfText(inputs.userTrigger as number)}
@@ -457,7 +462,7 @@ export default function Guard({ agent, state, inputs, play, moving, reduced, siz
         </g>
         {inputs.repaid ? (
           <text ref={paid} className="sc-t sc-t--num sc-t--b" textAnchor="end" opacity="0">
-            repaid {usdtText(inputs.repaid)}
+            repaid {mask(usdtText(inputs.repaid))}
           </text>
         ) : null}
       </svg>

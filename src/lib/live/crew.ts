@@ -24,6 +24,8 @@
 export type CrewPose = "asleep" | "alarmed" | "failed" | "on-duty";
 export type CrewBeat = "checking" | "acting" | "celebrating" | "failing";
 
+import { bnbAgainstRange } from "@/lib/house/range-words";
+
 /** A recorded run, as lib/house/runs keeps it (structurally, so this file stays pure). */
 export interface CrewRun {
   at: string;
@@ -72,7 +74,7 @@ export function alarmOf(run: CrewRun): string | null {
   const tick = num(r.tick);
   const range = Array.isArray(r.range) ? r.range.map(num) : null;
   if (tick !== null && range && range.length === 2 && range[0] !== null && range[1] !== null && (tick < range[0] || tick >= range[1])) {
-    return `The position it keeps is out of range: tick ${tick} against [${range[0]}, ${range[1]}).`;
+    return `The position it keeps is out of range: ${bnbAgainstRange(tick, range[0], range[1])}.`;
   }
   return null;
 }

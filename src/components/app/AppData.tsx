@@ -7,6 +7,8 @@ import { DEMO_ADDRESS } from "@/lib/demo-address";
 import { useLive } from "@/lib/live/useLive";
 import { BEAT_MS, beatOf, type CrewBeat, type CrewRun } from "@/lib/live/crew";
 import { useWalletLive, type WalletLiveStatus } from "@/lib/live/useWalletLive";
+import type { AgentSession } from "@/lib/view/altana";
+import { bnbOfRun } from "@/components/scenes/Watch";
 
 /** One source's reading: still coming, read, or not read (and why). An unread source is never shown as nothing. */
 export type Read<T> = { state: "loading" } | { state: "ok"; data: T; at: string } | { state: "unread"; why: string };
@@ -34,8 +36,20 @@ export interface AppData {
   beats: Record<string, Beat>;
   /** Watching our demo account: our four agents' records, read for it; null for any other wallet. */
   house: Read<HouseIn[]> | null;
+  /** On our demo account: the session each of our agents acts through, as the KeyStore holds it (GET /api/v1/altana); null for any other wallet. */
+  sessions: Read<DemoSessions> | null;
+  /** Hires this wallet made that are our own tests (it is one of our team wallets): left out of its agents and activity, counted here. */
+  testHires: number;
+  /** The BNB price in USDT the page has read (the wallet check, or a keeper's turn), for a scene that reads none itself; null when none was. */
+  bnbUsd: number | null;
   demo: boolean;
   refresh: () => void;
+}
+
+/** The sessions our agents act through on the demo account, and where they are held. */
+export interface DemoSessions {
+  agents: AgentSession[];
+  keystore: string | null;
 }
 
 export interface Beat {
@@ -52,7 +66,7 @@ const BEAT_HOLD_MS = 6_000;
 /** A turn older than this, met on a reconnect after time away, refreshes the desk without a show. */
 const FRESH_MS = 120_000;
 
-const EMPTY: AppData = { address: null, leashes: { state: "loading" }, hires: { state: "loading" }, check: { state: "loading" }, agents: [], needs: [], activity: [], live: "idle", beats: {}, house: null, demo: false, refresh: () => undefined };
+const EMPTY: AppData = { address: null, leashes: { state: "loading" }, hires: { state: "loading" }, check: { state: "loading" }, agents: [], needs: [], activity: [], live: "idle", beats: {}, house: null, sessions: null, testHires: 0, bnbUsd: null, demo: false, refresh: () => undefined };
 const Ctx = createContext<AppData>(EMPTY);
 
 async function getJson<T>(url: string, pick: (j: unknown) => T): Promise<Read<T>> {
@@ -87,6 +101,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const shown = useRef<string | null>(null);
   const [beats, setBeats] = useState<Record<string, Beat>>({});
   const [house, setHouse] = useState<Read<HouseIn[]> | null>(null);
+  const [sessions, setSessions] = useState<Read<DemoSessions> | null>(null);
+  const [testHires, setTestHires] = useState(0);
   const [houseLive, setHouseLive] = useState<WalletLiveStatus>("idle");
   const demo = Boolean(address && address.toLowerCase() === DEMO_ADDRESS.toLowerCase());
 
@@ -132,12 +148,22 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       setCheck({ state: "loading" });
       setRefunds([]);
       setHouse(null);
+      setSessions(null);
+      setTestHires(0);
     }
     setNow(Date.now());
     // Lowercase: the API checks a mixed-case address against its checksum, and a pasted one may not carry it.
     const a = address.toLowerCase();
     void getJson(`/api/leash?address=${a}`, (d) => (d as { leashes: LeashIn[] }).leashes ?? []).then((r) => !gone && setLeashes(r));
-    void getJson(`/api/v1/wallets/${a}/hires`, (d) => (d as { hires: HireIn[] }).hires ?? []).then((r) => !gone && setHires(r));
+    // A team wallet's hires are our own tests of hiring (our agents hired by our wallet): never shown as the person's own demand.
+    void getJson(`/api/v1/wallets/${a}/hires`, (d) => d as { hires?: HireIn[]; team?: boolean }).then((r) => {
+      if (gone) return;
+      if (r.state !== "ok") return setHires(r);
+      const list = r.data.hires ?? [];
+      const team = r.data.team === true;
+      setTestHires(team ? list.filter((h) => !h.sponsored).length : 0);
+      setHires({ state: "ok", at: r.at, data: team ? [] : list });
+    });
     // The chain check is the slow one (positions, loans, balances); it arrives last and never blocks the rest.
     void getJson(`/api/v1/diagnose/${a}`, (d) => d as WalletCheck).then((r) => !gone && setCheck(r));
     // Our demo account: our four agents act on it through sessions its owner granted, so their records are its agents at work.
@@ -147,6 +173,13 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         const bad = reads.find((r) => r.state === "unread");
         if (bad && bad.state === "unread") return setHouse({ state: "unread", why: bad.why });
         setHouse({ state: "ok", at: new Date().toISOString(), data: HOUSE_CREW.map((c, i) => houseIn(c, (reads[i] as { data: HouseRuns }).data)) });
+      });
+      void getJson(`/api/v1/altana`, (d) => d as { agents?: AgentSession[]; contracts?: { name: string; address: string }[] }).then((r) => {
+        if (gone) return;
+        if (r.state !== "ok") return setSessions(r);
+        if (!Array.isArray(r.data.agents)) return setSessions({ state: "unread", why: "It answered without its sessions." });
+        const keystore = r.data.contracts?.find((c) => c.name === "Session KeyStore")?.address ?? null;
+        setSessions({ state: "ok", at: r.at, data: { agents: r.data.agents, keystore } });
       });
     }
     return () => {
@@ -197,6 +230,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     const hl = house?.state === "ok" ? house.data : [];
     const venus = check.state === "ok" ? check.data.venus : null;
     const agents = agentsOf({ leashes: ls, hires: hs, house: hl, now });
+    const checked = check.state === "ok" ? (check.data.idle?.bnbUsd ?? null) : null;
+    const keeper = agents.find((x) => x.job === "rebalancing" && (x.leash?.runs[0] ?? x.house?.runs[0]));
+    const bnbUsd = checked !== null && checked > 0 ? checked : bnbOfRun(keeper?.leash?.runs[0] ?? keeper?.house?.runs[0] ?? null);
     return {
       address,
       leashes,
@@ -209,10 +245,13 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       live: demo ? houseLive : live,
       beats,
       house: demo ? (house ?? { state: "loading" }) : null,
+      sessions: demo ? (sessions ?? { state: "loading" }) : null,
+      testHires,
+      bnbUsd,
       demo,
       refresh,
     };
-  }, [address, leashes, hires, check, refunds, now, live, houseLive, beats, house, demo, refresh]);
+  }, [address, leashes, hires, check, refunds, now, live, houseLive, beats, house, sessions, testHires, demo, refresh]);
 
   return (
     <Ctx.Provider value={address ? value : { ...EMPTY, refresh }}>
@@ -226,8 +265,13 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 interface HouseRuns {
   paused: { reason?: string } | string | null;
   cadenceMinutes: number | null;
-  runs: { at: string; mode: CrewRun["mode"]; outcome: CrewRun["outcome"]; reason: string; readings?: Record<string, unknown> | null; txs?: { step: string; tx: string }[] | null }[];
+  runs: HouseRunIn[];
+  /** Its newest turn that sent something, however far back; null when it never has. */
+  lastAction?: HouseRunIn | null;
 }
+
+type HouseRunIn = { at: string; mode: CrewRun["mode"]; outcome: CrewRun["outcome"]; reason: string; readings?: Record<string, unknown> | null; txs?: { step: string; tx: string }[] | null };
+const runIn = (r: HouseRunIn): CrewRun => ({ at: r.at, mode: r.mode, outcome: r.outcome, reason: r.reason, readings: r.readings ?? {}, txs: r.txs ?? [] });
 
 function houseIn(c: (typeof HOUSE_CREW)[number], d: HouseRuns): HouseIn {
   const paused = typeof d.paused === "string" ? { reason: d.paused } : d.paused && typeof d.paused === "object" ? { reason: d.paused.reason ?? "Paused by us." } : null;
@@ -238,7 +282,8 @@ function houseIn(c: (typeof HOUSE_CREW)[number], d: HouseRuns): HouseIn {
     job: c.job,
     cadenceMin: d.cadenceMinutes ?? null,
     paused,
-    runs: (d.runs ?? []).map((r) => ({ at: r.at, mode: r.mode, outcome: r.outcome, reason: r.reason, readings: r.readings ?? {}, txs: r.txs ?? [] })),
+    runs: (d.runs ?? []).map(runIn),
+    lastAction: d.lastAction ? runIn(d.lastAction) : null,
   };
 }
 

@@ -48,8 +48,10 @@ export interface HireIn {
   onChain: boolean;
   at: string | null;
   sponsored: boolean;
-  /** An escrowed job's number on the kernel. */
+  /** An escrowed job's number on the kernel, or a job's number on the market contract. */
   jobId?: string | null;
+  /** The contract that holds it, for a job with no transaction on record. */
+  contract?: string | null;
 }
 
 /** An escrowed job of the person's that the kernel shows past its deadline and still funded: their money waits to be taken back. */
@@ -94,6 +96,8 @@ export interface YourAgent {
   hires?: { count: number; latest: HireIn };
   /** For one of ours on the demo account: its turns, newest first, and whether we paused it. */
   house?: { runs: CrewRun[]; paused: boolean };
+  /** Its newest turn that sent something: what its scene replays once when it is opened, so a quiet agent still shows its work. */
+  lastAction?: CrewRun | null;
 }
 
 /** A leash run as the crew reducer reads it: a run that would have acted is a dry one. */
@@ -101,6 +105,9 @@ export function crewRunOf(r: LeashIn["runs"][number]): CrewRun {
   const outcome = (["nothing", "acted", "would-act", "partial", "skipped", "failed"].includes(r.outcome) ? r.outcome : "nothing") as CrewRun["outcome"];
   return { at: r.at, mode: outcome === "would-act" ? "dry" : "live", outcome, reason: r.reason, readings: r.readings ?? {}, txs: r.txs ?? [] };
 }
+
+/** A live turn that sent something. */
+const sent = (r: CrewRun): boolean => r.mode === "live" && (r.outcome === "acted" || r.outcome === "partial") && r.txs.length > 0;
 
 const POSE_WORD: Record<YourAgent["pose"], string> = { "on-duty": "On duty", alarmed: "Alarm", failed: "Failed", asleep: "Asleep", "needs-you": "Needs you" };
 
@@ -114,6 +121,8 @@ export interface HouseIn {
   paused: { reason: string } | null;
   /** Newest first. */
   runs: CrewRun[];
+  /** Its newest turn that sent something, however far back (the runs API's lastAction); null when it never has or it was not read. */
+  lastAction?: CrewRun | null;
 }
 
 /** Our four, by the slug their turns are recorded under. */
@@ -147,6 +156,7 @@ export function houseAgentsOf(list: HouseIn[], now: number): YourAgent[] {
       nextDue: h.paused ? null : state.nextDue,
       state,
       house: { runs: h.runs, paused: Boolean(h.paused) },
+      lastAction: h.runs.find(sent) ?? h.lastAction ?? null,
     };
   });
 }
@@ -196,6 +206,7 @@ export function agentsOf(input: { leashes: LeashIn[]; hires: HireIn[]; house?: H
       nextDue: stopped ? null : state.nextDue,
       state,
       leash: { id: l.id, wallet: l.wallet, dailyUsdt: l.dailyUsdt, expiry: l.expiry, revoked: Boolean(l.revokedAt), runs },
+      lastAction: runs.find(sent) ?? null,
     });
   }
   // Hired agents: one row each, newest hire first; a hire is a finished job, so they rest between hires.
@@ -341,6 +352,8 @@ export interface ActivityRow {
   done: boolean | null;
   /** A check folded together with the earlier ones in a row like it (lib/view/yours foldChecks): how many in all. */
   repeats?: number;
+  /** The fold reaches the oldest turn read for that agent: there may be more before it, so the count is "its last N", not a total. */
+  toEnd?: boolean;
   /** What a hire paid, raw, for lib/view/desk amountText; null for a run. */
   amount: { raw: string; asset: string | null } | null;
   txs: { step: string; tx: string }[];
@@ -382,6 +395,8 @@ export function foldChecks(rows: ActivityRow[]): ActivityRow[] {
     open.delete(r.agentRef);
     out.push({ ...r });
   }
+  // A run of checks still open at the end reaches the oldest turn read for its agent: only a page of turns was read.
+  for (const row of open.values()) if ((row.repeats ?? 1) > 1) row.toEnd = true;
   return out;
 }
 
