@@ -412,3 +412,22 @@
 :root[data-motion="off"] .ap-frame *::after { animation: none !important; transition: none !important; }
 :root[data-motion="off"] .ap-pose[data-pose="on-duty"] .ap-pose__dot,
 :root[data-motion="off"] .ap-live[data-status="live"]::before { box-shadow: 0 0 0 3px rgba(19, 185, 138, 0.25); }
+
+/* --- scenes in the app: an agent on your leash at work (components/scenes) --- */
+.ap-station--scene { padding: 10px 10px 16px; gap: 12px; }
+.ap-station__scene { display: block; border-radius: 14px; }
+.ap-station__scene:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 3px; }
+.ap-station--scene .ap-station__why, .ap-station--scene .ap-station__facts, .ap-station--scene .ap-station__did { margin-inline: 6px; }
+.ap-station--scene .ap-station__why { text-align: left; }
+.ap-office__floor--scenes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); }
+.ap-office__rest-h { margin: 22px 0 10px; font-size: 0.8125rem; font-weight: 500; color: var(--c-text-3); }
+.ap-office__floor--scenes + .ap-office__floor--rest { margin-top: 14px; }
+.ap-office__floor--rest { grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
+.ap-watch { display: block; }
+.ap-watch .sc-watch { display: grid; grid-template-columns: minmax(0, 7fr) minmax(280px, 4fr); gap: 20px; align-items: start; }
+.ap-stage--facts { grid-template-columns: minmax(0, 1fr); }
+.ap-stage--facts .ap-stage__why { color: var(--c-text); }
+@media (max-width: 960px) { .ap-watch .sc-watch { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 767px) {
+  .ap-office__floor > .ap-station--scene { flex: 0 0 min(86vw, 340px); }
+}

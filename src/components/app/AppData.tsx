@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useIdentity } from "@/lib/identity/useIdentity";
 import { activityOf, agentsOf, crewRunOf, needsOf, type ActivityRow, type HireIn, type LeashIn, type NeedItem, type RefundDue, type YourAgent } from "@/lib/view/yours";
-import { BEAT_MS, beatOf, type CrewBeat } from "@/lib/live/crew";
+import { BEAT_MS, beatOf, type CrewBeat, type CrewRun } from "@/lib/live/crew";
 import { useWalletLive, type WalletLiveStatus } from "@/lib/live/useWalletLive";
 
 /** One source's reading: still coming, read, or not read (and why). An unread source is never shown as nothing. */
@@ -38,6 +38,8 @@ export interface Beat {
   id: number;
   reason: string;
   outcome: string;
+  /** The turn itself, so its scene is drawn from what this turn read while it plays. */
+  run: CrewRun;
 }
 
 /** How long a beat holds the stage: its motion (lib/live/crew BEAT_MS), and long enough to read the words. */
@@ -87,7 +89,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     const beat = beatOf(run);
     if (!beat || Date.now() - Date.parse(e.run.at) > FRESH_MS) return;
     const ref = `leash.${e.slug}.${e.wallet}`;
-    setBeats((b) => ({ ...b, [ref]: { beat, id: e.id, reason: e.run.reason, outcome: e.run.outcome } }));
+    setBeats((b) => ({ ...b, [ref]: { beat, id: e.id, reason: e.run.reason, outcome: e.run.outcome, run } }));
     window.setTimeout(
       () =>
         setBeats((b) => {

@@ -18,7 +18,7 @@ export default function robots(): MetadataRoute.Robots {
         allow: ["/", ...CATEGORIES.map((c) => `/agents?category=${c}$`)],
         // One page per escrowed job (/hires/57275) is for buyers to keep and share; numbered past 57,000, it is not for walking.
         // The app (/app) is a person's own wallet, read live: nothing in it is for an index (its pages say noindex too).
-        disallow: ["/api/", "/_next/", "/*?", "/hires/", "/go", "/app$", "/app/"],
+        disallow: ["/api/", "/_next/", "/*?", "/hires/", "/go", "/app$", "/app/", "/lab/"],
       },
     ],
     sitemap: `${SITE}/sitemap.xml`,

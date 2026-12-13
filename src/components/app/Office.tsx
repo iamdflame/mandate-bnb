@@ -4,6 +4,10 @@ import Link from "next/link";
 import { ArrowRight, Pause, Play } from "lucide-react";
 import { useMotion } from "./Motion";
 import Agent from "@/components/characters/Agent";
+import Stage from "@/components/scenes/Stage";
+import { inputsOf } from "@/components/scenes/Watch";
+import { needOf } from "@/lib/scenes/state";
+import { SCENE_OF_JOB, type SceneKind } from "@/lib/scenes/words";
 import { untilText } from "@/lib/view/format";
 import type { YourAgent } from "@/lib/view/yours";
 import type { CharacterState } from "@/components/characters/Agent";
@@ -29,25 +33,66 @@ export const agentHref = (ref: string) => `/app/agents/${encodeURIComponent(ref)
  * it is doing in one sentence, when it looks next, and the last thing it did
  * with the transaction that proves it. Between turns only breathing moves.
  */
+/** The scene an agent on the person's leash does its job in; none for a hired agent, which is not at work on their wallet. */
+export function sceneOfAgent(a: YourAgent): SceneKind | null {
+  return a.kind === "leash" && a.job ? (SCENE_OF_JOB[a.job] ?? null) : null;
+}
+
+/**
+ * The agent at work in its scene, drawn from its own record: the pose its
+ * turns give it, the inputs its latest turn read (a health factor against
+ * its trigger, idle cash and the rate it may use), a turn that just landed
+ * played once, and the slip it holds up when only its owner can unblock it.
+ */
+export function AgentScene({ agent: a, kind, size }: { agent: YourAgent; kind: SceneKind; size: "sm" | "lg" }) {
+  const { beats, live } = useAppData();
+  const motion = useMotion();
+  const beat = beats[a.ref];
+  const run = beat?.run ?? a.leash?.runs[0] ?? null;
+  const need = a.pose === "needs-you" && run ? needOf(run) : null;
+  return (
+    <Stage
+      agent={{ job: a.job ?? "health-factor", seed: a.tokenId ?? a.ref, house: a.ours, name: a.name, ours: a.ours }}
+      kind={kind}
+      inputs={inputsOf(kind, run)}
+      pose={a.group === "stopped" ? "asleep" : (a.state?.pose ?? null)}
+      beat={beat ? { beat: beat.beat, id: beat.id } : null}
+      need={need}
+      size={size}
+      paused={motion.paused}
+      live={live === "live" && a.group !== "stopped"}
+      say={beat ? { text: beat.reason, key: beat.id, tone: beat.beat === "failing" ? "err" : "plain" } : null}
+    />
+  );
+}
+
 export function Station({ agent: a, now, slot, size = 112, i = 0 }: { agent: YourAgent; now: number | null; slot: string; size?: number; i?: number }) {
   const acted = a.state?.lastAction ?? null;
   const actedRun = acted && a.leash ? a.leash.runs.find((r) => r.at === acted.at) : null;
   const beat = useAppData().beats[a.ref];
+  const kind = sceneOfAgent(a);
   return (
-    <li className="ap-station" data-pose={a.pose} data-group={a.group} data-beat={beat?.beat} style={{ ["--i" as string]: i }}>
-      <Link href={agentHref(a.ref)} className="ap-station__link">
-        <span className="ap-station__stage">
-          <Agent job={a.job} seed={a.tokenId ?? a.ref} house={a.ours} size={size} state={drawnInBeat(a, beat)} slot={slot} />
-        </span>
-        <span className="ap-station__id">
-          <span className="ap-station__name">{a.name}</span>
-          <span className="ap-pose" data-pose={a.group === "stopped" ? "stopped" : a.pose}>
-            <span className="ap-pose__dot" aria-hidden="true" />
-            {a.poseWord}
+    <li className={`ap-station${kind ? " ap-station--scene" : ""}`} data-pose={a.pose} data-group={a.group} data-beat={beat?.beat} style={{ ["--i" as string]: i }}>
+      {kind ? (
+        // The scene names the agent and its state on its own tag; the link opens its page.
+        <Link href={agentHref(a.ref)} className="ap-station__link ap-station__scene" aria-label={`${a.name}: ${a.poseWord.toLowerCase()}. Open its page`}>
+          <AgentScene agent={a} kind={kind} size="sm" />
+        </Link>
+      ) : (
+        <Link href={agentHref(a.ref)} className="ap-station__link">
+          <span className="ap-station__stage">
+            <Agent job={a.job} seed={a.tokenId ?? a.ref} house={a.ours} size={size} state={drawnInBeat(a, beat)} slot={slot} />
           </span>
-        </span>
-      </Link>
-      {beat ? (
+          <span className="ap-station__id">
+            <span className="ap-station__name">{a.name}</span>
+            <span className="ap-pose" data-pose={a.group === "stopped" ? "stopped" : a.pose}>
+              <span className="ap-pose__dot" aria-hidden="true" />
+              {a.poseWord}
+            </span>
+          </span>
+        </Link>
+      )}
+      {beat && !kind ? (
         <p className="ap-station__why ap-station__beat" role="status" data-beat={beat.beat}>
           <span className="ap-station__beat-w">{BEAT_WORD[beat.beat]}</span> {beat.reason}
         </p>
@@ -127,11 +172,30 @@ export default function Office({ agents, now, limit, children }: { agents: YourA
         </div>
       </header>
       {children ?? (
-        <ul className="ap-office__floor" role="list">
-          {shown.map((a, i) => (
-            <Station key={a.ref} agent={a} now={now} slot={`of${i}`} i={i} />
-          ))}
-        </ul>
+        <>
+          {/* The agents at work on the wallet stand in their scenes; the ones hired for a job wait beside them, smaller. */}
+          {shown.some((a) => sceneOfAgent(a)) ? (
+            <ul className="ap-office__floor ap-office__floor--scenes" role="list">
+              {shown
+                .filter((a) => sceneOfAgent(a))
+                .map((a, i) => (
+                  <Station key={a.ref} agent={a} now={now} slot={`of${i}`} i={i} />
+                ))}
+            </ul>
+          ) : null}
+          {shown.some((a) => !sceneOfAgent(a)) ? (
+            <>
+              {shown.some((a) => sceneOfAgent(a)) ? <p className="ap-office__rest-h">Hired by you, between jobs</p> : null}
+              <ul className="ap-office__floor ap-office__floor--rest" role="list">
+                {shown
+                  .filter((a) => !sceneOfAgent(a))
+                  .map((a, i) => (
+                    <Station key={a.ref} agent={a} now={now} slot={`or${i}`} i={i + 2} size={shown.some((x) => sceneOfAgent(x)) ? 84 : 112} />
+                  ))}
+              </ul>
+            </>
+          ) : null}
+        </>
       )}
     </section>
   );

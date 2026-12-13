@@ -15,6 +15,7 @@ import { USDT } from "@/lib/chain/leash";
 import { withLease } from "@/lib/db/lease";
 import { decideGuard, decideYield, readGuard, readYield, usdt, VTOKEN_ABI } from "@/lib/house/venus";
 import { VUSDT } from "@/lib/chain/house";
+import { readVenus } from "@/lib/diagnose/positions";
 import { sessionKeyFor } from "./keys";
 import { permissionsFor, type LeashSlug } from "./policy";
 import { activeLeashes, movedTodayOn, recordLeashRun, runsOfLeash, type UserLeash } from "./store";
@@ -58,7 +59,8 @@ async function turn(leash: UserLeash): Promise<string> {
   if (leash.slug === "yield-1") {
     const r = await readYield(wallet, moved);
     const d = decideYield(r, { dailyCap: cap, reserve: 0n, minimum: parseUnits("0.01", 18) });
-    const readings: Record<string, unknown> = { venusApr: r.venusApr, usdt: usdt(r.usdt), movedToday: usdt(moved), cap: leash.dailyUsdt };
+    // Its reserve is zero (decideYield above): recorded, so a scene reads the idle cash it acted on rather than guessing it.
+    const readings: Record<string, unknown> = { venusApr: r.venusApr, usdt: usdt(r.usdt), reserve: "0", movedToday: usdt(moved), cap: leash.dailyUsdt };
     if (!d.act) return record(leash, d.outcome, d.reason, readings);
     const amount = d.amount < allowance ? d.amount : allowance;
     if (amount < parseUnits("0.01", 18)) return record(leash, "nothing", "The wallet has not approved Venus to take its USDT, so there is nothing it may supply. Its owner approves the budget once, from /leash.", readings);
@@ -79,9 +81,13 @@ async function turn(leash: UserLeash): Promise<string> {
   if (!live()) return record(leash, "would-act", d.reason, { ...readings, amount: usdt(amount) });
   const debtBefore = r.debt;
   const tx = await send(leash, "repayBorrow", amount);
-  const debtAfter = (await marketClient.readContract({ address: VUSDT, abi: VTOKEN_ABI, functionName: "borrowBalanceStored", args: [wallet] })) as bigint;
+  // The debt and the health factor after the repay, as our own Guard-1 records them (lib/house/venus): the scene eases its needle back on this.
+  const [debtAfter, after] = await Promise.all([
+    marketClient.readContract({ address: VUSDT, abi: VTOKEN_ABI, functionName: "borrowBalanceStored", args: [wallet] }) as Promise<bigint>,
+    readVenus(wallet).catch(() => null),
+  ]);
   if (debtAfter >= debtBefore) return record(leash, "failed", "The repay landed but the wallet's Venus debt did not fall, so Venus returned an error code.", readings, [{ step: "repayBorrow", tx }]);
-  return record(leash, "acted", `Repaid ${usdt(amount)} USDT of this wallet's Venus debt. ${d.reason}`, { ...readings, amount: usdt(amount), debtAfter: usdt(debtAfter) }, [{ step: "repayBorrow", tx }]);
+  return record(leash, "acted", `Repaid ${usdt(amount)} USDT of this wallet's Venus debt. ${d.reason}`, { ...readings, amount: usdt(amount), debtAfter: usdt(debtAfter), healthFactorAfter: after?.healthFactor ?? null }, [{ step: "repayBorrow", tx }]);
 }
 
 async function record(leash: UserLeash, outcome: string, reason: string, readings: Record<string, unknown>, txs: { step: string; tx: string }[] = []): Promise<string> {

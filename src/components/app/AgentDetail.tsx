@@ -6,8 +6,11 @@ import Agent from "@/components/characters/Agent";
 import { untilText, whenUtc } from "@/lib/view/format";
 import { dollarText } from "@/lib/view/desk";
 import { agentByRef, rowIsOf, type YourAgent } from "@/lib/view/yours";
+import Watch from "@/components/scenes/Watch";
 import { useAppData } from "./AppData";
 import ActivityList from "./ActivityList";
+import { useMotion } from "./Motion";
+import { sceneOfAgent } from "./Office";
 import { Val } from "./HideValues";
 import Known from "./Known";
 import { Since, TxLink, Unread, drawnOf, useNow } from "./parts";
@@ -32,6 +35,9 @@ export default function AgentDetail({ agentRef }: { agentRef: string }) {
   const read = data.leashes.state !== "loading" && data.hires.state !== "loading";
   const rows = a ? data.activity.filter((r) => rowIsOf(a, r)) : [];
   const acted = a?.state?.lastAction ?? null;
+  const motion = useMotion();
+  const kind = a ? sceneOfAgent(a) : null;
+  const beat = a ? data.beats[a.ref] : undefined;
 
   return (
     <Known title={a?.name ?? "Agent"} lede={ledeOf(a)}>
@@ -51,16 +57,33 @@ export default function AgentDetail({ agentRef }: { agentRef: string }) {
         )
       ) : (
         <>
-          <section className="ap-stage k-treasury" aria-label={`${a.name} at work`}>
-            <div className="ap-stage__actor">
-              <Agent job={a.job} seed={a.tokenId ?? a.ref} house={a.ours} size={196} state={drawnOf(a)} slot="detail" label={`${a.name}, ${a.poseWord.toLowerCase()}`} />
-            </div>
+          {kind && a.leash ? (
+            // Its scene, fed its own turns: live as they land, or any earlier one replayed from the scrubber.
+            <section className="ap-watch" aria-label={`${a.name} at work`}>
+              <Watch
+                agent={{ job: a.job ?? "health-factor", seed: a.tokenId ?? a.ref, house: a.ours, name: a.name, ours: a.ours }}
+                runs={a.leash.runs.map((r) => ({ ...r, id: r.at }))}
+                pose={a.group === "stopped" ? "asleep" : (a.state?.pose ?? null)}
+                beat={beat ? { beat: beat.beat, id: beat.id } : null}
+                size="lg"
+                live={data.live === "live" && a.group !== "stopped"}
+                holdStill={motion.paused}
+              />
+            </section>
+          ) : null}
+          <section className={kind ? "ap-card ap-card--pad ap-stage ap-stage--facts" : "ap-stage k-treasury"} aria-label={kind ? `${a.name}: its limits` : `${a.name} at work`}>
+            {kind ? null : (
+              <div className="ap-stage__actor">
+                <Agent job={a.job} seed={a.tokenId ?? a.ref} house={a.ours} size={196} state={drawnOf(a)} slot="detail" label={`${a.name}, ${a.poseWord.toLowerCase()}`} />
+              </div>
+            )}
             <div className="ap-stage__copy">
               <span className="ap-pose" data-pose={a.group === "stopped" ? "stopped" : a.pose}>
                 <span className="ap-pose__dot" aria-hidden="true" />
                 {a.poseWord}
               </span>
-              <p className="ap-stage__why">{a.why}</p>
+              {/* With its scene above, the scene's bubble and narration say this already. */}
+              {kind ? null : <p className="ap-stage__why">{a.why}</p>}
               <dl className="ap-stage__facts">
                 {a.nextDue && now ? (
                   <div>
