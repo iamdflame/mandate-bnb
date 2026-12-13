@@ -1,0 +1,115 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useIdentity } from "@/lib/identity/useIdentity";
+import { activityOf, agentsOf, needsOf, type ActivityRow, type HireIn, type LeashIn, type NeedItem, type YourAgent } from "@/lib/view/yours";
+
+/** One source's reading: still coming, read, or not read (and why). An unread source is never shown as nothing. */
+export type Read<T> = { state: "loading" } | { state: "ok"; data: T; at: string } | { state: "unread"; why: string };
+
+/** The wallet check, as GET /api/v1/diagnose/{address} serves it (what the app reads of it). */
+export interface WalletCheck {
+  blockNumber: string | null;
+  venus: { healthFactor?: number | null; collateralUsd?: number; borrowUsd?: number; liquidityUsd?: number; shortfallUsd?: number; markets?: { symbol: string; collateralUsd: number; borrowUsd: number; collateralFactor: number; liquidationThreshold?: number }[]; active?: boolean } | null;
+  positions: { tokenId: string; symbol0: string | null; symbol1: string | null; fee: number; tickLower: number; tickUpper: number; tick: number | null; inRange: boolean | null; ticksOut: number; closed: boolean; decimals0?: number | null; decimals1?: number | null }[];
+  idle: { holdings: { symbol: string; amount: number; usd: number }[]; totalUsd: number; bnbUsd: number } | null;
+  unread: string[];
+}
+
+export interface AppData {
+  address: string | null;
+  leashes: Read<LeashIn[]>;
+  hires: Read<HireIn[]>;
+  check: Read<WalletCheck>;
+  agents: YourAgent[];
+  needs: NeedItem[];
+  activity: ActivityRow[];
+  refresh: () => void;
+}
+
+const EMPTY: AppData = { address: null, leashes: { state: "loading" }, hires: { state: "loading" }, check: { state: "loading" }, agents: [], needs: [], activity: [], refresh: () => undefined };
+const Ctx = createContext<AppData>(EMPTY);
+
+async function getJson<T>(url: string, pick: (j: unknown) => T): Promise<Read<T>> {
+  try {
+    const r = await fetch(url, { cache: "no-store" });
+    const j = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+    if (!r.ok || !j || j.ok === false) return { state: "unread", why: j?.error ?? `It answered ${r.status}.` };
+    return { state: "ok", data: pick(j.data), at: new Date().toISOString() };
+  } catch {
+    return { state: "unread", why: "It could not be reached just now." };
+  }
+}
+
+/**
+ * What the app knows about the person's own wallet, read once and shared by
+ * the sidebar (its pins and the Needs you badge) and every section: their
+ * leashes with each agent's runs, the agents they hired, and the wallet check
+ * (Venus loan, PancakeSwap positions, idle cash) read from the chain. Read
+ * again when the person changes, when the tab comes back, and every minute
+ * while it is visible.
+ */
+export function AppDataProvider({ children }: { children: ReactNode }) {
+  const id = useIdentity();
+  const address = id.address;
+  const [leashes, setLeashes] = useState<Read<LeashIn[]>>({ state: "loading" });
+  const [hires, setHires] = useState<Read<HireIn[]>>({ state: "loading" });
+  const [check, setCheck] = useState<Read<WalletCheck>>({ state: "loading" });
+  const [now, setNow] = useState(() => Date.now());
+  const [tick, setTick] = useState(0);
+  const refresh = useCallback(() => setTick((t) => t + 1), []);
+  const shown = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!address) return;
+    let gone = false;
+    // Another wallet: what was read for the last one is not this one's, so it goes back to loading. A re-read keeps it on screen.
+    if (shown.current !== address) {
+      shown.current = address;
+      setLeashes({ state: "loading" });
+      setHires({ state: "loading" });
+      setCheck({ state: "loading" });
+    }
+    setNow(Date.now());
+    // Lowercase: the API checks a mixed-case address against its checksum, and a pasted one may not carry it.
+    const a = address.toLowerCase();
+    void getJson(`/api/leash?address=${a}`, (d) => (d as { leashes: LeashIn[] }).leashes ?? []).then((r) => !gone && setLeashes(r));
+    void getJson(`/api/v1/wallets/${a}/hires`, (d) => (d as { hires: HireIn[] }).hires ?? []).then((r) => !gone && setHires(r));
+    // The chain check is the slow one (positions, loans, balances); it arrives last and never blocks the rest.
+    void getJson(`/api/v1/diagnose/${a}`, (d) => d as WalletCheck).then((r) => !gone && setCheck(r));
+    return () => {
+      gone = true;
+    };
+  }, [address, tick]);
+
+  // Back to the tab, or a minute gone while watching: read again.
+  useEffect(() => {
+    const onVisible = () => document.visibilityState === "visible" && refresh();
+    document.addEventListener("visibilitychange", onVisible);
+    const t = window.setInterval(() => document.visibilityState === "visible" && refresh(), 60_000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(t);
+    };
+  }, [refresh]);
+
+  const value = useMemo<AppData>(() => {
+    const ls = leashes.state === "ok" ? leashes.data : [];
+    const hs = hires.state === "ok" ? hires.data : [];
+    const venus = check.state === "ok" ? check.data.venus : null;
+    return {
+      address,
+      leashes,
+      hires,
+      check,
+      agents: agentsOf({ leashes: ls, hires: hs, now }),
+      needs: needsOf({ leashes: ls, venus, now }),
+      activity: activityOf({ leashes: ls, hires: hs }),
+      refresh,
+    };
+  }, [address, leashes, hires, check, now, refresh]);
+
+  return <Ctx.Provider value={address ? value : { ...EMPTY, refresh }}>{children}</Ctx.Provider>;
+}
+
+export const useAppData = () => useContext(Ctx);

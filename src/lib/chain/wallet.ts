@@ -23,6 +23,7 @@ import {
 } from "viem";
 import { useCallback, useEffect, useState } from "react";
 import { marketChain, marketClient, MARKET_ADDRESS } from "./market";
+import { noteWallet } from "@/lib/identity/browser";
 import { MANDATE_MARKET_V2_ABI } from "./abiV2";
 
 declare global {
@@ -158,6 +159,8 @@ export function useWallet() {
       ready: chainId === marketChain.id,
       balanceWei,
     });
+    // The app (/app) learns who this is from a hint cookie, written here wherever on the site the wallet connected (lib/identity).
+    if (hasConnectedBefore()) noteWallet(address);
   }, []);
 
   /*
@@ -365,6 +368,7 @@ export function useWallet() {
    */
   const disconnect = useCallback(async () => {
     forgetConnected();
+    noteWallet(null);
     window.dispatchEvent(new Event(DISCONNECT_EVENT));
     try {
       await window.ethereum?.request({

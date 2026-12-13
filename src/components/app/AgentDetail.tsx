@@ -1,0 +1,122 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import Agent from "@/components/characters/Agent";
+import { untilText, whenUtc } from "@/lib/view/format";
+import { dollarText } from "@/lib/view/desk";
+import { useAppData } from "./AppData";
+import ActivityList from "./ActivityList";
+import { Val } from "./HideValues";
+import Known from "./Known";
+import { Since, TxLink, Unread, drawnOf, useNow } from "./parts";
+
+/**
+ * One of the person's agents: its stage (the Treasury ground, its face in the
+ * pose its record shows, what it is doing and when it looks next), its limits
+ * when it is on their leash, and every turn it took or hire they made.
+ */
+export default function AgentDetail({ agentRef }: { agentRef: string }) {
+  const data = useAppData();
+  const now = useNow();
+  const a = data.agents.find((x) => x.ref === agentRef) ?? null;
+  const read = data.leashes.state !== "loading" && data.hires.state !== "loading";
+  const rows = data.activity.filter((r) => r.agentRef === agentRef);
+  const acted = a?.state?.lastAction ?? null;
+
+  return (
+    <Known title={a?.name ?? "Agent"} lede={a ? (a.kind === "leash" ? "On your leash: it acts on your wallet within the limits you signed." : "Hired by you, one job at a time.") : "One of your agents."}>
+      <Link href="/app/agents" className="ap-back">
+        <ArrowLeft size={15} aria-hidden="true" /> All agents
+      </Link>
+      {!read ? (
+        <span className="ap-skel" style={{ height: 280, borderRadius: 22 }} aria-label="Reading this agent" />
+      ) : !a ? (
+        data.leashes.state === "unread" || data.hires.state === "unread" ? (
+          <Unread what="Your agents" why="So we cannot say whether this one is yours." onRetry={data.refresh} />
+        ) : (
+          <div className="ap-calm">
+            <p className="ap-card__h">This agent is not on this wallet</p>
+            <p className="ap-src">It holds no leash here and was not hired from it.</p>
+          </div>
+        )
+      ) : (
+        <>
+          <section className="ap-stage k-treasury" aria-label={`${a.name} at work`}>
+            <div className="ap-stage__actor">
+              <Agent job={a.job} seed={a.tokenId ?? a.ref} house={a.ours} size={196} state={drawnOf(a)} slot="detail" label={`${a.name}, ${a.poseWord.toLowerCase()}`} />
+            </div>
+            <div className="ap-stage__copy">
+              <span className="ap-pose" data-pose={a.group === "stopped" ? "stopped" : a.pose}>
+                <span className="ap-pose__dot" aria-hidden="true" />
+                {a.poseWord}
+              </span>
+              <p className="ap-stage__why">{a.why}</p>
+              <dl className="ap-stage__facts">
+                {a.nextDue && now ? (
+                  <div>
+                    <dt>Next look</dt>
+                    <dd className="k-num">{untilText(a.nextDue, now)}</dd>
+                  </div>
+                ) : null}
+                {acted ? (
+                  <div>
+                    <dt>Last acted</dt>
+                    <dd>
+                      <Since iso={acted.at} now={now} /> {acted.txs[0] ? <TxLink tx={acted.txs[0].tx} label="tx" /> : null}
+                    </dd>
+                  </div>
+                ) : null}
+                {a.leash ? (
+                  <>
+                    <div>
+                      <dt>Daily limit</dt>
+                      <dd className="k-num">
+                        <Val>{dollarText(Number(a.leash.dailyUsdt))}</Val>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{a.leash.revoked ? "Revoked" : now && a.leash.expiry * 1000 <= now ? "Ended" : "Leash ends"}</dt>
+                      <dd>{whenUtc(new Date(a.leash.expiry * 1000).toISOString())}</dd>
+                    </div>
+                  </>
+                ) : a.hires ? (
+                  <div>
+                    <dt>Hired</dt>
+                    <dd className="k-num">{a.hires.count === 1 ? "Once" : `${a.hires.count} times`}</dd>
+                  </div>
+                ) : null}
+              </dl>
+              <div className="k-row" style={{ ["--gap" as string]: "8px" }}>
+                {a.kind === "leash" && a.group !== "stopped" ? (
+                  <Link href={`/leash?agent=${a.slug}`} className="k-btn k-btn--sm">
+                    Change or revoke its leash
+                  </Link>
+                ) : null}
+                {a.kind === "leash" && a.group === "stopped" ? (
+                  <Link href={`/leash?agent=${a.slug}`} className="k-btn k-btn--sm k-btn--primary">
+                    Leash it again
+                    <ArrowRight size={15} className="k-btn__go" aria-hidden="true" />
+                  </Link>
+                ) : null}
+                {a.tokenId ? (
+                  <Link href={`/agents/${a.tokenId}`} className="k-btn k-btn--sm k-btn--ghost">
+                    {a.kind === "hire" ? "Hire it again" : "Its public page"}
+                  </Link>
+                ) : null}
+              </div>
+            </div>
+          </section>
+          <section className="ap-sec" aria-labelledby="ap-turns-h">
+            <div className="ap-sec__head">
+              <h2 id="ap-turns-h" className="ap-h2">
+                {a.kind === "leash" ? "Its turns" : "Your hires"}
+              </h2>
+            </div>
+            <div className="ap-card ap-card--pad">{rows.length ? <ActivityList rows={rows} now={now} /> : <p className="ap-quiet">No turn on record yet.</p>}</div>
+          </section>
+        </>
+      )}
+    </Known>
+  );
+}

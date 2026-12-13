@@ -57,3 +57,17 @@ export function spanUtc(from: string, to: string): string {
   const end = sameDay ? `${String(b.getUTCHours()).padStart(2, "0")}:${String(b.getUTCMinutes()).padStart(2, "0")} UTC` : whenUtc(to);
   return `${start} to ${end}`;
 }
+
+/** How long ago, as a person says it: "just now", "4 min ago", "3 h ago", "2 days ago". */
+export function sinceText(iso: string, now: number): string {
+  const m = Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
+  if (!Number.isFinite(m)) return "";
+  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
+}
+
+/** How long until, the same way: "due now", "in 6 min", "in 2 h", "in 3 days". */
+export function untilText(iso: string, now: number): string {
+  const m = Math.ceil((Date.parse(iso) - now) / 60_000);
+  if (!Number.isFinite(m)) return "";
+  return m <= 0 ? "due now" : m < 60 ? `in ${m} min` : m < 2880 ? `in ${Math.round(m / 60)} h` : `in ${Math.round(m / 1440)} days`;
+}

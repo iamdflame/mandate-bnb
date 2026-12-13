@@ -192,3 +192,26 @@
     --k-stagger: 0ms;
   }
 }
+
+/*
+  Brand v2 (13 Dec 2026): "Notary Jade" for everyday app surfaces and
+  "Treasury" for the big moments. The founder: "you can deepen the green".
+  Declared here, used first by the app (/app, src/styles/app.css) only; the
+  public pages move to it later, page by page, captured before and after.
+  Every text pair below was checked at 4.5:1 or more on its ground, except
+  red on the Treasury ground (4.1), which carries bone text and a red mark.
+*/
+:root {
+  /* jade: the seal's own hue (163deg) as a ladder; 9 is the seal itself */
+  --j-1: #0d1512; --j-2: #121c18; --j-3: #0f2e22; --j-4: #0b3b2c; --j-5: #114837; --j-6: #1b5745;
+  --j-7: #246854; --j-8: #2a7e68; --j-9: #13b98a; --j-10: #27b08b; --j-11: #1fd8a4; --j-12: #adf0d4;
+  /* sage: greys tinted toward the jade, never flat */
+  --s-1: #101211; --s-2: #171918; --s-3: #202221; --s-4: #272a29; --s-5: #2e3130; --s-6: #373b39;
+  --s-7: #444947; --s-8: #5b625f; --s-9: #63706b; --s-10: #717d79; --s-11: #adb5b2; --s-12: #eceeed;
+  --s-0: #0c0e0d; /* below the ground: the app's sidebar */
+  --s-text-3: #8f9994;
+  /* treasury: a deep green ground with bone type, for stages, the hero and receipts */
+  --t-ground: #0b2f25; --t-ground-2: #0e3a2e; --t-bone: #f2f5ee; --t-bone-2: #b9c8bf; --t-bone-3: #8fa89b; /* 5.7:1 on the ground, for captions */
+  --t-line: rgba(242, 245, 238, 0.12);
+  --k-treasury-ground: var(--t-ground);
+}

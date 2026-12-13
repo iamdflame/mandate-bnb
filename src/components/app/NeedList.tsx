@@ -1,0 +1,40 @@
+"use client";
+
+import Link from "next/link";
+import { AlertTriangle, ArrowRight, CircleAlert, Clock } from "lucide-react";
+import type { NeedItem } from "@/lib/view/yours";
+
+const ICON = { danger: CircleAlert, warn: AlertTriangle, info: Clock } as const;
+
+/**
+ * What needs the person, most urgent first (lib/view/yours needsOf): each
+ * item says what is wrong in one line, why under it, and the one thing to do.
+ * Decisions only; updates live in Activity.
+ */
+export default function NeedList({ items, limit }: { items: NeedItem[]; limit?: number }) {
+  const shown = limit ? items.slice(0, limit) : items;
+  return (
+    <ul className="ap-needs" role="list">
+      {shown.map((n) => {
+        const Icon = ICON[n.tone];
+        return (
+          <li key={n.id} className="ap-need" data-tone={n.tone}>
+            <span className="ap-need__icon" aria-hidden="true">
+              <Icon size={18} />
+            </span>
+            <div className="ap-need__main">
+              <p className="ap-need__t">{n.title}</p>
+              <p className="ap-need__d">{n.detail}</p>
+            </div>
+            {n.action ? (
+              <Link href={n.action.href} className={`k-btn k-btn--sm${n.tone === "danger" ? " k-btn--primary" : ""} ap-need__go`}>
+                {n.action.label}
+                <ArrowRight size={15} className="k-btn__go" aria-hidden="true" />
+              </Link>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

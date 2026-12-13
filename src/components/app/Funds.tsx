@@ -1,0 +1,165 @@
+"use client";
+
+import { HF_BANDS } from "@/lib/diagnose/bands";
+import { numberText } from "@/lib/view/desk";
+import type { Read, WalletCheck } from "./AppData";
+import { Val } from "./HideValues";
+import { Since, Unread } from "./parts";
+
+type Position = WalletCheck["positions"][number];
+
+/** Where a health factor stands: danger under 1.05, thin under 1.5 (lib/diagnose/bands), healthy above. */
+export function hfBand(hf: number): "danger" | "thin" | "ok" {
+  return hf < HF_BANDS.danger ? "danger" : hf < HF_BANDS.thin ? "thin" : "ok";
+}
+
+/** A health factor on a line from 1 (liquidated) to 3 and beyond, with the two bands marked. */
+export function HfGauge({ hf }: { hf: number }) {
+  const at = (v: number) => `${(Math.min(Math.max(v, 1), 3) - 1) * 50}%`;
+  return (
+    <span className="ap-hf" data-band={hfBand(hf)} aria-hidden="true">
+      <span className="ap-hf__track" />
+      <span className="ap-hf__mark" style={{ left: at(HF_BANDS.danger) }} />
+      <span className="ap-hf__mark ap-hf__mark--thin" style={{ left: at(HF_BANDS.thin) }} />
+      <span className="ap-hf__dot" style={{ left: at(hf) }} />
+    </span>
+  );
+}
+
+/** A position's range as a bar, the price's tick marked on it: inside the band is in range. */
+export function RangeBar({ p }: { p: Position }) {
+  const w = Math.max(1, p.tickUpper - p.tickLower);
+  const lo = p.tickLower - w * 0.6;
+  const span = w * 2.2;
+  const pos = (t: number) => `${Math.min(100, Math.max(0, ((t - lo) / span) * 100))}%`;
+  return (
+    <span className="ap-range" data-in={p.inRange === null ? "unknown" : p.inRange ? "1" : "0"} aria-hidden="true">
+      <span className="ap-range__band" style={{ left: pos(p.tickLower), right: `calc(100% - ${pos(p.tickUpper)})` }} />
+      {p.tick !== null ? <span className="ap-range__tick" style={{ left: pos(p.tick) }} /> : null}
+    </span>
+  );
+}
+
+const pair = (p: Position) => `${p.symbol0 ?? "?"} / ${p.symbol1 ?? "?"}`;
+
+/** A sum of money held: dollars and cents, "under $0.01" below a cent (a price keeps its fractions: lib/view/desk dollarText). */
+export function moneyText(v: number): string {
+  if (!Number.isFinite(v)) return "";
+  if (v > 0 && v < 0.01) return "under $0.01";
+  return `$${v.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+/**
+ * The person's money, read from the chain: a Venus loan only when there is
+ * one, PancakeSwap positions in or out of range, and idle cash. Every figure
+ * carries where it was read and when; a part that was not read says so.
+ */
+export default function Funds({ check, now, onRetry, full = false }: { check: Read<WalletCheck>; now: number | null; onRetry: () => void; full?: boolean }) {
+  if (check.state === "loading") {
+    return (
+      <div className="ap-funds" aria-busy="true" aria-label="Reading your wallet from the chain">
+        <span className="ap-skel" style={{ height: 64 }} />
+        <span className="ap-skel" style={{ height: 64 }} />
+        <span className="ap-skel" style={{ height: 64 }} />
+      </div>
+    );
+  }
+  if (check.state === "unread") return <Unread what="Your funds" why={check.why} onRetry={onRetry} />;
+
+  const c = check.data;
+  const v = c.venus;
+  const loan = v && (v.borrowUsd ?? 0) > 0;
+  const open = c.positions.filter((p) => !p.closed);
+  const inRange = open.filter((p) => p.inRange === true).length;
+  const idle = c.idle;
+  // Venus answered that the account is in its markets, but not with what is in them: not read, never "no loan".
+  const unreadVenus = c.unread.some((u) => /venus/i.test(u)) || Boolean(v?.active && v.borrowUsd === undefined);
+  const unreadPositions = c.unread.some((u) => /position|pancake/i.test(u));
+  const unreadIdle = c.unread.some((u) => /idle|balance|price/i.test(u));
+  const holdings = idle ? [...idle.holdings].filter((h) => h.usd > 0).sort((a, b) => b.usd - a.usd) : [];
+
+  return (
+    <div className="ap-funds">
+      {loan && typeof v.healthFactor === "number" ? (
+        <div className="ap-fund" data-kind="loan">
+          <p className="ap-fund__label">Venus loan</p>
+          <p className="ap-fund__fig">
+            <span className="k-num" data-band={hfBand(v.healthFactor)}>
+              {v.healthFactor.toFixed(2)}
+            </span>
+            <span className="ap-fund__unit">health factor</span>
+          </p>
+          <HfGauge hf={v.healthFactor} />
+          <p className="ap-fund__note">
+            <Val>{moneyText(v.borrowUsd ?? 0)}</Val> borrowed against <Val>{moneyText(v.collateralUsd ?? 0)}</Val>. Under 1.00 it can be liquidated.
+          </p>
+        </div>
+      ) : unreadVenus ? (
+        <div className="ap-fund" data-kind="loan">
+          <p className="ap-fund__label">Venus loan</p>
+          <p className="ap-fund__note">Not read this time.</p>
+        </div>
+      ) : full ? (
+        <div className="ap-fund" data-kind="loan">
+          <p className="ap-fund__label">Venus loan</p>
+          <p className="ap-fund__note">No loan on Venus.</p>
+        </div>
+      ) : null}
+
+      <div className="ap-fund" data-kind="positions">
+        <p className="ap-fund__label">PancakeSwap positions</p>
+        {unreadPositions && !open.length ? (
+          <p className="ap-fund__note">Not read this time.</p>
+        ) : open.length ? (
+          <>
+            <p className="ap-fund__fig">
+              <span className="k-num">{inRange}</span>
+              <span className="ap-fund__unit">of {open.length} in range</span>
+            </p>
+            <ul className="ap-fund__list" role="list">
+              {open.slice(0, full ? open.length : 3).map((p) => (
+                <li key={p.tokenId}>
+                  <span className="ap-fund__pair">{pair(p)}</span>
+                  <RangeBar p={p} />
+                  <span className="ap-fund__state" data-in={p.inRange === null ? "unknown" : p.inRange ? "1" : "0"}>
+                    {p.inRange === null ? "Not read" : p.inRange ? "In range" : "Out of range"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="ap-fund__note">No open positions.</p>
+        )}
+      </div>
+
+      <div className="ap-fund" data-kind="idle">
+        <p className="ap-fund__label">Idle cash</p>
+        {idle ? (
+          <>
+            <p className="ap-fund__fig">
+              <Val className="k-num">{moneyText(idle.totalUsd)}</Val>
+              <span className="ap-fund__unit">in the wallet, earning nothing</span>
+            </p>
+            {holdings.length ? (
+              <ul className="ap-fund__chips" role="list">
+                {holdings.slice(0, full ? holdings.length : 3).map((h) => (
+                  <li key={h.symbol}>
+                    <span>{h.symbol}</span> <Val>{numberText(h.amount)}</Val>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </>
+        ) : (
+          <p className="ap-fund__note">{unreadIdle ? "Not read this time." : "None found."}</p>
+        )}
+      </div>
+
+      <p className="ap-src ap-funds__src">
+        Read from BNB Smart Chain{c.blockNumber ? `, block ${Number(c.blockNumber).toLocaleString("en-GB")}` : ""}, <Since iso={check.at} now={now} />
+        {c.unread.length ? `. Not read: ${c.unread.join(", ")}.` : "."}
+      </p>
+    </div>
+  );
+}

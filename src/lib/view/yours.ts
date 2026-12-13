@@ -1,0 +1,306 @@
+/**
+ * A person's own agents and what needs them, from what the app reads about
+ * their wallet: the agents on their leash (with each one's runs) and the
+ * agents they hired. Pure, so the app's sidebar, its sections and the tests
+ * read the same answer.
+ *
+ *   agentsOf   one row per agent: its face, its pose from its own record
+ *              (lib/live/crew), why, and which group it belongs to
+ *   needsOf    what needs the person, most urgent first: a loan near the
+ *              line, an agent that failed to act or is blocked, a leash
+ *              about to end
+ *   activityOf every turn their agents took and every hire, newest first
+ *
+ * Nothing is said that the records do not show; an unread source is left
+ * out and named by the caller, never counted as nothing.
+ */
+
+import { crewState, type CrewRun, type CrewState } from "@/lib/live/crew";
+import { LEASH_CADENCE_MIN } from "@/lib/leash/cadence";
+import { HF_BANDS } from "@/lib/diagnose/bands";
+import { agentLabel } from "./desk";
+
+/** A leash as GET /api/leash serves it. */
+export interface LeashIn {
+  id: string;
+  wallet: string;
+  slug: string;
+  owner: string | null;
+  dailyUsdt: string;
+  expiry: number;
+  grantedAt: string;
+  revokedAt: string | null;
+  agent?: string;
+  runs: { at: string; outcome: string; reason: string; readings: Record<string, unknown>; txs: { step: string; tx: string }[] }[];
+}
+
+/** A hire as GET /api/v1/wallets/{a}/hires serves it. */
+export interface HireIn {
+  kind: string;
+  agentId: string;
+  agentName: string | null;
+  category: string | null;
+  tx: string | null;
+  amount: string | null;
+  asset: string | null;
+  completed: boolean;
+  onChain: boolean;
+  at: string | null;
+  sponsored: boolean;
+}
+
+/** Our agents that go on a person's leash, by slug. */
+const LEASHED: Record<string, { tokenId: string; name: string; job: string }> = {
+  "guard-1": { tokenId: "344123", name: "Guard-1", job: "health-factor" },
+  "yield-1": { tokenId: "344122", name: "Yield-1", job: "yield-optimisation" },
+};
+const OURS = new Set(["344119", "344121", "344122", "344123"]);
+
+export type AgentGroup = "working" | "needs" | "idle" | "stopped";
+
+export interface YourAgent {
+  /** The app's address for it: leash.<slug>.<wallet> or hire.<tokenId>. */
+  ref: string;
+  kind: "leash" | "hire";
+  slug: string | null;
+  tokenId: string | null;
+  name: string;
+  job: string | null;
+  ours: boolean;
+  group: AgentGroup;
+  /** Its crew pose, or for a hired agent "asleep" between hires. */
+  pose: CrewState["pose"] | "needs-you";
+  poseWord: string;
+  why: string;
+  lastAt: string | null;
+  nextDue: string | null;
+  state: CrewState | null;
+  /** For a leash: its wallet, daily cap, and end. For a hire: how many and the latest. */
+  leash?: { id: string; wallet: string; dailyUsdt: string; expiry: number; revoked: boolean; runs: CrewRun[] };
+  hires?: { count: number; latest: HireIn };
+}
+
+/** A leash run as the crew reducer reads it: a run that would have acted is a dry one. */
+export function crewRunOf(r: LeashIn["runs"][number]): CrewRun {
+  const outcome = (["nothing", "acted", "would-act", "partial", "skipped", "failed"].includes(r.outcome) ? r.outcome : "nothing") as CrewRun["outcome"];
+  return { at: r.at, mode: outcome === "would-act" ? "dry" : "live", outcome, reason: r.reason, readings: r.readings ?? {}, txs: r.txs ?? [] };
+}
+
+const POSE_WORD: Record<YourAgent["pose"], string> = { "on-duty": "On duty", alarmed: "Alarm", failed: "Failed", asleep: "Asleep", "needs-you": "Needs you" };
+
+export function agentsOf(input: { leashes: LeashIn[]; hires: HireIn[]; now: number }): YourAgent[] {
+  const out: YourAgent[] = [];
+  for (const l of input.leashes) {
+    const who = LEASHED[l.slug];
+    if (!who) continue;
+    const runs = l.runs.map(crewRunOf);
+    const state = crewState({
+      slug: l.slug,
+      cadenceMin: (LEASH_CADENCE_MIN as Record<string, number>)[l.slug] ?? null,
+      paused: null,
+      session: { expiry: l.expiry, revokedAt: l.revokedAt },
+      runs,
+      now: input.now,
+    });
+    const stopped = Boolean(l.revokedAt) || l.expiry * 1000 <= input.now;
+    // Only an agent that could not act, or is blocked, needs the person; a leash ending soon is on Needs you, but its agent is still on duty.
+    const need = needOfLeash(l, input.now);
+    const blocked = need !== null && need.rank <= 3;
+    const pose: YourAgent["pose"] = !stopped && blocked ? "needs-you" : state.pose;
+    out.push({
+      ref: `leash.${l.slug}.${l.wallet.toLowerCase()}`,
+      kind: "leash",
+      slug: l.slug,
+      tokenId: who.tokenId,
+      name: who.name,
+      job: who.job,
+      ours: true,
+      group: stopped ? "stopped" : pose === "needs-you" || pose === "failed" ? "needs" : "working",
+      pose,
+      poseWord: stopped ? (l.revokedAt ? "Revoked" : "Ended") : POSE_WORD[pose],
+      why: state.why,
+      lastAt: state.lastAt,
+      nextDue: stopped ? null : state.nextDue,
+      state,
+      leash: { id: l.id, wallet: l.wallet, dailyUsdt: l.dailyUsdt, expiry: l.expiry, revoked: Boolean(l.revokedAt), runs },
+    });
+  }
+  // Hired agents: one row each, newest hire first; a hire is a finished job, so they rest between hires.
+  const byAgent = new Map<string, HireIn[]>();
+  for (const h of input.hires) {
+    if (h.sponsored || !h.agentId) continue;
+    byAgent.set(h.agentId, [...(byAgent.get(h.agentId) ?? []), h]);
+  }
+  const hired = [...byAgent.entries()].map(([tokenId, list]) => {
+    const sorted = [...list].sort((a, b) => Date.parse(b.at ?? "0") - Date.parse(a.at ?? "0"));
+    const latest = sorted[0]!;
+    // One name per agent across the site (lib/view/desk agentLabel): ours by our short name, others by their own.
+    const name = agentLabel(tokenId, latest.agentName ?? list.find((h) => h.agentName)?.agentName ?? null).name;
+    const agent: YourAgent = {
+      ref: `hire.${tokenId}`,
+      kind: "hire",
+      slug: null,
+      tokenId,
+      name,
+      job: latest.category,
+      ours: OURS.has(tokenId),
+      group: "idle",
+      pose: "asleep",
+      poseWord: "Between hires",
+      why: `${list.length === 1 ? "Hired once" : `Hired ${list.length} times`}${latest.completed ? ", and it delivered" : ""}.`,
+      lastAt: latest.at,
+      nextDue: null,
+      state: null,
+      hires: { count: list.length, latest },
+    };
+    return agent;
+  });
+  hired.sort((a, b) => Date.parse(b.lastAt ?? "0") - Date.parse(a.lastAt ?? "0"));
+  return [...out, ...hired];
+}
+
+/* ----------------------------------------------------------- needs you */
+
+export interface NeedItem {
+  id: string;
+  /** Lower is more urgent. */
+  rank: number;
+  tone: "danger" | "warn" | "info";
+  title: string;
+  detail: string;
+  action: { label: string; href: string } | null;
+  agentRef?: string;
+}
+
+const NAME: Record<string, string> = { "guard-1": "Guard-1", "yield-1": "Yield-1" };
+
+/** The one thing a single leash needs, if anything: it failed to act, it is blocked, or it is about to end. */
+function needOfLeash(l: LeashIn, now: number): NeedItem | null {
+  if (l.revokedAt || l.expiry * 1000 <= now) return null;
+  const ref = `leash.${l.slug}.${l.wallet.toLowerCase()}`;
+  const name = NAME[l.slug] ?? l.slug;
+  const latest = l.runs[0];
+  if (latest && latest.outcome === "failed") {
+    return { id: `failed.${l.id}`, rank: 2, tone: "danger", title: `${name} could not act on your wallet`, detail: latest.reason, action: { label: "See why", href: `/app/agents/${encodeURIComponent(ref)}` }, agentRef: ref };
+  }
+  if (latest && (latest.readings?.blocked === "allowance" || /\ballowance\b|\bnot approved\b|needs an approval/i.test(latest.reason))) {
+    return { id: `blocked.${l.id}`, rank: 3, tone: "warn", title: `${name} needs an approval to act`, detail: latest.reason, action: { label: "See what it needs", href: `/app/agents/${encodeURIComponent(ref)}` }, agentRef: ref };
+  }
+  const left = l.expiry * 1000 - now;
+  if (left < 72 * 3_600_000) {
+    const hours = Math.max(1, Math.round(left / 3_600_000));
+    return { id: `ending.${l.id}`, rank: 4, tone: "info", title: `${name}'s leash ends in ${hours < 48 ? `${hours} h` : `${Math.round(hours / 24)} days`}`, detail: "After that it stops acting on your wallet. Renewing keeps the same limits, and you sign it.", action: { label: "Renew", href: `/leash?agent=${l.slug}` }, agentRef: ref };
+  }
+  return null;
+}
+
+export function needsOf(input: { leashes: LeashIn[]; venus: { healthFactor?: number | null; borrowUsd?: number | null; collateralUsd?: number | null } | null; now: number }): NeedItem[] {
+  const out: NeedItem[] = [];
+  const hf = input.venus?.healthFactor;
+  if (typeof hf === "number" && hf < HF_BANDS.thin) {
+    const guarded = input.leashes.some((l) => l.slug === "guard-1" && !l.revokedAt && l.expiry * 1000 > input.now);
+    out.push({
+      id: "venus.hf",
+      rank: hf < HF_BANDS.danger ? 0 : 1,
+      tone: hf < HF_BANDS.danger ? "danger" : "warn",
+      title: hf < HF_BANDS.danger ? `Your Venus loan can be liquidated: health factor ${hf.toFixed(2)}` : `Your Venus loan is close to the line: health factor ${hf.toFixed(2)}`,
+      detail: hf < HF_BANDS.danger ? "One ordinary price move liquidates it. Repaying a little, or adding collateral, moves it back." : "A fall of a third or less in your collateral's price would liquidate it.",
+      action: guarded ? { label: "See your loan", href: "/app/funds" } : { label: "Protect it with Guard-1", href: "/leash?agent=guard-1" },
+    });
+  }
+  for (const l of input.leashes) {
+    const n = needOfLeash(l, input.now);
+    if (n) out.push(n);
+  }
+  return out.sort((a, b) => a.rank - b.rank);
+}
+
+/* ------------------------------------------------------------ activity */
+
+export interface ActivityRow {
+  id: string;
+  at: string;
+  kind: "run" | "hire";
+  agentRef: string;
+  agentName: string;
+  tokenId: string | null;
+  job: string | null;
+  /** How it went: acted, checked (nothing to do), dry (would have acted), skipped, failed, or a hire. */
+  tone: "acted" | "checked" | "dry" | "skipped" | "failed" | "hired";
+  word: string;
+  /** The run's own recorded reason, or what became of the hire. */
+  text: string;
+  /** For a hire, whether it was delivered; null for a run. */
+  done: boolean | null;
+  /** A check folded together with the earlier ones in a row like it (lib/view/yours foldChecks): how many in all. */
+  repeats?: number;
+  /** What a hire paid, raw, for lib/view/desk amountText; null for a run. */
+  amount: { raw: string; asset: string | null } | null;
+  txs: { step: string; tx: string }[];
+}
+
+const RUN_WORD: Record<CrewRun["outcome"], string> = { nothing: "Checked", acted: "Acted", partial: "Acted in part", "would-act": "Would have acted", skipped: "Skipped", failed: "Failed" };
+const RUN_TONE: Record<CrewRun["outcome"], ActivityRow["tone"]> = { nothing: "checked", acted: "acted", partial: "acted", "would-act": "dry", skipped: "skipped", failed: "failed" };
+const HIRE_WORD: Record<string, string> = { "paid-call": "Paid call", "market-job": "Job with capital", "escrow-job": "Escrowed job" };
+
+/** What became of a hire, as its record says it. */
+function hireText(h: HireIn): string {
+  if (h.kind === "paid-call") return h.completed ? "It answered." : "It did not answer.";
+  if (h.kind === "market-job") return h.completed ? "It ran its full term." : "Not finished.";
+  return h.completed ? "It delivered." : "Not delivered.";
+}
+
+/**
+ * Checks in a row from one agent that found nothing to do read as one line:
+ * "Checked 6 times", newest reason first. Actions, failures and hires stay
+ * one line each, so the few things that happened are not buried under looks.
+ */
+export function foldChecks(rows: ActivityRow[]): ActivityRow[] {
+  const out: ActivityRow[] = [];
+  for (const r of rows) {
+    const last = out[out.length - 1];
+    if (last && r.tone === "checked" && last.tone === "checked" && last.agentRef === r.agentRef) {
+      last.repeats = (last.repeats ?? 1) + 1;
+      continue;
+    }
+    out.push({ ...r });
+  }
+  return out;
+}
+
+/**
+ * Every turn the agents on the person's leash took, and every hire they
+ * made, newest first. A sponsored hire (one we paid for) is not theirs and
+ * is left out, as agentsOf leaves it out.
+ */
+export function activityOf(input: { leashes: LeashIn[]; hires: HireIn[] }): ActivityRow[] {
+  const rows: ActivityRow[] = [];
+  for (const l of input.leashes) {
+    const who = LEASHED[l.slug];
+    if (!who) continue;
+    const ref = `leash.${l.slug}.${l.wallet.toLowerCase()}`;
+    for (const r of l.runs) {
+      const run = crewRunOf(r);
+      rows.push({ id: `run.${l.id}.${r.at}`, at: r.at, kind: "run", agentRef: ref, agentName: who.name, tokenId: who.tokenId, job: who.job, tone: RUN_TONE[run.outcome], word: RUN_WORD[run.outcome], text: r.reason, done: null, amount: null, txs: run.txs });
+    }
+  }
+  for (const h of input.hires) {
+    if (h.sponsored || !h.agentId || !h.at) continue;
+    rows.push({
+      id: `hire.${h.kind}.${h.tx ?? h.at}.${h.agentId}`,
+      at: h.at,
+      kind: "hire",
+      agentRef: `hire.${h.agentId}`,
+      agentName: agentLabel(h.agentId, h.agentName).name,
+      tokenId: h.agentId,
+      job: h.category,
+      tone: "hired",
+      word: HIRE_WORD[h.kind] ?? "Hired",
+      text: hireText(h),
+      done: h.completed,
+      amount: h.amount ? { raw: h.amount, asset: h.asset } : null,
+      txs: h.tx ? [{ step: "payment", tx: h.tx }] : [],
+    });
+  }
+  return rows.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}

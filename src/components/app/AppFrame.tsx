@@ -1,0 +1,212 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Eye, EyeOff, PanelLeftClose, PanelLeftOpen, Plus, Search } from "lucide-react";
+import { Mark } from "@/components/x/Brand";
+import PasskeyHost from "@/components/x/PasskeySlot";
+import { IdentityProvider } from "@/lib/identity/useIdentity";
+import type { Identity } from "@/lib/identity/resolve";
+import { APP_MARKET, APP_PLACES, APP_SETTINGS, placeOf } from "./nav";
+import { HideValuesProvider, useHideValues } from "./HideValues";
+import WalletChip from "./WalletChip";
+import { AppDataProvider, useAppData } from "./AppData";
+
+const SB_MIN = 200;
+const SB_MAX = 320;
+
+function writeSidebarCookie(v: string) {
+  try {
+    document.cookie = `ap_sb=${v}; Path=/app; Max-Age=31536000; SameSite=Lax${window.location.protocol === "https:" ? "; Secure" : ""}`;
+  } catch {
+    /* the sidebar still works, it just forgets */
+  }
+}
+
+function Sidebar({ collapsed, onToggle, onResize }: { collapsed: boolean; onToggle: () => void; onResize: (w: number) => void }) {
+  const path = usePathname() ?? "/app";
+  const here = placeOf(path);
+  const data = useAppData();
+  const drag = useRef<{ x: number; w: number } | null>(null);
+
+  const onDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const side = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
+    drag.current = { x: e.clientX, w: side.width };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!drag.current) return;
+    onResize(Math.round(Math.min(SB_MAX, Math.max(SB_MIN, drag.current.w + e.clientX - drag.current.x))));
+  };
+  const onUp = () => {
+    drag.current = null;
+  };
+  const onKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    const side = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect().width;
+    if (e.key === "ArrowLeft") onResize(Math.max(SB_MIN, Math.round(side) - 16));
+    if (e.key === "ArrowRight") onResize(Math.min(SB_MAX, Math.round(side) + 16));
+  };
+
+  return (
+    <aside className="ap-side" aria-label="Your app">
+      <Link href="/app" className="ap-side__brand" aria-label="Mandate, your desk">
+        <Mark size={26} />
+        <span className="ap-side__word">Mandate</span>
+      </Link>
+      <nav className="ap-nav" aria-label="Sections">
+        {APP_PLACES.map((p) => {
+          const Icon = p.icon;
+          const count = p.href === "/app/needs" ? data.needs.length : 0;
+          return (
+            <Link key={p.href} href={p.href} className="ap-link" aria-current={here?.href === p.href ? "page" : undefined} data-badge={count ? "1" : undefined} title={collapsed ? p.label : undefined}>
+              <Icon size={18} aria-hidden="true" />
+              <span className="ap-link__t">{p.label}</span>
+              {count ? (
+                <span className="ap-badge" aria-label={`${count} need you`}>
+                  {count}
+                </span>
+              ) : null}
+            </Link>
+          );
+        })}
+        <Link href={APP_MARKET.href} className="ap-link" title={collapsed ? "Market" : undefined}>
+          <APP_MARKET.icon size={18} aria-hidden="true" />
+          <span className="ap-link__t">Market</span>
+        </Link>
+      </nav>
+      {data.agents.length ? (
+        <>
+          <p className="ap-nav__h">Your agents</p>
+          <div className="ap-pins">
+            {data.agents.slice(0, 8).map((a) => (
+              <Link key={a.ref} href={`/app/agents/${encodeURIComponent(a.ref)}`} className="ap-pin">
+                <span className="ap-link__t">{a.name}</span>
+                <span className="ap-pin__state" data-pose={a.pose} aria-label={a.poseWord} />
+              </Link>
+            ))}
+          </div>
+        </>
+      ) : null}
+      <div className="ap-side__foot">
+        <Link href={APP_SETTINGS.href} className="ap-link" aria-current={here?.href === APP_SETTINGS.href ? "page" : undefined} title={collapsed ? "Settings" : undefined}>
+          <APP_SETTINGS.icon size={18} aria-hidden="true" />
+          <span className="ap-link__t">Settings</span>
+        </Link>
+        <button type="button" className="ap-link ap-collapse" onClick={onToggle} aria-label={collapsed ? "Open the sidebar" : "Collapse the sidebar"} title="Ctrl \">
+          {collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
+          <span className="ap-link__t">Collapse</span>
+        </button>
+      </div>
+      {!collapsed ? (
+        <button type="button" className="ap-resize" role="separator" aria-orientation="vertical" aria-label="Resize the sidebar" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onKeyDown={onKey} />
+      ) : null}
+    </aside>
+  );
+}
+
+function TopBar() {
+  const path = usePathname() ?? "/app";
+  const here = placeOf(path);
+  const { hidden, toggle } = useHideValues();
+  const [mac, setMac] = useState(false);
+  useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)), []);
+  return (
+    <header className="ap-top">
+      <p className="ap-top__title">{here?.label ?? "Your desk"}</p>
+      <button type="button" className="ap-top__search" onClick={() => window.dispatchEvent(new Event("mandate:search"))} aria-label="Search agents, places and actions">
+        <Search size={16} aria-hidden="true" />
+        <span className="ap-top__search-t">Search</span>
+        <kbd className="k-kbd ap-top__kbd">{mac ? "⌘K" : "Ctrl K"}</kbd>
+      </button>
+      <button type="button" className="ap-icon-btn" onClick={toggle} aria-pressed={hidden} aria-label={hidden ? "Show values" : "Hide values"} title={hidden ? "Show values" : "Hide values"}>
+        {hidden ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+      </button>
+      <Link href="/agents" className="k-btn k-btn--sm k-btn--primary">
+        <Plus size={16} aria-hidden="true" />
+        <span className="ap-top__hire-t">Hire an agent</span>
+      </Link>
+      <WalletChip />
+    </header>
+  );
+}
+
+function PhoneBar() {
+  const path = usePathname() ?? "/app";
+  const here = placeOf(path);
+  const data = useAppData();
+  const tabs = [...APP_PLACES.filter((p) => p.phone), APP_MARKET];
+  return (
+    <nav className="ap-phonebar" aria-label="Sections">
+      {tabs.map((p) => {
+        const Icon = p.icon;
+        const count = p.href === "/app/needs" ? data.needs.length : 0;
+        return (
+          <Link key={p.href} href={p.href} className="ap-tab" aria-current={!p.out && here?.href === p.href ? "page" : undefined}>
+            <Icon size={20} aria-hidden="true" />
+            <span>{p.label === "Needs you" ? "Needs" : p.label}</span>
+            {count ? <span className="ap-badge">{count}</span> : null}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/**
+ * The signed-in app's frame: a sidebar a shade dimmer than the work, a top
+ * bar (title, search, hide values, Hire an agent, the wallet), and on a phone
+ * a floating bar of five in thumb reach. Who the person is comes from
+ * lib/identity, once for the whole app; what needs them and their agents
+ * from AppData, once for the sidebar, the phone bar and every section.
+ */
+export default function AppFrame({ initial, collapsed: initialCollapsed, width: initialWidth, children }: { initial: Identity; collapsed: boolean; width: number; children: ReactNode }) {
+  const [collapsed, setCollapsed] = useState(initialCollapsed);
+  const [width, setWidth] = useState(initialWidth);
+
+  const toggle = useCallback(() => {
+    setCollapsed((c) => {
+      writeSidebarCookie(c ? String(width) : "c");
+      return !c;
+    });
+  }, [width]);
+  const resize = useCallback((w: number) => {
+    setWidth(w);
+    writeSidebarCookie(String(w));
+  }, []);
+
+  // Ctrl or Cmd + \ folds the sidebar, as Notion and Linear do.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
+        e.preventDefault();
+        toggle();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggle]);
+
+  return (
+    <IdentityProvider initial={initial}>
+      <HideValuesProvider>
+        <AppDataProvider>
+          <div className="ap-frame" data-collapsed={collapsed ? "1" : "0"} style={{ ["--ap-sb" as string]: collapsed ? undefined : `${width}px` }}>
+            <a className="ap-skip" href="#app-main">
+              Skip to content
+            </a>
+            <Sidebar collapsed={collapsed} onToggle={toggle} onResize={resize} />
+            <div className="ap-body">
+              <TopBar />
+              <main id="app-main" className="ap-main" tabIndex={-1}>
+                {children}
+              </main>
+            </div>
+            <PhoneBar />
+            <PasskeyHost />
+          </div>
+        </AppDataProvider>
+      </HideValuesProvider>
+    </IdentityProvider>
+  );
+}

@@ -340,7 +340,7 @@ export interface VenusMarket {
  * liquidates it; below `thin` a fall of a third or less does. Guard-1 keeps
  * its own, more cautious trigger (GUARD in lib/house/venus).
  */
-export const HF_BANDS = { danger: 1.05, thin: 1.5 } as const;
+export { HF_BANDS } from "./bands";
 
 export interface VenusReading {
   /** Comptroller error code; non-zero means it would not answer. */

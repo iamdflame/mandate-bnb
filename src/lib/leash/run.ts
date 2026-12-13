@@ -8,6 +8,7 @@
  * debt fell. A turn that cannot finish reading the chain does nothing.
  */
 
+import { LEASH_CADENCE_MIN } from "@/lib/leash/cadence";
 import { encodeFunctionData, parseAbi, parseUnits, type Address, type Hex } from "viem";
 import { marketClient } from "@/lib/chain/market";
 import { USDT } from "@/lib/chain/leash";
@@ -20,7 +21,8 @@ import { activeLeashes, movedTodayOn, recordLeashRun, runsOfLeash, type UserLeas
 
 const ERC20 = parseAbi(["function allowance(address owner, address spender) view returns (uint256)"]);
 /** How often each agent looks at a leashed wallet, in minutes: loans more often than idle cash. */
-const CADENCE_MIN: Record<LeashSlug, number> = { "guard-1": 10, "yield-1": 60 };
+/** How often each agent on a person's leash looks, in minutes (lib/leash/cadence, which the app reads too). */
+const CADENCE_MIN: Record<LeashSlug, number> = LEASH_CADENCE_MIN;
 /** Near liquidation, for a user's own loan: 1.3 leaves room to act before 1.0. */
 const GUARD_TRIGGER = 1.3;
 
