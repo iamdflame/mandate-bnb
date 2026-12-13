@@ -14,6 +14,7 @@ import { Val } from "./HideValues";
 import NeedList from "./NeedList";
 import Office from "./Office";
 import WaysIn from "./WaysIn";
+import WalletCore from "@/components/core/WalletCore";
 import { Unread, useNow } from "./parts";
 
 /** "Guard-1", "Guard-1 and Yield-1", "Guard-1, Yield-1 and Range-1". */
@@ -221,14 +222,16 @@ export default function Desk() {
   // On our demo account its agents at work are ours: their records are waited for too, so the floor does not fill in late.
   const agentsRead = data.leashes.state !== "loading" && data.hires.state !== "loading" && (!data.demo || (data.house !== null && data.house.state !== "loading"));
   const empty = agentsRead && data.leashes.state === "ok" && data.hires.state === "ok" && !data.agents.length;
+  // A wallet with agents on it opens on its core: the wallet, its money and its agents at work, live.
+  const core = agentsRead && data.agents.length > 0;
   const floor = !agentsRead ? (
-    <span className="ap-skel" style={{ height: 300, borderRadius: 22 }} aria-label="Reading your agents" />
+    <span className="ap-skel" style={{ height: 520, borderRadius: 20 }} aria-label="Reading your agents" />
   ) : empty ? (
     <Office agents={[]} now={now}>
       <FirstSteps data={data} />
     </Office>
-  ) : data.agents.length ? (
-    <Office agents={data.agents} now={now} limit={6} />
+  ) : core ? (
+    <WalletCore title={data.demo ? "Our agents at work on it" : id.kind === "watch" ? "Its agents at work" : "Your agents at work"} />
   ) : null;
 
   return (
@@ -238,8 +241,10 @@ export default function Desk() {
         <p className="ap-lede">{lede}</p>
       </header>
       <ViewOnly />
-      <DeskFigures data={data} />
+      {core ? null : <DeskFigures data={data} />}
 
+      {/* With a core, it comes first: the wallet and its agents are the reason the desk exists. What needs the owner follows, and the stage marks it too. */}
+      {core ? floor : null}
       {data.needs.length ? (
         <section aria-labelledby="ap-needs-h" className="ap-sec">
           <div className="ap-sec__head">
@@ -257,11 +262,13 @@ export default function Desk() {
         </section>
       ) : null}
 
-      {floor}
+      {core ? null : floor}
       {data.leashes.state === "unread" ? <Unread what="Your leashes" why={data.leashes.why} onRetry={data.refresh} /> : null}
       {data.hires.state === "unread" ? <Unread what="Your hires" why={data.hires.why} onRetry={data.refresh} /> : null}
       {data.house?.state === "unread" ? <Unread what="Our agents' record" why={data.house.why} onRetry={data.refresh} /> : null}
 
+      {/* The core already holds the money and their words; the two columns are for a desk without it. */}
+      {core ? null : (
       <div className="ap-desk__cols">
         <section aria-labelledby="ap-funds-h" className="ap-card ap-card--pad ap-sec">
           <div className="ap-sec__head">
@@ -296,6 +303,7 @@ export default function Desk() {
           )}
         </section>
       </div>
+      )}
     </div>
   );
 }

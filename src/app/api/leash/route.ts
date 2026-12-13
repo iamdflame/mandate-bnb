@@ -48,9 +48,13 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   const g = gate(request, { capacity: 120, windowMs: 60_000 }, CHAIN_ID);
   if (!g.allowed) return g.response;
-  const address = new URL(request.url).searchParams.get("address") ?? "";
+  const url = new URL(request.url);
+  const address = url.searchParams.get("address") ?? "";
   if (!isAddress(address)) return fail(400, "address must be a 0x address.", CHAIN_ID, g.headers);
+  // The desk reads ten turns per leash; the wallet's core asks for up to 100, for the series it draws.
+  const asked = Number(url.searchParams.get("runs") ?? 10);
+  const limit = Number.isInteger(asked) && asked >= 1 ? Math.min(asked, 100) : 10;
   const leashes = await leashesOf(address);
-  const withRuns = await Promise.all(leashes.map(async (l) => ({ ...l, agent: LEASH_POLICIES[l.slug].name, runs: await runsOfLeash(l.id, 10) })));
+  const withRuns = await Promise.all(leashes.map(async (l) => ({ ...l, agent: LEASH_POLICIES[l.slug].name, runs: await runsOfLeash(l.id, limit) })));
   return ok({ address: address.toLowerCase(), leashes: withRuns }, { chainId: CHAIN_ID }, g.headers);
 }

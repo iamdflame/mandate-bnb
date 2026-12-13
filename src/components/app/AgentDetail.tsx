@@ -2,20 +2,17 @@
 
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
-import Agent from "@/components/characters/Agent";
 import { untilText, whenUtc } from "@/lib/view/format";
 import { amountText, dollarText } from "@/lib/view/desk";
 import { addressUrl } from "@/lib/chain/deployments";
 import { agentByRef, foldChecks, rowIsOf, type HireIn, type YourAgent } from "@/lib/view/yours";
 import { useIdentity } from "@/lib/identity/useIdentity";
-import Watch from "@/components/scenes/Watch";
+import WalletCore from "@/components/core/WalletCore";
 import { useAppData } from "./AppData";
 import ActivityList from "./ActivityList";
-import { useMotion } from "./Motion";
-import { sceneOfAgent } from "./Office";
 import { Val } from "./HideValues";
 import Known from "./Known";
-import { Since, TxLink, Unread, drawnOf, useNow } from "./parts";
+import { Since, TxLink, Unread, useNow } from "./parts";
 
 const HIRE_WORD: Record<string, string> = { "paid-call": "Paid call", "market-job": "Job with capital", "escrow-job": "Escrowed job" };
 
@@ -95,26 +92,18 @@ export default function AgentDetail({ agentRef }: { agentRef: string }) {
   const read = data.leashes.state !== "loading" && data.hires.state !== "loading";
   const rows = a ? data.activity.filter((r) => rowIsOf(a, r)) : [];
   const acted = a?.lastAction ? { at: a.lastAction.at, txs: a.lastAction.txs } : (a?.state?.lastAction ?? null);
-  const motion = useMotion();
   const watching = useIdentity().kind === "watch";
-  const kind = a ? sceneOfAgent(a) : null;
-  const beat = a ? data.beats[a.ref] : undefined;
 
   // Its facts: beside its scene in the right column when it has one, else on their own stage.
   const factsOf = (a: YourAgent) => (
-    <section className={kind ? "ap-card ap-card--pad ap-stage ap-stage--facts" : "ap-stage k-treasury"} aria-label={kind ? `${a.name}: its limits` : `${a.name} at work`}>
-      {kind ? null : (
-        <div className="ap-stage__actor">
-          <Agent job={a.job} seed={a.tokenId ?? a.ref} house={a.ours} size={196} state={drawnOf(a)} slot="detail" label={`${a.name}, ${a.poseWord.toLowerCase()}`} />
-        </div>
-      )}
+    // The core above draws the agent at work; its facts and limits sit under it on a card.
+    <section className="ap-card ap-card--pad ap-stage ap-stage--facts" aria-label={`${a.name}: its limits`}>
       <div className="ap-stage__copy">
         <span className="ap-pose" data-pose={a.group === "stopped" ? "stopped" : a.pose}>
           <span className="ap-pose__dot" aria-hidden="true" />
           {a.poseWord}
         </span>
-        {/* With its scene above, the scene's bubble and narration say this already. */}
-        {kind ? null : <p className="ap-stage__why">{a.why}</p>}
+        <p className="ap-stage__why">{a.why}</p>
         <dl className="ap-stage__facts">
           {a.nextDue && now ? (
             <div>
@@ -190,24 +179,9 @@ export default function AgentDetail({ agentRef }: { agentRef: string }) {
         )
       ) : (
         <>
-          {kind && (a.leash || a.house) ? (
-            // Its scene, fed its own turns: live as they land, or any earlier one replayed from the scrubber.
-            <section className="ap-scene-watch" aria-label={`${a.name} at work`}>
-              <Watch
-                agent={{ job: a.job ?? "health-factor", seed: a.tokenId ?? a.ref, house: a.ours, name: a.name, ours: a.ours }}
-                runs={(a.leash?.runs ?? a.house?.runs ?? []).map((r) => ({ ...r, id: r.at }))}
-                lastAction={a.lastAction ? { ...a.lastAction, id: `last.${a.lastAction.at}` } : null}
-                bnbUsd={data.bnbUsd}
-                pose={a.group === "stopped" ? "asleep" : (a.state?.pose ?? null)}
-                beat={beat ? { beat: beat.beat, id: beat.id } : null}
-                size="lg"
-                live={data.live === "live" && a.group !== "stopped"}
-                holdStill={motion.paused}
-                aside={factsOf(a)}
-              />
-            </section>
-          ) : null}
-          {kind ? null : factsOf(a)}
+          {/* Its core: the wallet it works on, the place it works, its turns live as they land and any of them replayed. */}
+          <WalletCore title={`${a.name} at work`} focus={a.ref} />
+          {factsOf(a)}
           <section className="ap-sec" aria-labelledby="ap-turns-h">
             <div className="ap-sec__head">
               <h2 id="ap-turns-h" className="ap-h2">

@@ -1,0 +1,134 @@
+{
+ "read": {
+  "chainId": 56,
+  "blockNumber": "139182207",
+  "at": "2026-12-13T22:00:32.235Z"
+ },
+ "data": {
+  "blockNumber": "139182207",
+  "venus": {
+   "error": "0",
+   "liquidityUsd": 3.0482258140857605,
+   "shortfallUsd": 0,
+   "assetsIn": 1,
+   "active": true,
+   "markets": [
+    {
+     "vToken": "0xfD5840Cd36d94D7229439859C0112a4185BC0255",
+     "symbol": "vUSDT",
+     "collateralUsd": 3.886207,
+     "borrowUsd": 0.06074,
+     "collateralFactor": 0.8,
+     "liquidationThreshold": 0.8
+    }
+   ],
+   "collateralUsd": 3.886207,
+   "borrowUsd": 0.06074,
+   "healthFactor": 51.18481396114587
+  },
+  "positions": [
+   {
+    "tokenId": "7408923",
+    "symbol0": "USDT",
+    "symbol1": "WBNB",
+    "fee": 500,
+    "tickLower": -67380,
+    "tickUpper": -67180,
+    "tick": -61121,
+    "inRange": false,
+    "ticksOut": 6060,
+    "closed": false,
+    "liquidity": "578020835983326320",
+    "decimals0": 18,
+    "decimals1": 18
+   },
+   {
+    "tokenId": "7408924",
+    "symbol0": "USDT",
+    "symbol1": "WBNB",
+    "fee": 500,
+    "tickLower": -66080,
+    "tickUpper": -65880,
+    "tick": -61121,
+    "inRange": false,
+    "ticksOut": 4760,
+    "closed": true,
+    "liquidity": "0",
+    "decimals0": 18,
+    "decimals1": 18
+   },
+   {
+    "tokenId": "7408925",
+    "symbol0": "USDT",
+    "symbol1": "WBNB",
+    "fee": 500,
+    "tickLower": -64180,
+    "tickUpper": -63980,
+    "tick": -61121,
+    "inRange": false,
+    "ticksOut": 2860,
+    "closed": false,
+    "liquidity": "406078460326715621",
+    "decimals0": 18,
+    "decimals1": 18
+   },
+   {
+    "tokenId": "7409024",
+    "symbol0": "USDT",
+    "symbol1": "WBNB",
+    "fee": 500,
+    "tickLower": -65830,
+    "tickUpper": -65620,
+    "tick": -61121,
+    "inRange": false,
+    "ticksOut": 4500,
+    "closed": true,
+    "liquidity": "0",
+    "decimals0": 18,
+    "decimals1": 18
+   },
+   {
+    "tokenId": "7546488",
+    "symbol0": "USDT",
+    "symbol1": "WBNB",
+    "fee": 500,
+    "tickLower": -66760,
+    "tickUpper": -66550,
+    "tick": -61121,
+    "inRange": false,
+    "ticksOut": 5430,
+    "closed": false,
+    "liquidity": "281247250708581348",
+    "decimals0": 18,
+    "decimals1": 18
+   }
+  ],
+  "idle": {
+   "holdings": [
+    {
+     "symbol": "BNB",
+     "amount": 0.000727505998896693,
+     "usd": 0.3281977718720768
+    },
+    {
+     "symbol": "USDT",
+     "amount": 0.1,
+     "usd": 0.1
+    },
+    {
+     "symbol": "USD1",
+     "amount": 0.35,
+     "usd": 0.35
+    },
+    {
+     "symbol": "WBNB",
+     "amount": 0.000322224407273276,
+     "usd": 0.14536420685227497
+    }
+   ],
+   "totalUsd": 0.9235619787243519,
+   "bnbUsd": 451.12723794691544
+  },
+  "unread": []
+ }
+}

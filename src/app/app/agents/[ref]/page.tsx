@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "@/components/core/core.css";
 import AgentDetail from "@/components/app/AgentDetail";
 
 export const metadata: Metadata = { title: "Your agent" };

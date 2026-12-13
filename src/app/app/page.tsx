@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "@/components/core/core.css";
 import Desk from "@/components/app/Desk";
 
 // The layout's title template reaches its child segments only, so the desk names itself in full.
