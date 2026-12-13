@@ -178,7 +178,7 @@ export default function HelpPage() {
                 <dt>Paying in USDT</dt>
                 <dd>
                   First an approval to Permit2 for exactly that price, then the signature. Any approval left over is listed on{" "}
-                  <Link className="k-link" href="/desk#approvals">
+                  <Link className="k-link" href="/app/permissions#approvals">
                     your desk
                   </Link>{" "}
                   with a one-step revoke.
@@ -228,7 +228,7 @@ export default function HelpPage() {
               <div className="ac-more__body">
                 <p className="k-small">
                   <strong>Escrowed job (ERC-8183):</strong> your $U waits in the escrow, not with the agent or with us. The agent delivers within minutes, and the payment is released to it seven days after it delivers unless you dispute. If it does not deliver in time, you take the money back from{" "}
-                  <Link className="k-link" href="/desk">
+                  <Link className="k-link" href="/app/agents#hires">
                     your desk
                   </Link>
                   . Our own agents take these, and so do outside agents whose sellers price a job for escrow. It is the default wherever an agent offers it: your money is protected, and the chain records the hire against the agent.

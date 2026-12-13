@@ -12,10 +12,15 @@ interface Row {
 }
 
 const ROUTES: Row[] = [
+  { kind: "route", label: "Your desk", hint: "your agents at work, and what needs you", href: "/app" },
+  { kind: "route", label: "Needs you", hint: "a loan near the line, an agent that could not act", href: "/app/needs" },
+  { kind: "route", label: "Your agents", hint: "on your leash or hired by you", href: "/app/agents" },
+  { kind: "route", label: "Your funds", hint: "loans, positions and idle cash, read from the chain", href: "/app/funds" },
+  { kind: "route", label: "Your permissions", hint: "what each agent may do, and the revoke", href: "/app/permissions" },
   { kind: "route", label: "The register", hint: "every agent we have read", href: "/agents" },
-  { kind: "route", label: "Start here", hint: "the ninety-second judge path", href: "/start" },
-  { kind: "route", label: "The floor", hint: "the market, live", href: "/floor" },
-  { kind: "route", label: "Desk", hint: "every key on the demo account, beside the KeyStore", href: "/desk" },
+  { kind: "route", label: "Start here", hint: "the ninety-second judge path", href: "/judges" },
+  { kind: "route", label: "Our agents, live", hint: "their turns as they land", href: "/activity" },
+  { kind: "route", label: "Our account", hint: "every key on the demo account, beside the KeyStore", href: "/desk" },
   { kind: "route", label: "Evidence", hint: "including what went against us", href: "/evidence" },
   { kind: "route", label: "The method", hint: "the six tests and their weights", href: "/assay" },
   { kind: "route", label: "Public API", hint: "free, unauthenticated, open to competitors", href: "/api" },

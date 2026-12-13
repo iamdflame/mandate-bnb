@@ -151,7 +151,7 @@ export default function WalletButton() {
           </div>
         </dl>
 
-        <Link className="k-wallet__desk" href="/desk" onClick={close}>
+        <Link className="k-wallet__desk" href="/app" onClick={close}>
           <span className="k-wallet__desk-t">Open my desk</span>
           <span className="k-small">
             {count === null ? "Your hires, leashes, approvals and jobs" : count === 0 ? "No hires from this wallet yet" : `${count} ${count === 1 ? "hire" : "hires"} from this wallet`}

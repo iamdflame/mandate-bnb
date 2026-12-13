@@ -108,8 +108,9 @@ export default function Navbar() {
             <span className="k-nav__search-t">Search</span>
             <kbd className="k-kbd">{mac ? "⌘K" : "Ctrl K"}</kbd>
           </button>
-          <Link href="/desk" className="k-nav__desk" aria-current={path.startsWith("/desk") ? "page" : undefined}>
-            My desk
+          {/* Your own agents, money and permissions live in the app now (/app, its own frame), 13 Dec. */}
+          <Link href="/app" className="k-nav__desk">
+            Open the app
           </Link>
           <span className="k-nav__wallet">
             <WalletButton />
@@ -156,10 +157,10 @@ export default function Navbar() {
                   </Link>
                 </m.div>
               ))}
-              {/* Your own desk, as a place: it was a small chip at the foot of the menu (13 Dec). */}
-              <Link href="/desk" className="k-sheet__place" aria-current={path.startsWith("/desk") ? "page" : undefined}>
-                <span className="k-sheet__t">My desk</span>
-                <span className="k-sheet__n">Your hires, the agents on your wallet, and what needs you</span>
+              {/* Your own desk, as a place: the app, with its own frame (13 Dec). */}
+              <Link href="/app" className="k-sheet__place">
+                <span className="k-sheet__t">Open the app</span>
+                <span className="k-sheet__n">Your agents at work, what needs you, your money and permissions</span>
               </Link>
             </nav>
             <div className="k-sheet__wallet">

@@ -1,5 +1,6 @@
 import "@/styles/account.css";
 import { Suspense } from "react";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Check, X } from "lucide-react";
 import AppShell from "@/components/v2/shell/AppShell";
@@ -48,6 +49,11 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
         title="My desk"
         lede="Your hires, the agents on your wallets, your approvals, and every control that ends one."
         agent={{ job: "yield-optimisation", seed: "my-desk", state: "awake" }}
+        actions={
+          <Link href="/app" className="k-btn k-btn--primary">
+            Open the app
+          </Link>
+        }
         source={
           <Suspense fallback={<>Reading BNB Smart Chain</>}>
             <ChainBlock />
