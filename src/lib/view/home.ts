@@ -20,7 +20,8 @@ export interface HomeView {
 export async function viewHome(): Promise<HomeView> {
   const f = fixture<HomeView>("home.json");
   if (f) return f;
-  await live();
+  // It shows the market's counts: never from the crawl committed with the build (lib/data/live).
+  await live([], { market: true });
   const hc = await hireCounts();
   const all = listings(hc.byTokenId, hc.settled, hc.delivery);
   const [stages, receipt] = await Promise.all([funnel(all), withTimeout(latestReceipt().catch(() => null), 6_000)]);

@@ -457,6 +457,13 @@ export async function indexToken(tokenId: string, source: "list" | "view", read?
 let loadedAt: string | null = null;
 let lastWarm = 0;
 let warming: Promise<void> | null = null;
+/** Whether one read of the registry rows has finished on this instance (zero rows included). */
+let readOnce = false;
+
+/** Whether this instance has read the registry rows at least once, or has no database to read them from. */
+export function registryRead(): boolean {
+  return readOnce || !pg;
+}
 
 export function warmRegistry(): Promise<void> {
   if (!pg) return Promise.resolve();
@@ -490,6 +497,7 @@ export function warmRegistry(): Promise<void> {
         setRegistryExtras(next, loadedAt);
       }
       lastWarm = Date.now();
+      readOnce = true;
     } catch {
       // The committed crawl stands in; the page is not held up by the database.
       lastWarm = Date.now() - 45_000;

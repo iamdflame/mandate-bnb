@@ -38,7 +38,8 @@ export default async function HirePage({
     probe file, seven days old, while every other page read the fresh one from
     the database: so it refused every agent, our own included, as stale.
   */
-  await live();
+  // It shows the market's counts: never from the crawl committed with the build (lib/data/live).
+  await live([], { market: true });
   const { tokenId } = await params;
   const sp = await searchParams;
   /*

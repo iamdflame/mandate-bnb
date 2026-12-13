@@ -51,7 +51,8 @@ function best(vals: (number | null)[], lower: boolean): Set<number> {
  * answer was ranked "best" against $0.01 for a job (13 Dec).
  */
 export default async function ComparePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await live();
+  // It shows the market's counts: never from the crawl committed with the build (lib/data/live).
+  await live([], { market: true });
   const sp = await searchParams;
   const one = (k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
 
