@@ -139,3 +139,46 @@ describe("one agent, one row", () => {
     expect(rows.filter((r) => rowIsOf(agents[0], r))).toHaveLength(2);
   });
 });
+
+describe("our agents at work on the demo account", () => {
+  const house = async () => import("../view/yours");
+  const crew = (slug: string, runs: LeashIn["runs"], paused: { reason: string } | null = null) => {
+    const who = { "guard-1": ["344123", "Guard-1", "health-factor"], "range-1": ["344119", "Range-1", "rebalancing"], "grid-1": ["344121", "Grid-1", "grid-trading"] }[slug]!;
+    return { slug, tokenId: who[0], name: who[1], job: who[2], cadenceMin: slug === "range-1" ? 15 : 10, paused, runs: runs.map(crewRunOf) };
+  };
+
+  it("draws each as its record stands: on duty, needing its owner, or paused", async () => {
+    const { houseAgentsOf, houseNeedsOf } = await house();
+    const list = houseAgentsOf(
+      [
+        crew("guard-1", [{ at: ago(4), outcome: "nothing", reason: "Health factor 51.19 is above its 3.00 trigger, so there is nothing to do.", readings: { healthFactor: 51.19, trigger: 3 }, txs: [] }]),
+        crew("range-1", [{ at: ago(6), outcome: "nothing", reason: "Position #7546488 is out of range (tick -61232 is above [-66760, -66550]), but a new range could not be opened: RecipientBound's lifetime USDT cap is spent (0.05 of 0.05). It does not start a recenter it cannot finish.", readings: { tick: -61232, range: [-66760, -66550] }, txs: [] }]),
+        crew("grid-1", [], { reason: "Paused by us: over its trading window it lost to holding." }),
+      ],
+      NOW,
+    );
+    expect(list.map((a) => [a.ref, a.kind, a.group, a.pose, a.poseWord])).toEqual([
+      ["house.guard-1", "house", "working", "on-duty", "On duty"],
+      ["house.range-1", "house", "needs", "needs-you", "Needs you"],
+      ["house.grid-1", "house", "stopped", "asleep", "Paused"],
+    ]);
+    expect(houseNeedsOf(list)).toEqual([expect.objectContaining({ id: "house.range-1.need", title: "Range-1 cannot do its job: RecipientBound's lifetime USDT cap is spent (0.05 of 0.05)" })]);
+  });
+
+  it("folds the account's hires of one of ours into its row, and lists its turns as the account's activity", async () => {
+    const { agentsOf, activityOf, foldChecks } = await house();
+    const turns: LeashIn["runs"] = [
+      { at: ago(4), outcome: "nothing", reason: "HF fine.", readings: {}, txs: [] },
+      { at: ago(14), outcome: "nothing", reason: "HF fine.", readings: {}, txs: [] },
+    ];
+    const g = crew("guard-1", turns);
+    const r = crew("range-1", [{ at: ago(9), outcome: "nothing", reason: "In range.", readings: {}, txs: [] }]);
+    const hires: HireIn[] = [{ kind: "escrow-job", agentId: "344123", agentName: "Mandate Guard-1", category: "health-factor", tx: "0x7", amount: "10000000000000000", asset: "0xcE24439F2D9C6a2289F741120FE202248B666666", completed: true, onChain: true, at: ago(3000), sponsored: false }];
+    const agents = agentsOf({ leashes: [], hires, house: [g, r], now: NOW });
+    expect(agents.map((a) => a.ref)).toEqual(["house.guard-1", "house.range-1"]);
+    expect(agents[0].hires?.count).toBe(1);
+    // Two agents looking in turn still fold, each into its own line.
+    const rows = foldChecks(activityOf({ leashes: [], hires: [], house: [g, r] }));
+    expect(rows.map((x) => [x.agentRef, x.repeats ?? 1])).toEqual([["house.guard-1", 2], ["house.range-1", 1]]);
+  });
+});

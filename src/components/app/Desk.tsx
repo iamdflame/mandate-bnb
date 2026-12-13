@@ -5,6 +5,8 @@ import { ArrowRight, Check, Eye, Lock } from "lucide-react";
 import Agent from "@/components/characters/Agent";
 import { FOUNDERS } from "@/components/builders/house";
 import { useIdentity } from "@/lib/identity/useIdentity";
+import { setWatched } from "@/lib/identity/browser";
+import { DEMO_ADDRESS } from "@/lib/demo-address";
 import { untilText } from "@/lib/view/format";
 import { foldChecks, type YourAgent } from "@/lib/view/yours";
 import { useAppData, type AppData } from "./AppData";
@@ -25,11 +27,12 @@ const names = (list: YourAgent[]) => {
  * The desk's headline is the person's state, not a greeting: what needs them,
  * or that nothing does, said only once everything it rests on was read.
  */
-function headline(data: AppData, now: number | null): { title: string; lede: string } {
-  const settled = data.leashes.state !== "loading" && data.hires.state !== "loading" && data.check.state !== "loading";
+function headline(data: AppData, now: number | null, kind: string): { title: string; lede: string } {
+  const whose = data.demo ? "our demo account" : kind === "watch" ? "this wallet" : "your wallet";
+  const settled = data.leashes.state !== "loading" && data.hires.state !== "loading" && data.check.state !== "loading" && (!data.demo || (data.house !== null && data.house.state !== "loading"));
   const working = data.agents.filter((a) => a.group === "working");
   const next = working.map((a) => a.nextDue).filter((d): d is string => Boolean(d)).sort()[0];
-  const duty = working.length ? `${names(working)} ${working.length === 1 ? "is" : "are"} on duty on your wallet${next && now ? `, next look ${untilText(next, now)}` : ""}.` : "";
+  const duty = working.length ? `${names(working)} ${working.length === 1 ? "is" : "are"} on duty on ${whose}${next && now ? `, next look ${untilText(next, now)}` : ""}.` : "";
   const n = data.needs.length;
   if (n) return { title: n === 1 ? "One thing needs you" : `${n} things need you`, lede: duty || "The most urgent is first." };
   if (!settled) return { title: "Your desk", lede: "Reading your agents and your money from the chain." };
@@ -40,11 +43,18 @@ function headline(data: AppData, now: number | null): { title: string; lede: str
 
 function ViewOnly() {
   const id = useIdentity();
+  const { demo } = useAppData();
   if (id.canSign || !id.address) return null;
   return (
     <p className="ap-viewonly" role="note">
       {id.kind === "watch" ? <Eye size={16} aria-hidden="true" /> : <Lock size={16} aria-hidden="true" />}
-      <span>{id.kind === "watch" ? "View only: you are watching this wallet. To act for it, connect it." : "View only until you unlock your passkey wallet; you are asked for it when you act."}</span>
+      <span>
+        {demo
+          ? "You are watching our demo account: our four agents act on it through sessions its owner granted. To see your own, connect your wallet or paste its address."
+          : id.kind === "watch"
+            ? "View only: you are watching this wallet. To act for it, connect it."
+            : "View only until you unlock your passkey wallet; you are asked for it when you act."}
+      </span>
       {id.kind === "watch" && id.wallet?.available ? (
         <button type="button" className="k-btn k-btn--sm" onClick={() => void id.wallet.connect().catch(() => undefined)}>
           Connect
@@ -122,6 +132,12 @@ function Welcome() {
           Your agents, at work on your wallet.
         </h1>
         <p className="ap-welcome__lede">Every agent on your wallet, what it did and what it will do next, read from the chain. Looking signs nothing.</p>
+        <div className="ap-welcome__demo">
+          <button type="button" className="k-btn k-btn--lg ap-welcome__demo-btn" onClick={() => setWatched(DEMO_ADDRESS)}>
+            <Eye size={18} aria-hidden="true" /> Watch our demo account
+          </button>
+          <p className="ap-welcome__demo-n">Our four agents at work on it, live. Nothing to connect.</p>
+        </div>
       </div>
       <div className="ap-welcome__in">
         <p className="ap-card__h">Open your desk</p>
@@ -163,8 +179,9 @@ export default function Desk() {
 
   if (!id.address) return id.phase === "checking" ? <DeskSkeleton /> : <Welcome />;
 
-  const { title, lede } = headline(data, now);
-  const agentsRead = data.leashes.state !== "loading" && data.hires.state !== "loading";
+  const { title, lede } = headline(data, now, id.kind);
+  // On our demo account its agents at work are ours: their records are waited for too, so the floor does not fill in late.
+  const agentsRead = data.leashes.state !== "loading" && data.hires.state !== "loading" && (!data.demo || (data.house !== null && data.house.state !== "loading"));
   const empty = agentsRead && data.leashes.state === "ok" && data.hires.state === "ok" && !data.agents.length;
 
   return (
@@ -203,12 +220,13 @@ export default function Desk() {
       ) : null}
       {data.leashes.state === "unread" ? <Unread what="Your leashes" why={data.leashes.why} onRetry={data.refresh} /> : null}
       {data.hires.state === "unread" ? <Unread what="Your hires" why={data.hires.why} onRetry={data.refresh} /> : null}
+      {data.house?.state === "unread" ? <Unread what="Our agents' record" why={data.house.why} onRetry={data.refresh} /> : null}
 
       <div className="ap-desk__cols">
         <section aria-labelledby="ap-funds-h" className="ap-card ap-card--pad ap-sec">
           <div className="ap-sec__head">
             <h2 id="ap-funds-h" className="ap-h2">
-              Your money
+              {data.demo ? "Money on our demo account" : id.kind === "watch" ? "Money on this wallet" : "Your money"}
             </h2>
             <Link href="/app/funds" className="ap-more">
               Funds

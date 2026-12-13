@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, Pause, Play } from "lucide-react";
 import { useMotion } from "./Motion";
+import { useIdentity } from "@/lib/identity/useIdentity";
 import Agent from "@/components/characters/Agent";
 import Stage from "@/components/scenes/Stage";
 import { inputsOf } from "@/components/scenes/Watch";
@@ -35,7 +36,7 @@ export const agentHref = (ref: string) => `/app/agents/${encodeURIComponent(ref)
  */
 /** The scene an agent on the person's leash does its job in; none for a hired agent, which is not at work on their wallet. */
 export function sceneOfAgent(a: YourAgent): SceneKind | null {
-  return a.kind === "leash" && a.job ? (SCENE_OF_JOB[a.job] ?? null) : null;
+  return (a.kind === "leash" || a.kind === "house") && a.job ? (SCENE_OF_JOB[a.job] ?? null) : null;
 }
 
 /**
@@ -48,7 +49,7 @@ export function AgentScene({ agent: a, kind, size }: { agent: YourAgent; kind: S
   const { beats, live } = useAppData();
   const motion = useMotion();
   const beat = beats[a.ref];
-  const run = beat?.run ?? a.leash?.runs[0] ?? null;
+  const run = beat?.run ?? a.leash?.runs[0] ?? a.house?.runs[0] ?? null;
   const need = a.pose === "needs-you" && run ? needOf(run) : null;
   return (
     <Stage
@@ -61,7 +62,7 @@ export function AgentScene({ agent: a, kind, size }: { agent: YourAgent; kind: S
       size={size}
       paused={motion.paused}
       live={live === "live" && a.group !== "stopped"}
-      say={beat ? { text: beat.reason, key: beat.id, tone: beat.beat === "failing" ? "err" : "plain" } : null}
+      say={beat && !need ? { text: beat.reason, key: beat.id, tone: beat.beat === "failing" ? "err" : "plain" } : null}
     />
   );
 }
@@ -141,13 +142,16 @@ export default function Office({ agents, now, limit, children }: { agents: YourA
   const more = agents.length - shown.length;
   const { live } = useAppData();
   const motion = useMotion();
-  const leashed = agents.some((a) => a.kind === "leash" && a.group !== "stopped");
+  const leashed = agents.some((a) => (a.kind === "leash" || a.kind === "house") && a.group !== "stopped");
+  // Whose floor it is: yours, a wallet you are watching, or our demo account.
+  const { demo } = useAppData();
+  const watching = useIdentity().kind === "watch";
   return (
     <section className="ap-office k-treasury" aria-labelledby="ap-office-h">
       <header className="ap-office__head">
         <div>
           <h2 id="ap-office-h" className="ap-office__h">
-            Your agents at work
+            {demo ? "Our agents at work on it" : watching ? "Its agents at work" : "Your agents at work"}
           </h2>
           <p className="ap-office__sub">Each drawn as its own record stands. They move when they act, and only then.</p>
           {leashed && LIVE_WORD[live] ? (
@@ -185,7 +189,7 @@ export default function Office({ agents, now, limit, children }: { agents: YourA
           ) : null}
           {shown.some((a) => !sceneOfAgent(a)) ? (
             <>
-              {shown.some((a) => sceneOfAgent(a)) ? <p className="ap-office__rest-h">Hired by you, between jobs</p> : null}
+              {shown.some((a) => sceneOfAgent(a)) ? <p className="ap-office__rest-h">{demo ? "Hired by this account, between jobs" : watching ? "Hired from this wallet, between jobs" : "Hired by you, between jobs"}</p> : null}
               <ul className="ap-office__floor ap-office__floor--rest" role="list">
                 {shown
                   .filter((a) => !sceneOfAgent(a))

@@ -2,7 +2,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useIdentity } from "@/lib/identity/useIdentity";
-import { activityOf, agentsOf, crewRunOf, needsOf, type ActivityRow, type HireIn, type LeashIn, type NeedItem, type RefundDue, type YourAgent } from "@/lib/view/yours";
+import { activityOf, agentsOf, crewRunOf, HOUSE_CREW, houseNeedsOf, needsOf, type ActivityRow, type HireIn, type HouseIn, type LeashIn, type NeedItem, type RefundDue, type YourAgent } from "@/lib/view/yours";
+import { DEMO_ADDRESS } from "@/lib/demo-address";
+import { useLive } from "@/lib/live/useLive";
 import { BEAT_MS, beatOf, type CrewBeat, type CrewRun } from "@/lib/live/crew";
 import { useWalletLive, type WalletLiveStatus } from "@/lib/live/useWalletLive";
 
@@ -30,6 +32,9 @@ export interface AppData {
   live: WalletLiveStatus;
   /** The one-off a turn that just landed plays on its agent, by agent ref, with the turn's own words. */
   beats: Record<string, Beat>;
+  /** Watching our demo account: our four agents' records, read for it; null for any other wallet. */
+  house: Read<HouseIn[]> | null;
+  demo: boolean;
   refresh: () => void;
 }
 
@@ -47,7 +52,7 @@ const BEAT_HOLD_MS = 6_000;
 /** A turn older than this, met on a reconnect after time away, refreshes the desk without a show. */
 const FRESH_MS = 120_000;
 
-const EMPTY: AppData = { address: null, leashes: { state: "loading" }, hires: { state: "loading" }, check: { state: "loading" }, agents: [], needs: [], activity: [], live: "idle", beats: {}, refresh: () => undefined };
+const EMPTY: AppData = { address: null, leashes: { state: "loading" }, hires: { state: "loading" }, check: { state: "loading" }, agents: [], needs: [], activity: [], live: "idle", beats: {}, house: null, demo: false, refresh: () => undefined };
 const Ctx = createContext<AppData>(EMPTY);
 
 async function getJson<T>(url: string, pick: (j: unknown) => T): Promise<Read<T>> {
@@ -81,26 +86,40 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(() => setTick((t) => t + 1), []);
   const shown = useRef<string | null>(null);
   const [beats, setBeats] = useState<Record<string, Beat>>({});
+  const [house, setHouse] = useState<Read<HouseIn[]> | null>(null);
+  const [houseLive, setHouseLive] = useState<WalletLiveStatus>("idle");
+  const demo = Boolean(address && address.toLowerCase() === DEMO_ADDRESS.toLowerCase());
 
-  // A turn on this wallet lands: read the desk again, and play it once on the agent that took it.
-  const live = useWalletLive(address, (e) => {
-    refresh();
-    const run = crewRunOf(e.run as LeashIn["runs"][number]);
+  // A turn that just landed plays once on the agent that took it; one met on a reconnect after time away does not.
+  const play = useCallback((ref: string, id: number, run: CrewRun) => {
     const beat = beatOf(run);
-    if (!beat || Date.now() - Date.parse(e.run.at) > FRESH_MS) return;
-    const ref = `leash.${e.slug}.${e.wallet}`;
-    setBeats((b) => ({ ...b, [ref]: { beat, id: e.id, reason: e.run.reason, outcome: e.run.outcome, run } }));
+    if (!beat || Date.now() - Date.parse(run.at) > FRESH_MS) return;
+    setBeats((b) => ({ ...b, [ref]: { beat, id, reason: run.reason, outcome: run.outcome, run } }));
     window.setTimeout(
       () =>
         setBeats((b) => {
-          if (b[ref]?.id !== e.id) return b;
+          if (b[ref]?.id !== id) return b;
           const rest = { ...b };
           delete rest[ref];
           return rest;
         }),
       Math.max(BEAT_MS[beat], BEAT_HOLD_MS),
     );
+  }, []);
+
+  // A turn on this wallet lands: read the desk again, and play it.
+  const live = useWalletLive(address, (e) => {
+    refresh();
+    play(`leash.${e.slug}.${e.wallet}`, e.id, crewRunOf(e.run as LeashIn["runs"][number]));
   });
+  // One of ours takes a turn on the demo account (the house stream, open only while it is watched).
+  const onHouseTurn = useCallback(
+    (slug: string, id: number, run: CrewRun) => {
+      refresh();
+      play(`house.${slug}`, id, run);
+    },
+    [play, refresh],
+  );
 
   useEffect(() => {
     if (!address) return;
@@ -112,6 +131,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       setHires({ state: "loading" });
       setCheck({ state: "loading" });
       setRefunds([]);
+      setHouse(null);
     }
     setNow(Date.now());
     // Lowercase: the API checks a mixed-case address against its checksum, and a pasted one may not carry it.
@@ -120,6 +140,15 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     void getJson(`/api/v1/wallets/${a}/hires`, (d) => (d as { hires: HireIn[] }).hires ?? []).then((r) => !gone && setHires(r));
     // The chain check is the slow one (positions, loans, balances); it arrives last and never blocks the rest.
     void getJson(`/api/v1/diagnose/${a}`, (d) => d as WalletCheck).then((r) => !gone && setCheck(r));
+    // Our demo account: our four agents act on it through sessions its owner granted, so their records are its agents at work.
+    if (a === DEMO_ADDRESS.toLowerCase()) {
+      void Promise.all(HOUSE_CREW.map((c) => getJson(`/api/v1/agents/${c.slug}/runs?limit=12`, (d) => d as HouseRuns))).then((reads) => {
+        if (gone) return;
+        const bad = reads.find((r) => r.state === "unread");
+        if (bad && bad.state === "unread") return setHouse({ state: "unread", why: bad.why });
+        setHouse({ state: "ok", at: new Date().toISOString(), data: HOUSE_CREW.map((c, i) => houseIn(c, (reads[i] as { data: HouseRuns }).data)) });
+      });
+    }
     return () => {
       gone = true;
     };
@@ -165,22 +194,72 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppData>(() => {
     const ls = leashes.state === "ok" ? leashes.data : [];
     const hs = hires.state === "ok" ? hires.data : [];
+    const hl = house?.state === "ok" ? house.data : [];
     const venus = check.state === "ok" ? check.data.venus : null;
+    const agents = agentsOf({ leashes: ls, hires: hs, house: hl, now });
     return {
       address,
       leashes,
       hires,
       check,
-      agents: agentsOf({ leashes: ls, hires: hs, now }),
-      needs: needsOf({ leashes: ls, venus, refunds, now }),
-      activity: activityOf({ leashes: ls, hires: hs }),
-      live,
+      agents,
+      needs: [...needsOf({ leashes: ls, venus, refunds, now }), ...houseNeedsOf(agents)].sort((x, y) => x.rank - y.rank),
+      activity: activityOf({ leashes: ls, hires: hs, house: hl }),
+      // On the demo account its agents' turns come by our agents' own stream: say that stream's state.
+      live: demo ? houseLive : live,
       beats,
+      house: demo ? (house ?? { state: "loading" }) : null,
+      demo,
       refresh,
     };
-  }, [address, leashes, hires, check, refunds, now, live, beats, refresh]);
+  }, [address, leashes, hires, check, refunds, now, live, houseLive, beats, house, demo, refresh]);
 
-  return <Ctx.Provider value={address ? value : { ...EMPTY, refresh }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={address ? value : { ...EMPTY, refresh }}>
+      {demo ? <HouseLiveBridge onTurn={onHouseTurn} onStatus={setHouseLive} /> : null}
+      {children}
+    </Ctx.Provider>
+  );
+}
+
+/** GET /api/v1/agents/{slug}/runs, as the app reads it. */
+interface HouseRuns {
+  paused: { reason?: string } | string | null;
+  cadenceMinutes: number | null;
+  runs: { at: string; mode: CrewRun["mode"]; outcome: CrewRun["outcome"]; reason: string; readings?: Record<string, unknown> | null; txs?: { step: string; tx: string }[] | null }[];
+}
+
+function houseIn(c: (typeof HOUSE_CREW)[number], d: HouseRuns): HouseIn {
+  const paused = typeof d.paused === "string" ? { reason: d.paused } : d.paused && typeof d.paused === "object" ? { reason: d.paused.reason ?? "Paused by us." } : null;
+  return {
+    slug: c.slug,
+    tokenId: c.tokenId,
+    name: c.name,
+    job: c.job,
+    cadenceMin: d.cadenceMinutes ?? null,
+    paused,
+    runs: (d.runs ?? []).map((r) => ({ at: r.at, mode: r.mode, outcome: r.outcome, reason: r.reason, readings: r.readings ?? {}, txs: r.txs ?? [] })),
+  };
+}
+
+/**
+ * Listens to our agents' own stream (lib/live/useLive) while the demo account
+ * is watched, and hands each turn that lands to the desk once. Mounted only
+ * then, so watching any other wallet opens no second stream.
+ */
+function HouseLiveBridge({ onTurn, onStatus }: { onTurn: (slug: string, id: number, run: CrewRun) => void; onStatus: (s: WalletLiveStatus) => void }) {
+  const live = useLive();
+  const seen = useRef(new Set<number>());
+  useEffect(() => onStatus(live.status), [live.status, onStatus]);
+  useEffect(() => {
+    for (const [slug, b] of Object.entries(live.beats)) {
+      if (seen.current.has(b.id)) continue;
+      seen.current.add(b.id);
+      const r = live.runs.find((x) => x.id === b.id);
+      if (r) onTurn(slug, b.id, r.run);
+    }
+  }, [live.beats, live.runs, onTurn]);
+  return null;
 }
 
 export const useAppData = () => useContext(Ctx);

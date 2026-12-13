@@ -19,6 +19,7 @@ import { crewState, type CrewRun, type CrewState } from "@/lib/live/crew";
 import { LEASH_CADENCE_MIN } from "@/lib/leash/cadence";
 import { HF_BANDS } from "@/lib/diagnose/bands";
 import { agentLabel, amountText } from "./desk";
+import { needOf } from "@/lib/scenes/state";
 
 /** A leash as GET /api/leash serves it. */
 export interface LeashIn {
@@ -73,7 +74,8 @@ export type AgentGroup = "working" | "needs" | "idle" | "stopped";
 export interface YourAgent {
   /** The app's address for it: leash.<slug>.<wallet> or hire.<tokenId>. */
   ref: string;
-  kind: "leash" | "hire";
+  /** On the person's leash, hired by them, or one of our own four at work on our demo account (house). */
+  kind: "leash" | "hire" | "house";
   slug: string | null;
   tokenId: string | null;
   name: string;
@@ -90,6 +92,8 @@ export interface YourAgent {
   /** For a leash: its wallet, daily cap, and end. For a hire: how many and the latest. */
   leash?: { id: string; wallet: string; dailyUsdt: string; expiry: number; revoked: boolean; runs: CrewRun[] };
   hires?: { count: number; latest: HireIn };
+  /** For one of ours on the demo account: its turns, newest first, and whether we paused it. */
+  house?: { runs: CrewRun[]; paused: boolean };
 }
 
 /** A leash run as the crew reducer reads it: a run that would have acted is a dry one. */
@@ -100,8 +104,65 @@ export function crewRunOf(r: LeashIn["runs"][number]): CrewRun {
 
 const POSE_WORD: Record<YourAgent["pose"], string> = { "on-duty": "On duty", alarmed: "Alarm", failed: "Failed", asleep: "Asleep", "needs-you": "Needs you" };
 
-export function agentsOf(input: { leashes: LeashIn[]; hires: HireIn[]; now: number }): YourAgent[] {
-  const out: YourAgent[] = [];
+/** One of our own four, as GET /api/v1/agents/{slug}/runs serves it: it acts on our demo account through sessions its owner granted. */
+export interface HouseIn {
+  slug: string;
+  tokenId: string;
+  name: string;
+  job: string;
+  cadenceMin: number | null;
+  paused: { reason: string } | null;
+  /** Newest first. */
+  runs: CrewRun[];
+}
+
+/** Our four, by the slug their turns are recorded under. */
+export const HOUSE_CREW = [
+  { slug: "guard-1", tokenId: "344123", name: "Guard-1", job: "health-factor" },
+  { slug: "range-1", tokenId: "344119", name: "Range-1", job: "rebalancing" },
+  { slug: "yield-1", tokenId: "344122", name: "Yield-1", job: "yield-optimisation" },
+  { slug: "grid-1", tokenId: "344121", name: "Grid-1", job: "grid-trading" },
+] as const;
+
+/** Our own agents at work on our demo account, each as its record stands: a limit only its owner can lift puts it in Needs you; a pause stops it. */
+export function houseAgentsOf(list: HouseIn[], now: number): YourAgent[] {
+  return list.map((h) => {
+    const state = crewState({ slug: h.slug, cadenceMin: h.cadenceMin, paused: h.paused, runs: h.runs, now });
+    const latest = h.runs[0] ?? null;
+    const need = !h.paused && latest ? needOf(latest) : null;
+    const pose: YourAgent["pose"] = need ? "needs-you" : state.pose;
+    return {
+      ref: `house.${h.slug}`,
+      kind: "house" as const,
+      slug: h.slug,
+      tokenId: h.tokenId,
+      name: h.name,
+      job: h.job,
+      ours: true,
+      group: h.paused ? ("stopped" as const) : pose === "needs-you" || pose === "failed" ? ("needs" as const) : ("working" as const),
+      pose,
+      poseWord: h.paused ? "Paused" : state.late ? "Late" : POSE_WORD[pose],
+      why: state.why,
+      lastAt: state.lastAt,
+      nextDue: h.paused ? null : state.nextDue,
+      state,
+      house: { runs: h.runs, paused: Boolean(h.paused) },
+    };
+  });
+}
+
+/** What one of ours at work on the demo account needs from its owner: the limit in its own record's words. */
+export function houseNeedsOf(agents: YourAgent[]): NeedItem[] {
+  return agents.flatMap((a) => {
+    const latest = a.kind === "house" && a.pose === "needs-you" ? a.house?.runs[0] : undefined;
+    const need = latest ? needOf(latest) : null;
+    if (!need) return [];
+    return [{ id: `${a.ref}.need`, rank: 3, tone: "warn" as const, title: `${a.name} cannot do its job: ${need.limit}`, detail: latest!.reason, action: { label: "See it", href: `/app/agents/${encodeURIComponent(a.ref)}` }, agentRef: a.ref }];
+  });
+}
+
+export function agentsOf(input: { leashes: LeashIn[]; hires: HireIn[]; house?: HouseIn[]; now: number }): YourAgent[] {
+  const out: YourAgent[] = houseAgentsOf(input.house ?? [], input.now);
   for (const l of input.leashes) {
     const who = LEASHED[l.slug];
     if (!who) continue;
@@ -303,12 +364,22 @@ function hireText(h: HireIn): string {
  */
 export function foldChecks(rows: ActivityRow[]): ActivityRow[] {
   const out: ActivityRow[] = [];
+  // Each agent's open run of checks, so two agents looking in turn still fold, each into its own line.
+  const open = new Map<string, ActivityRow>();
   for (const r of rows) {
-    const last = out[out.length - 1];
-    if (last && r.tone === "checked" && last.tone === "checked" && last.agentRef === r.agentRef) {
-      last.repeats = (last.repeats ?? 1) + 1;
+    if (r.tone === "checked") {
+      const held = open.get(r.agentRef);
+      if (held) {
+        held.repeats = (held.repeats ?? 1) + 1;
+        continue;
+      }
+      const row = { ...r };
+      out.push(row);
+      open.set(r.agentRef, row);
       continue;
     }
+    // Anything else that agent did ends its run of checks.
+    open.delete(r.agentRef);
     out.push({ ...r });
   }
   return out;
@@ -319,8 +390,13 @@ export function foldChecks(rows: ActivityRow[]): ActivityRow[] {
  * made, newest first. A sponsored hire (one we paid for) is not theirs and
  * is left out, as agentsOf leaves it out.
  */
-export function activityOf(input: { leashes: LeashIn[]; hires: HireIn[] }): ActivityRow[] {
+export function activityOf(input: { leashes: LeashIn[]; hires: HireIn[]; house?: HouseIn[] }): ActivityRow[] {
   const rows: ActivityRow[] = [];
+  for (const h of input.house ?? []) {
+    for (const r of h.runs) {
+      rows.push({ id: `house.${h.slug}.${r.at}`, at: r.at, kind: "run", agentRef: `house.${h.slug}`, agentName: h.name, tokenId: h.tokenId, job: h.job, tone: RUN_TONE[r.outcome] ?? "checked", word: RUN_WORD[r.outcome] ?? "Checked", text: r.reason, done: null, amount: null, txs: r.txs ?? [] });
+    }
+  }
   for (const l of input.leashes) {
     const who = LEASHED[l.slug];
     if (!who) continue;

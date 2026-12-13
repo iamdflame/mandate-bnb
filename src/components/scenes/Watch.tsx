@@ -82,7 +82,8 @@ export default function Watch({
         size={size}
         paused={paused || holdStill}
         live={live && sel === null}
-        say={run ? { text: run.reason, at: ago(run.at, now), key: `${sel ?? "now"}${run.id}`, tone: run.outcome === "failed" ? "err" : need ? "warn" : "plain" } : null}
+        // With a slip up, the slip names the limit and the narration has the whole sentence: the bubble steps aside rather than cover it.
+        say={run && !need ? { text: run.reason, at: ago(run.at, now), key: `${sel ?? "now"}${run.id}`, tone: run.outcome === "failed" ? "err" : "plain" } : null}
       />
       <Narration runs={runs} selected={sel} onSelect={setSel} paused={paused} onPause={setPaused} fresh={sel === null ? (beat?.id ?? null) : null} now={now} />
     </div>

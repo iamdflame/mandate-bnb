@@ -5,7 +5,8 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import Agent from "@/components/characters/Agent";
 import { untilText, whenUtc } from "@/lib/view/format";
 import { dollarText } from "@/lib/view/desk";
-import { agentByRef, rowIsOf, type YourAgent } from "@/lib/view/yours";
+import { agentByRef, foldChecks, rowIsOf, type YourAgent } from "@/lib/view/yours";
+import { useIdentity } from "@/lib/identity/useIdentity";
 import Watch from "@/components/scenes/Watch";
 import { useAppData } from "./AppData";
 import ActivityList from "./ActivityList";
@@ -19,6 +20,7 @@ import { Since, TxLink, Unread, drawnOf, useNow } from "./parts";
 function ledeOf(a: YourAgent | null): string {
   if (!a) return "One of your agents.";
   if (a.kind === "hire") return "Hired by you, one job at a time.";
+  if (a.kind === "house") return a.house?.paused ? "Ours, paused by us: it does not act on our demo account until we resume it." : "Ours, at work on our demo account through sessions its owner granted.";
   if (a.group !== "stopped") return "On your leash: it acts on your wallet within the limits you signed.";
   return a.leash?.revoked ? "Its leash was revoked: it no longer acts on your wallet." : "Its leash ended: it no longer acts on your wallet.";
 }
@@ -36,6 +38,7 @@ export default function AgentDetail({ agentRef }: { agentRef: string }) {
   const rows = a ? data.activity.filter((r) => rowIsOf(a, r)) : [];
   const acted = a?.state?.lastAction ?? null;
   const motion = useMotion();
+  const watching = useIdentity().kind === "watch";
   const kind = a ? sceneOfAgent(a) : null;
   const beat = a ? data.beats[a.ref] : undefined;
 
@@ -57,12 +60,12 @@ export default function AgentDetail({ agentRef }: { agentRef: string }) {
         )
       ) : (
         <>
-          {kind && a.leash ? (
+          {kind && (a.leash || a.house) ? (
             // Its scene, fed its own turns: live as they land, or any earlier one replayed from the scrubber.
             <section className="ap-watch" aria-label={`${a.name} at work`}>
               <Watch
                 agent={{ job: a.job ?? "health-factor", seed: a.tokenId ?? a.ref, house: a.ours, name: a.name, ours: a.ours }}
-                runs={a.leash.runs.map((r) => ({ ...r, id: r.at }))}
+                runs={(a.leash?.runs ?? a.house?.runs ?? []).map((r) => ({ ...r, id: r.at }))}
                 pose={a.group === "stopped" ? "asleep" : (a.state?.pose ?? null)}
                 beat={beat ? { beat: beat.beat, id: beat.id } : null}
                 size="lg"
@@ -142,10 +145,10 @@ export default function AgentDetail({ agentRef }: { agentRef: string }) {
           <section className="ap-sec" aria-labelledby="ap-turns-h">
             <div className="ap-sec__head">
               <h2 id="ap-turns-h" className="ap-h2">
-                {a.kind === "leash" ? "Its turns" : "Your hires"}
+                {a.kind === "hire" ? (watching ? "Hires from this wallet" : "Your hires") : "Its turns"}
               </h2>
             </div>
-            <div className="ap-card ap-card--pad">{rows.length ? <ActivityList rows={rows} now={now} /> : <p className="ap-quiet">No turn on record yet.</p>}</div>
+            <div className="ap-card ap-card--pad">{rows.length ? <ActivityList rows={foldChecks(rows)} now={now} /> : <p className="ap-quiet">No turn on record yet.</p>}</div>
           </section>
         </>
       )}
