@@ -80,6 +80,29 @@ export function endpointFor(e: Awaited<ReturnType<typeof readRegistryEntry>>): s
   return (http.find((s) => /^(mcp|a2a)$/i.test(s.name ?? "")) ?? http[0])?.endpoint ?? null;
 }
 
+/**
+ * Agents outside our four jobs that a read-only sweep (13 Dec) found answering
+ * in an agent protocol with a price, or naming ERC-8183 escrow: called first,
+ * the first time, so the market need not wait a day for the rotation to reach
+ * them. Each still passes every check before it is listed or offered.
+ */
+export const OTHER_FIRST: ReadonlySet<string> = new Set(["365554", "338265", "365555", "338165", "198999", "212840", "213332", "705", "113284", "320743", "338110", "49467", "204789"]);
+
+/**
+ * One slice of the rolling census, in the order it calls: our four jobs first,
+ * longest since read first, and a quarter of the slice for every other agent
+ * (the head start above first, while it has never been read). Pure, for tests.
+ */
+export function censusSlice<T extends { tokenId: string; category: unknown }>(registered: T[], lastTry: (id: string) => string, limit?: number): T[] {
+  const byTry = (a: T, b: T) => lastTry(a.tokenId).localeCompare(lastTry(b.tokenId));
+  const first = (a: T) => (OTHER_FIRST.has(a.tokenId) && !lastTry(a.tokenId) ? 0 : 1);
+  const filed = registered.filter((a) => a.category).sort(byTry);
+  const other = registered.filter((a) => !a.category).sort((a, b) => first(a) - first(b) || byTry(a, b));
+  if (!limit) return [...filed, ...other];
+  const share = other.slice(0, Math.max(1, Math.floor(limit / 4)));
+  return [...filed.slice(0, limit - share.length), ...share];
+}
+
 export async function runCensus(opts: CensusOptions): Promise<CensusRun> {
   const started = Date.now();
   // New agents from the registry tail are probed too, not only the committed crawl.
@@ -119,14 +142,7 @@ export async function runCensus(opts: CensusOptions): Promise<CensusRun> {
       called at all, so a working agent another marketplace hires was simply
       missing here.
     */
-    const filed = registered.filter((a) => a.category).sort(byTry);
-    const other = registered.filter((a) => !a.category).sort(byTry);
-    if (opts.limit) {
-      const share = other.slice(0, Math.max(1, Math.floor(opts.limit / 4)));
-      agents = [...filed.slice(0, opts.limit - share.length), ...share];
-    } else {
-      agents = [...filed, ...other];
-    }
+    agents = censusSlice(registered, lastTry, opts.limit);
   }
   log(`${agents.length} agents to refresh`);
 
