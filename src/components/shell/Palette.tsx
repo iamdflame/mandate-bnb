@@ -19,13 +19,11 @@ const ROUTES: Row[] = [
   { kind: "route", label: "Your funds", hint: "loans, positions and idle cash, read from the chain", href: "/app/funds" },
   { kind: "route", label: "Your permissions", hint: "what each agent may do, and the revoke", href: "/app/permissions" },
   { kind: "route", label: "The register", hint: "every agent we have read", href: "/agents" },
-  { kind: "route", label: "Start here", hint: "the ninety-second judge path", href: "/judges" },
   { kind: "route", label: "Our agents, live", hint: "their turns as they land", href: "/activity" },
   { kind: "route", label: "Our account", hint: "every key on the demo account, beside the KeyStore", href: "/desk" },
   { kind: "route", label: "Evidence", hint: "including what went against us", href: "/evidence" },
   { kind: "route", label: "The method", hint: "the six tests and their weights", href: "/assay" },
   { kind: "route", label: "Public API", hint: "free, unauthenticated, open to competitors", href: "/api" },
-  { kind: "route", label: "MANDATE itself", hint: "our own entry, at whatever rung we earn", href: "/agent/336161" },
   { kind: "route", label: "Restatement", hint: "we measured our own agents wrong", href: "/evidence/restatement" },
   { kind: "route", label: "The bench", hint: "assay any agent, live", href: "/bench" },
   { kind: "route", label: "List your agent", hint: "how to climb a rung", href: "/list" },
@@ -103,25 +101,34 @@ export default function Palette() {
       setAgents([]);
       return;
     }
+    // The server ranks them (lib/market/search): the agent named first, so Enter opens it.
+    // Rows found for an earlier word go at once, and a slower answer for one is dropped:
+    // Enter must never open an agent the words in the box did not find.
+    setAgents([]);
+    const ask = new AbortController();
     const id = setTimeout(async () => {
       try {
-        const r = await fetch(`/api/agents/search?q=${encodeURIComponent(term)}`);
+        const r = await fetch(`/api/agents/search?q=${encodeURIComponent(term)}`, { signal: ask.signal });
         const j = (await r.json()) as {
-          agents: { tokenId: string; name: string | null }[];
+          agents: { tokenId: string; name: string | null; ours?: boolean; hireable?: boolean }[];
         };
+        if (ask.signal.aborted) return;
         setAgents(
           j.agents.slice(0, 8).map((a) => ({
             kind: "agent" as const,
             label: a.name ?? `Agent ${a.tokenId}`,
-            hint: `token ${a.tokenId}`,
-            href: `/agent/${a.tokenId}`,
+            hint: [a.ours ? "Ours" : null, a.hireable ? "ready to hire" : null, `#${a.tokenId}`].filter(Boolean).join(", "),
+            href: `/agents/${a.tokenId}`,
           })),
         );
       } catch {
-        setAgents([]);
+        if (!ask.signal.aborted) setAgents([]);
       }
     }, 140);
-    return () => clearTimeout(id);
+    return () => {
+      clearTimeout(id);
+      ask.abort();
+    };
   }, [q]);
 
   const rows = useMemo(() => {

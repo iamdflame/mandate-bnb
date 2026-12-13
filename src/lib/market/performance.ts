@@ -11,11 +11,11 @@
  * every agent in the registry.
  */
 
-import type { GridWindow } from "@/lib/grid/window";
+import { atClose, type GridWindow } from "@/lib/grid/window";
 import { snapshot } from "@/lib/data/snapshots";
 import { recenterRecord } from "@/lib/demo";
 import { referenceRegistrations } from "@/lib/house";
-import { pauseForSlug } from "@/lib/market/paused";
+import { pauseForSlug, pausedOn } from "@/lib/market/paused";
 import type { HouseRun } from "@/lib/house/runs";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -56,6 +56,44 @@ export function houseSlug(tokenId: string): "range-1" | "grid-1" | "yield-1" | "
   const regs = referenceRegistrations();
   for (const slug of ["range-1", "grid-1", "yield-1", "guard-1"] as const) if (regs[slug]?.tokenId === tokenId) return slug;
   return null;
+}
+
+/** A result against holding, the one way every page writes it: "−$0.0568", "+$0.0123". */
+export const holdingUsd = (n: number): string => `${n < 0 ? "−" : n > 0 ? "+" : ""}$${Math.abs(n).toFixed(4)}`;
+
+export interface GridRecord {
+  /** Its window from SwapBound's events, its figures worked out at the window's close (lib/grid/window). */
+  window: GridWindow;
+  /** Against simply holding the same tokens, net of gas: the one figure every page states. */
+  againstHoldingUsd: number;
+  /** The same, as every page writes it. */
+  againstHolding: string;
+  /** Gas its fills paid, as every page writes it. */
+  gas: string;
+  /** Its pause, when it is paused: the decision's day, as every page writes it, and why. */
+  paused: { since: string; on: string; why: string } | null;
+}
+
+/**
+ * Grid-1's record: the one source of its result against holding and of the
+ * date we paused it. Its page said "lost $0.057 to simply holding" and
+ * "+$0.1006, it beat simply holding" at once, /judges "+$0.1005", and three
+ * pages gave three pause dates (13 Dec): each read the window its own way, at
+ * its own moment, marked at that moment's price. Every page reads this; one
+ * that has just read the window from the chain passes that reading in.
+ */
+export function gridRecord(read?: GridWindow | null): GridRecord | null {
+  const g = read ?? snapshot<GridWindow>("grid-window")?.payload ?? stored<GridWindow>("grid-window.json");
+  if (!g || !Array.isArray(g.fills)) return null;
+  const w = atClose(g);
+  const p = pauseForSlug("grid-1");
+  return {
+    window: w,
+    againstHoldingUsd: w.pnlUsd,
+    againstHolding: holdingUsd(w.pnlUsd),
+    gas: `$${w.gasUsd.toFixed(4)}`,
+    paused: p ? { since: p.since, on: pausedOn(p), why: p.why } : null,
+  };
 }
 
 /**
@@ -114,9 +152,9 @@ export function performanceOf(tokenId: string, settled: number, action: HouseRun
   }
 
   if (slug === "grid-1") {
-    const snap = snapshot<GridWindow>("grid-window");
-    const g = snap?.payload ?? stored<GridWindow>("grid-window.json");
-    if (g) {
+    const r = gridRecord();
+    if (r) {
+      const g = r.window;
       const last = g.fills[g.fills.length - 1];
       return {
         kind: "grid",
@@ -124,17 +162,19 @@ export function performanceOf(tokenId: string, settled: number, action: HouseRun
         figures: [
           { label: "Fills", value: String(g.fills.length) },
           { label: "Round trips won", value: g.winRate === null ? "none closed" : `${g.wins} of ${g.roundTrips.length}` },
-          { label: "Against holding", value: money(g.pnlUsd), tone: g.pnlUsd >= 0 ? "up" : "down" },
+          { label: "Against holding", value: r.againstHolding, tone: r.againstHoldingUsd >= 0 ? "up" : "down" },
           { label: "Worst drawdown", value: money(-g.maxDrawdownUsd), tone: g.maxDrawdownUsd > 0 ? "down" : undefined },
-          { label: "Gas paid", value: money(g.gasUsd) },
+          { label: "Gas paid", value: r.gas },
         ],
         summary:
-          g.pnlUsd < 0
-            ? `It lost to simply holding over this window, mostly to gas on very small trades. The loss is published rather than hidden.${pauseForSlug("grid-1") ? " It is off the market until a new window beats holding." : ""}`
-            : "It beat simply holding over this window, net of gas.",
+          r.againstHoldingUsd < 0
+            ? `It lost to simply holding over this window, mostly to gas on very small trades. The loss is published rather than hidden.${r.paused ? ` Paused by us on ${r.paused.on}, it is off the market until a new window beats holding.` : ""}`
+            : r.againstHoldingUsd > 0
+              ? "It beat simply holding over this window, net of gas."
+              : "It matched simply holding over this window, net of gas.",
         proof: last ? [{ label: "Latest fill", url: bsc(last.tx) }] : [],
         at: g.readAt,
-        source: `Every Swapped event from SwapBound between blocks ${g.fromBlock.toLocaleString("en-GB")} and ${g.toBlock.toLocaleString("en-GB")}`,
+        source: `Every Swapped event from SwapBound between blocks ${g.fromBlock.toLocaleString("en-GB")} and ${g.toBlock.toLocaleString("en-GB")}, open lots marked at its last fill`,
       };
     }
   }

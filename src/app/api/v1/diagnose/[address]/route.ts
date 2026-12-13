@@ -16,6 +16,7 @@ import { fail, gate, ok, preflight } from "@/lib/api/respond";
 import { live } from "@/lib/data/live";
 import { diagnose } from "@/lib/diagnose";
 import { agentsFor } from "@/lib/diagnose/agents";
+import { heldOn } from "@/lib/diagnose/held";
 import { hireCounts } from "@/lib/market/hires";
 import { hirePath } from "@/lib/market/hire-law";
 import { listings } from "@/lib/market/listing";
@@ -42,10 +43,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ addr
 
   await live();
   const counts = await hireCounts().catch(() => null);
-  const d = await diagnose(input).catch(() => null);
+  const [d, held] = await Promise.all([diagnose(input).catch(() => null), heldOn(input)]);
   if (!d) return fail(502, "The chain could not be read for that input just now. Try again in a minute.", CHAIN_ID, g.headers);
 
-  const groups = agentsFor(d.needed, listings(counts?.byTokenId, counts?.settled));
+  // One of ours whose own record says it cannot act on this wallet is not offered as its fix (lib/diagnose/held).
+  const groups = agentsFor(d.needed, listings(counts?.byTokenId, counts?.settled), 3, held);
 
   return ok(
     {
@@ -62,6 +64,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ addr
         category: c.category,
         hireable: c.total,
         answering: c.answering,
+        held: c.held,
         best: c.hireable.map((l) => ({
           tokenId: l.tokenId,
           name: l.name,

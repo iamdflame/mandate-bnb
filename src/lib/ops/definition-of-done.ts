@@ -31,6 +31,7 @@ import { checkListing } from "@/lib/market/list-check";
 import { poolGapProgress, poolGapReading, CADENCE_MS } from "@/lib/pancake/pool-gap";
 import { warm, snapshot } from "@/lib/data/snapshots";
 import type { GridWindow } from "@/lib/grid/window";
+import { gridRecord } from "@/lib/market/performance";
 import { referenceAgents } from "@/lib/market/reference";
 import { isOurs } from "@/lib/market/judge";
 import { referenceRegistrations } from "@/lib/house";
@@ -262,19 +263,23 @@ async function build(): Promise<Box[]> {
   });
 
   // 10. Grid-1 earns its place or stands down, with the loss in public.
-  const grid = snapshot<GridWindow>("grid-window")?.payload ?? null;
-  const gridPause = pauseForSlug("grid-1");
+  // Its result and pause date from the one record every page reads (lib/market/performance gridRecord).
+  const gridSnap = snapshot<GridWindow>("grid-window")?.payload ?? null;
+  const record = gridSnap ? gridRecord(gridSnap) : null;
+  const grid = record?.window ?? null;
+  const gridPause = record?.paused ?? null;
   boxes.push({
     id: "grid-1",
     claim: "Grid-1 is profitable, or paused with its loss public.",
     state: grid && grid.pnlUsd >= 0 ? "done" : grid && gridPause ? "done" : "open",
-    detail: grid
-      ? grid.pnlUsd >= 0
-        ? `Its window beat holding by $${grid.pnlUsd.toFixed(3)}, net of gas.`
-        : gridPause
-          ? `Its window lost $${(-grid.pnlUsd).toFixed(3)} to holding, $${grid.gasUsd.toFixed(3)} of it gas. Paused since ${gridPause.since}, refused by the hire law on every rail, and the loss is printed on /proof.`
-          : `Its window lost $${(-grid.pnlUsd).toFixed(3)} to holding and it is still offered for hire.`
-      : "No trading window has been read.",
+    detail:
+      record && grid
+        ? grid.pnlUsd >= 0
+          ? `Its window beat holding, ${record.againstHolding} net of gas.`
+          : gridPause
+            ? `Its window lost to holding, ${record.againstHolding} with ${record.gas} of gas in it. Paused since ${gridPause.on}, refused by the hire law on every rail, and the loss is printed on /proof.`
+            : `Its window lost to holding, ${record.againstHolding}, and it is still offered for hire.`
+        : "No trading window has been read.",
     link: "/proof",
   });
 

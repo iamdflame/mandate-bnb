@@ -13,7 +13,7 @@
 import { isAddress, type Address } from "viem";
 import { snapshot, warm } from "@/lib/data/snapshots";
 import { withTimeout } from "@/lib/cache";
-import { readGridWindow, type GridWindow } from "@/lib/grid/window";
+import { atClose, readGridWindow, type GridWindow } from "@/lib/grid/window";
 import { positionIdsOf, readIdle, readPositions, readVenus } from "@/lib/diagnose/positions";
 import { usdtRates } from "@/lib/venus/rates";
 import { SWAP_BOUND, RECIPIENT_BOUND, WBNB_USDT_POOL } from "@/lib/chain/leash";
@@ -60,7 +60,8 @@ async function gridWindow(): Promise<GridWindow> {
   await warm(["grid-window"]).catch(() => undefined);
   const stored = snapshot<GridWindow>("grid-window")?.payload;
   if (!stored) throw new Error("Grid-1's trading window could not be read from the chain just now, and no earlier reading is stored.");
-  return stored;
+  // Its figures worked out again from its fills, so an earlier reading states the same result as a fresh one.
+  return atClose(stored);
 }
 
 const GRID: HouseService = {

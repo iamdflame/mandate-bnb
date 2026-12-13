@@ -25,6 +25,7 @@ import { withTimeout } from "@/lib/cache";
 import { REFERENCE, referenceRegistrations } from "@/lib/house";
 import { DEMO_ADDRESS } from "@/lib/demo";
 import { readGridWindow } from "@/lib/grid/window";
+import { gridRecord } from "@/lib/market/performance";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -261,9 +262,11 @@ export async function houseFacts(tokenId: string): Promise<HouseFacts | null> {
   const actions: { label: string; tx: string; at: string }[] = [];
 
   if (ref.slug === "grid-1") {
-    const w = await withTimeout(readGridWindow().catch(() => null), 8_000);
+    // Its result from the one record every page reads (lib/market/performance gridRecord), from this reading.
+    const record = gridRecord(await withTimeout(readGridWindow().catch(() => null), 8_000));
+    const w = record?.window ?? null;
     for (const f of (w?.fills ?? []).slice(0, 5)) actions.push({ label: `${f.side} ${f.wbnb} WBNB at ${f.price.toFixed(2)} USDT through SwapBound`, tx: f.tx, at: f.at ?? "" });
-    if (!w || !w.fills.length) return { slug: ref.slug, operating, performance: null, actions, leash };
+    if (!record || !w || !w.fills.length) return { slug: ref.slug, operating, performance: null, actions, leash };
     const lost = w.pnlUsd < 0;
     return {
       slug: ref.slug,
@@ -272,7 +275,7 @@ export async function houseFacts(tokenId: string): Promise<HouseFacts | null> {
       leash,
       performance: {
         verdict: lost ? "fail" : "pass",
-        finding: `${w.fills.length} real fills through SwapBound, ${w.roundTrips.length} round trip${w.roundTrips.length === 1 ? "" : "s"}, ${w.winRate === null ? "no win rate yet" : `${Math.round(w.winRate * 100)}% won`}; against doing nothing it is ${w.pnlUsd < 0 ? "down" : "up"} $${Math.abs(w.pnlUsd).toFixed(2)} net of gas, worst drawdown $${w.maxDrawdownUsd.toFixed(2)}. ${lost ? "It has lost to holding so far, and that stays published." : "It has beaten holding so far."}`,
+        finding: `${w.fills.length} real fills through SwapBound, ${w.roundTrips.length} round trip${w.roundTrips.length === 1 ? "" : "s"}, ${w.winRate === null ? "no win rate yet" : `${Math.round(w.winRate * 100)}% won`}; against doing nothing, ${record.againstHolding} net of gas, worst drawdown $${w.maxDrawdownUsd.toFixed(4)}. ${lost ? "It has lost to holding so far, and that stays published." : "It has beaten holding so far."}`,
         evidence: [
           { label: "Window", value: `${w.window.start?.slice(0, 16) ?? "?"} to ${w.window.end?.slice(0, 16) ?? "?"} UTC, blocks ${w.fromBlock} to ${w.toBlock}` },
           ...w.fills.slice(0, 3).map((f) => ({ label: `${f.side} ${f.wbnb} WBNB at ${f.price.toFixed(2)}`, value: f.tx, url: tx(f.tx) })),

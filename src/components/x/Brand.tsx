@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 /**
- * The mark: a notary seal around the M. Every agent here is checked on chain
- * before it can be hired, and the seal says so before a word is read.
+ * The mark: a notary seal around the M. We call every agent here and publish
+ * what our checks find, and the seal says so before a word is read.
  *
  * Drawn by tools/brand/make.py, which also writes the brand kit, so the mark in
  * the nav and the one in the downloads are the same path. The inner ring is

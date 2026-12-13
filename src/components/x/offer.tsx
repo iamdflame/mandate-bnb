@@ -15,6 +15,7 @@ import { CATEGORY_LABEL } from "@/lib/config";
 import type { Listing } from "@/lib/market/listing";
 import { previewFor } from "@/lib/market/quotes";
 import { hirePath } from "@/lib/market/hire-law";
+import { freeAnswers } from "@/lib/market/catalogue";
 import { SPONSORED } from "@/lib/market/sponsored-targets";
 import { houseSlug } from "@/lib/market/performance";
 import { inputsFor, kindOf, type CallInput } from "@/lib/market/inputs";
@@ -117,7 +118,8 @@ export function offerFor(l: Listing): HireOffer {
             budget: outsideEscrow.price,
             tokenId: l.tokenId,
             name: l.name,
-            outside: { service: outsideEscrow.service, serviceName: outsideEscrow.serviceName, etaSeconds: outsideEscrow.etaSeconds, tryable: outsideEscrow.kind === "sdk" && l.checked?.verdict !== "unreadable" },
+            // Tried free only where its free call gave our last check the work, as "Try free" on its card (lib/market/catalogue).
+            outside: { service: outsideEscrow.service, serviceName: outsideEscrow.serviceName, etaSeconds: outsideEscrow.etaSeconds, tryable: outsideEscrow.kind === "sdk" && freeAnswers(l.checked) },
           }
         : null;
     })(),

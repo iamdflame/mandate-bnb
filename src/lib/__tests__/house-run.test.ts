@@ -200,7 +200,7 @@ describe("the house agents' harness", () => {
     const r = await runHouse("grid-1", { now: NOW, deps: deps as never });
     expect(r.outcome).toBe("skipped");
     // Grid-1 is paused: it never acts on the account, and since 9 Dec nothing of it is on sale.
-    expect(r.reason).toMatch(/^Paused by us:/);
+    expect(r.reason).toMatch(/^Paused by us on /);
     expect(turn).not.toHaveBeenCalled();
     // The record says it is paused, instead of falling silent (13 Dec).
     expect(rows).toEqual([expect.objectContaining({ slug: "grid-1", outcome: "skipped", reason: r.reason })]);

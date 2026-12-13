@@ -18,7 +18,7 @@ import { houseActivity } from "@/lib/house/runs";
 import { houseLive } from "@/lib/house/run";
 import { allowedCalls, CANNOT, capsOf } from "@/lib/chain/leash-words";
 import { referenceRegistrations } from "@/lib/house";
-import { performanceOf } from "@/lib/market/performance";
+import { gridRecord, performanceOf } from "@/lib/market/performance";
 import { readGridWindow, type GridWindow } from "@/lib/grid/window";
 import { withTimeout } from "@/lib/cache";
 import { CATEGORY_LABEL, PROTOCOL_LABEL } from "@/lib/config";
@@ -178,7 +178,9 @@ export default async function OurAccount({ revoked, error }: { revoked: string |
   await warmed;
   const recenter = recenterRecord()?.latest ?? null;
   const passkey = passkeyRecord();
-  const grid = snapshot<GridWindow>("grid-window")?.payload ?? (await withTimeout(readGridWindow().catch(() => null), 8_000));
+  // Its figures from the one record every page reads (lib/market/performance gridRecord), from this reading.
+  const gridRec = gridRecord(snapshot<GridWindow>("grid-window")?.payload ?? (await withTimeout(readGridWindow().catch(() => null), 8_000)));
+  const grid = gridRec?.window ?? null;
   const liveRows = rows.filter((r) => !r.s.revokedAt && r.s.expiry * 1000 > Date.now());
   const pastRows = rows.filter((r) => !liveRows.includes(r));
 
@@ -441,7 +443,7 @@ export default async function OurAccount({ revoked, error }: { revoked: string |
                   </div>
                   <div className={`k-fig ${grid.pnlUsd >= 0 ? "ac-up" : "ac-down"}`}>
                     <span className="k-fig__n">
-                      {grid.pnlUsd >= 0 ? "+" : "−"}${Math.abs(grid.pnlUsd).toFixed(4)}
+                      {gridRec?.againstHolding}
                     </span>
                     <span className="k-fig__l">against doing nothing</span>
                   </div>

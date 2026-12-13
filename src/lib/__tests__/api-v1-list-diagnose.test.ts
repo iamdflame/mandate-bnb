@@ -87,7 +87,19 @@ describe("what a diagnosis maps to", () => {
   });
 
   it("recommends nobody for a job no hireable agent does", () => {
-    expect(agentsFor(["yield-optimisation"], [hireableRange])).toEqual([{ category: "yield-optimisation", hireable: [], total: 0, answering: 0 }]);
+    expect(agentsFor(["yield-optimisation"], [hireableRange])).toEqual([{ category: "yield-optimisation", hireable: [], total: 0, answering: 0, held: [] }]);
+  });
+
+  it("leaves out an agent whose own record says it cannot act on this wallet, and names it with the reason", () => {
+    const otherRange = agent({ tokenId: "990000004", name: "Another range agent" });
+    const held = new Map([["990000001", "RecipientBound's lifetime USDT cap is spent (0.05 of 0.05)"]]);
+    const [rebal] = agentsFor(["rebalancing"], [hireableRange, otherRange, silentRange], 3, held);
+    expect(rebal!.hireable.map((l) => l.tokenId)).toEqual(["990000004"]);
+    // Still counted among the job's hireable agents, which /agents lists: it is only not this wallet's fix.
+    expect(rebal!.total).toBe(2);
+    expect(rebal!.held).toEqual([{ tokenId: "990000001", name: "Range for hire", reason: "RecipientBound's lifetime USDT cap is spent (0.05 of 0.05)" }]);
+    // Held on one wallet only: elsewhere it is recommended as before.
+    expect(agentsFor(["rebalancing"], [hireableRange, otherRange])[0]!.hireable.map((l) => l.tokenId)).toEqual(["990000001", "990000004"]);
   });
 });
 

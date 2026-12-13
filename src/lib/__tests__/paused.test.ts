@@ -48,7 +48,7 @@ describe("a paused agent", () => {
 
   it("paused in full since 9 Dec: nothing of Grid-1 is offered, and the reason says why", () => {
     expect(pauseFor(grid1)?.scope).toBe("all");
-    expect(hirePauseFor(grid1)?.reason).toMatch(/^Paused by us: .*lost \$0\.057 to simply holding/);
+    expect(hirePauseFor(grid1)?.reason).toMatch(/^Paused by us on 23 Sept? 2026: its trading window lost to simply holding/);
     const v = hirePath(
       {
         tokenId: grid1,
@@ -93,7 +93,7 @@ describe("a paused agent", () => {
     const grid = await read("grid-1");
     expect(grid.active).toBe(false);
     expect(grid.services.map((x) => x.name)).not.toContain("x402");
-    expect(grid.paused?.reason).toMatch(/^Paused by us:/);
+    expect(grid.paused?.reason).toMatch(/^Paused by us on /);
     expect(grid.price).toBeUndefined();
     const range = await read("range-1");
     expect(range.active).toBe(true);
@@ -104,7 +104,7 @@ describe("a paused agent", () => {
     const { GET } = await import("../../app/api/x402/house/[slug]/route");
     const res = await GET(new Request("https://mandate.test/api/x402/house/grid-1"), { params: Promise.resolve({ slug: "grid-1" }) });
     expect(res.status).toBe(410);
-    expect(((await res.json()) as { error: string }).error).toMatch(/^Paused by us:/);
+    expect(((await res.json()) as { error: string }).error).toMatch(/^Paused by us on /);
   });
 
   it("is a paused reference on the judge walk, even while its session is still live", async () => {

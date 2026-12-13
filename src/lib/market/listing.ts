@@ -118,8 +118,13 @@ export interface Listing {
    * A2A and delivers on chain. Null when it sells no such job.
    */
   escrowQuote: EscrowQuote | null;
-  /** The latest MANDATE conformance verdict: its answer checked against our own chain reading. */
-  checked?: { verdict: string; at: string } | null;
+  /**
+   * The latest MANDATE conformance verdict: its answer checked against our own
+   * chain reading, where that answer came from, and whether it came free and
+   * was the work (lib/conformance/run freeWork). The last two are absent from
+   * summaries written before they were recorded.
+   */
+  checked?: { verdict: string; at: string; source?: string | null; free?: boolean } | null;
   /** The price as a person would say it, when there is one. */
   priceLabel: string | null;
   /**
@@ -442,7 +447,7 @@ export function toListing(a: IndexedAgent, hires = 0, settled?: number): Listing
     declaresPayment: Boolean(a.x402),
     quote,
     escrowQuote,
-    checked: snapshot<Record<string, { verdict: string; at: string }>>("conformance")?.payload?.[a.tokenId] ?? null,
+    checked: snapshot<Record<string, NonNullable<Listing["checked"]>>>("conformance")?.payload?.[a.tokenId] ?? null,
     priceLabel: priceLabelOf(quote) ?? escrowPriceLabel(escrowQuote),
     usdPrice: quote && STABLE[symbolOf(quote)] ? Number(quote.amount) / 10 ** quote.decimals : escrowQuote && !escrowQuote.unpayable ? Number(escrowQuote.price) / 1e18 : null,
     createdAt: a.createdAt ?? null,

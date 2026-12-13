@@ -11,6 +11,7 @@ import { diagnose, population, type Finding } from "@/lib/diagnose";
 import { hireCounts } from "@/lib/market/hires";
 import { live } from "@/lib/data/live";
 import { viewFixers } from "@/lib/view/diagnose";
+import { heldOn } from "@/lib/diagnose/held";
 import { allLink, atStake, cleanInput, findingMoney, fixLink, inputProblem, nothingFound, verdictWords } from "@/lib/view/check";
 import { answeredAgo, poseOf } from "@/lib/view/state";
 import { shortHex } from "@/lib/view/format";
@@ -96,18 +97,20 @@ export default async function DiagnosePage({
 
   // A thrown read is the chain failing, which is not the same answer as an input we cannot read.
   let unread = false;
-  const [counts, result] = checking
+  const [counts, result, held] = checking
     ? await Promise.all([
         hireCounts().catch(() => null),
         diagnose(q).catch(() => {
           unread = true;
           return null;
         }),
+        // Ours, at work on this wallet and unable to act there now: not its fix (lib/diagnose/held).
+        heldOn(q),
       ])
-    : [null, null];
+    : [null, null, new Map<string, string>()];
   const pop = population();
   const bad = result?.findings.filter((f) => f.severity !== "fine") ?? [];
-  const fixers = result?.needed.length ? viewFixers(result.needed, counts) : [];
+  const fixers = result?.needed.length ? viewFixers(result.needed, counts, 3, held) : [];
   const where = result?.kind === "wallet" ? "wallet" : "position";
 
   // Findings filed under the job that fixes them: the jobs it needs first, then what is fine.
@@ -408,6 +411,11 @@ export default async function DiagnosePage({
                             </div>
                           </div>
                         )}
+                        {fx.held.map((h) => (
+                          <p key={h.tokenId} className="k-src">
+                            {h.name} works this account already, and its own record says it cannot act on it just now: {h.reason.replace(/\.$/, "")}.
+                          </p>
+                        ))}
                         <p className="k-src">Only agents a buyer can hire right now, by the same rules as everywhere on this site.</p>
                       </div>
                     ) : null}

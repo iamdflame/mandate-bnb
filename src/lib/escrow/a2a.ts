@@ -293,25 +293,150 @@ export async function notifyFunded(a2a: string, jobId: string, inputs: Record<st
   return { text, url };
 }
 
-/** The free answer an agent on BNB's SDK gives over A2A to a plain text task. */
 /** A free try the agent answered with a JSON-RPC error: it is up, and declined to do this free. */
 export class FreeRefused extends Error {}
 
-export async function tryFree(a2a: string, task: string): Promise<unknown> {
+/**
+ * A free try that reached the agent and found no work to give free: its server
+ * takes only the escrow protocol's skills, or answers with a preview of the
+ * paid job. Not a broken agent and not a wrong answer: it sells its work only
+ * as a paid escrowed job, so there is nothing free to show or to check.
+ * `message` quotes the agent's own words; `short` says it in ours, for a
+ * line that has no room to quote them whole.
+ */
+export class NoFreeAnswer extends FreeRefused {
+  constructor(
+    message: string,
+    readonly short: string,
+  ) {
+    super(message);
+  }
+}
+
+/** Skills that sell, track or describe a job rather than do it: none of them is a free answer. */
+const NOT_WORK = /negotiat|notify|status|erc.?8183|preview/i;
+/** What a server says when the message named no skill it takes. */
+const NAME_A_SKILL = /unknown skill|no skill|skill\W{0,3}\s*(is )?(required|missing)|(carry|name|send|specify)\b.{0,60}\bskill\b/i;
+
+const parsed = (v: unknown): unknown => {
+  if (typeof v !== "string") return v;
+  try {
+    return JSON.parse(v);
+  } catch {
+    return v;
+  }
+};
+
+/**
+ * The server asking for a skill to be named, with the skills it says it takes
+ * when it lists them, from its JSON-RPC refusal or its answer. Servers that
+ * dispatch on a data part's `skill` answer a plain text task "unknown skill:
+ * undefined" (ChainHelix, plinth) or refuse it as invalid params ("message
+ * must carry a data part with a 'skill' field", cfo). An answer in plain text
+ * is never read as this, whatever it says. Pure, for tests.
+ */
+export function skillAsked(reply: { refused: string } | { value: unknown }): { skills: string[] | null; said: string } | null {
+  if ("refused" in reply) return NAME_A_SKILL.test(reply.refused) ? { skills: null, said: reply.refused.slice(0, 200) } : null;
+  const v = parsed(reply.value);
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  if (typeof o.error !== "string" || !NAME_A_SKILL.test(o.error)) return null;
+  const skills = Array.isArray(o.skills) ? o.skills.filter((s): s is string => typeof s === "string") : [];
+  return { skills: skills.length ? skills : null, said: o.error.slice(0, 200) };
+}
+
+/**
+ * The seller's note when its free answer is only a preview of the paid job
+ * (`"preview": true`, as Pokter's agents answer: what the job would return and
+ * how to fund it), else null. Pure, for tests.
+ */
+export function previewOnly(answer: unknown): string | null {
+  const v = parsed(answer);
+  if (!v || typeof v !== "object" || Array.isArray(v) || (v as { preview?: unknown }).preview !== true) return null;
+  const o = v as Record<string, unknown>;
+  return typeof o.note === "string" ? o.note.slice(0, 240) : typeof o.reason === "string" ? o.reason.slice(0, 240) : "";
+}
+
+/** A card's skill ids, read beside the endpoint and then at its host; null when no card can be read. */
+async function cardSkills(a2a: string): Promise<string[] | null> {
+  const at = new URL(a2a);
+  const bare = a2a.slice(0, a2a.length - at.search.length).replace(/\/$/, "");
+  const parent = bare.replace(/\/[^/]+$/, "");
+  const tries = [`${bare}/.well-known/agent-card.json`, parent.length > at.origin.length ? `${parent}/.well-known/agent-card.json` : null, `${at.origin}/.well-known/agent-card.json`];
+  for (const url of tries.filter((u): u is string => Boolean(u))) {
+    const res = await safeFetch(url, { timeoutMs: TIMEOUT, headers: { accept: "application/json" } }).catch(() => null);
+    if (!res || res.status !== 200) continue;
+    try {
+      const card = JSON.parse(res.text) as { skills?: { id?: unknown }[] };
+      return (Array.isArray(card.skills) ? card.skills : []).map((s) => s?.id).filter((id): id is string => typeof id === "string");
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+type FreeReply = { refused: string } | { value: unknown };
+
+/** One free message, as a plain text part or as a skill's data part, read for its first text or data. */
+async function freeMessage(a2a: string, part: { kind: "text"; text: string } | { kind: "data"; data: Record<string, unknown> }): Promise<FreeReply> {
   const res = await safeFetch(a2a, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "message/send", params: { message: { role: "user", kind: "message", messageId: crypto.randomUUID(), parts: [{ kind: "text", text: task }] } } }),
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "message/send", params: { message: { role: "user", kind: "message", messageId: crypto.randomUUID(), parts: [part] } } }),
     timeoutMs: 20_000,
     maxBytes: 256 * 1024,
   });
   const j = JSON.parse(res.text) as { result?: { artifacts?: { parts?: { kind?: string; text?: string; data?: unknown }[] }[]; parts?: { kind?: string; text?: string; data?: unknown }[] }; error?: { message?: string } };
   // It answered, and its answer was a refusal: up, but not doing this free.
-  if (j.error) throw new FreeRefused(j.error.message ?? "it answered with an error");
+  if (j.error) return { refused: j.error.message ?? "it answered with an error" };
   const parts = [...(j.result?.artifacts?.flatMap((a) => a.parts ?? []) ?? []), ...(j.result?.parts ?? [])];
   const p = parts.find((x) => x.kind === "data" || x.kind === "text");
   if (!p) throw new Error("its answer carried no text or data");
-  return p.kind === "data" ? p.data : p.text;
+  return { value: p.kind === "data" ? p.data : p.text };
+}
+
+/**
+ * The free answer an agent gives over A2A, asked exactly the task a paid job
+ * would carry. A plain text task first, which agents on BNB's SDK answer. A
+ * server that dispatches on a named skill is asked again, the task in a data
+ * part naming a work skill it takes, from its own list or else its card:
+ * our text named none, and its "unknown skill: undefined" was our request's
+ * fault (13 Dec), not an answer of its. One that takes only negotiate and
+ * notify_funded, or answers only with a preview of the paid job, has no free
+ * answer, and says so as NoFreeAnswer.
+ */
+export async function tryFree(a2a: string, task: string): Promise<unknown> {
+  const first = await freeMessage(a2a, { kind: "text", text: task });
+  const asked = skillAsked(first);
+  if (!asked) {
+    if ("refused" in first) throw new FreeRefused(first.refused);
+    return workOf(first.value);
+  }
+  const offered = asked.skills ?? (await cardSkills(a2a).catch(() => null));
+  // No list and no card: our reading failed, which is not a finding about the agent.
+  if (!offered) throw new FreeRefused(`it asked for a skill (“${asked.said}”), and its card could not be read to name one`);
+  const work = offered.filter((s) => !NOT_WORK.test(s));
+  if (!work.length) {
+    const short = offered.length ? `its free endpoint takes only ${offered.join(" and ")}` : "its card names no skill that does the work";
+    throw new NoFreeAnswer(offered.length ? `${short}, so its work comes only with a paid escrowed job` : `it asked for a skill (“${asked.said}”), and ${short}`, short);
+  }
+  const second = await freeMessage(a2a, { kind: "data", data: { skill: work[0], task_description: task, description: task } });
+  const again = skillAsked(second);
+  if (again) {
+    const short = `it does not answer its ${work[0]} skill free`;
+    throw new NoFreeAnswer(`${short} (“${again.said}”), so its work comes only with a paid escrowed job`, short);
+  }
+  if ("refused" in second) throw new FreeRefused(second.refused);
+  return workOf(second.value);
+}
+
+/** The free answer, unless it is only a preview of the paid job. */
+function workOf(value: unknown): unknown {
+  const preview = previewOnly(value);
+  const short = "it answers free only with a preview of its paid job";
+  if (preview !== null) throw new NoFreeAnswer(`${short}${preview ? ` (“${preview}”)` : ""}`, short);
+  return value;
 }
 
 /**

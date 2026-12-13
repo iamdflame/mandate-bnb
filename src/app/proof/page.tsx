@@ -9,9 +9,8 @@ import Source from "@/components/x/Source";
 import Empty from "@/components/x/Empty";
 import TrustHead from "@/components/trust/TrustHead";
 import { readAdvantage, type TaskReport, type Verdict } from "@/lib/advantage/report";
-import { snapshot, warm } from "@/lib/data/snapshots";
-import type { GridWindow } from "@/lib/grid/window";
-import { pauseForSlug } from "@/lib/market/paused";
+import { warm } from "@/lib/data/snapshots";
+import { gridRecord } from "@/lib/market/performance";
 import { referenceRegistrations } from "@/lib/house";
 import { viewMarket } from "@/lib/view/market";
 import { poseOf } from "@/lib/view/state";
@@ -96,8 +95,12 @@ function Task({ t, i }: { t: TaskReport; i: number }) {
 export default async function ProofPage() {
   const r = readAdvantage();
   await warm(["grid-window"]).catch(() => undefined);
-  const grid = snapshot<GridWindow>("grid-window")?.payload ?? null;
-  const pause = pauseForSlug("grid-1");
+  // Its result against holding and its pause date from the one record every page reads (lib/market/performance).
+  const record = gridRecord();
+  const grid = record?.window ?? null;
+  const pause = record?.paused ?? null;
+  const pnl = record?.againstHolding ?? "";
+  const gas = record?.gas ?? "";
   const gridToken = referenceRegistrations()["grid-1"]?.tokenId ?? null;
   // Grid-1 is drawn in the pose our last call found, never one chosen for the page.
   const gridCard = gridToken ? ((await withTimeout(viewMarket({ view: "all", q: "Grid-1", limit: 10 }).catch(() => null), 6_000))?.agents.find((a) => a.tokenId === gridToken) ?? null) : null;
@@ -273,11 +276,11 @@ export default async function ProofPage() {
                 <div className="tr-stakes__main">
                   <div className="tr-stakes__head">
                     <span className={`tr-v tr-v--${grid.pnlUsd < 0 ? "fail" : "pass"}`}>{grid.pnlUsd < 0 ? "Lost to holding" : "Beat holding"}</span>
-                    <span className={`tr-stakes__pnl k-num${grid.pnlUsd < 0 ? " tr-stakes__pnl--loss" : ""}`}>{usd(grid.pnlUsd)}</span>
+                    <span className={`tr-stakes__pnl k-num${grid.pnlUsd < 0 ? " tr-stakes__pnl--loss" : ""}`}>{pnl}</span>
                     <span className="k-small">against simply holding, net of gas</span>
                   </div>
                   <p className="k-body">
-                    {grid.fills.length} real fills over {minutes === null ? "its window" : `${minutes} minutes`}, {usd(grid.pnlUsd)} against simply holding, net of {usd(grid.gasUsd)} in gas.
+                    {grid.fills.length} real fills over {minutes === null ? "its window" : `${minutes} minutes`}, {pnl} against simply holding, net of {gas} in gas.
                     {t2?.capitalBnb && typeof t2.netAdvantageBnb === "number" && fillWbnb && fillUsd && gasPerFill && gasShare !== null
                       ? ` The locked test ran the same kind of ladder on paper with ${t2.capitalBnb} BNB and ${t2.netAdvantageBnb > 0 ? "beat" : "lost to"} holding. Live, each fill was about ${fillWbnb.toFixed(4)} WBNB, ${usd(fillUsd)}, and paid about ${usd(gasPerFill)} in gas, ${Math.round((gasPerFill / fillUsd) * 100)}% of the trade. Gas was ${gasShare}% of the loss.`
                       : null}
@@ -285,7 +288,7 @@ export default async function ProofPage() {
                   {pause ? (
                     <p className="k-note k-note--warn">
                       <span>
-                        <strong>Paused since {pause.since}.</strong> {sentence(pause.reason.replace(/^Paused:\s*/, ""))}
+                        <strong>Paused since {pause.on}.</strong> {sentence(pause.why)}
                       </span>
                     </p>
                   ) : null}
@@ -299,11 +302,11 @@ export default async function ProofPage() {
                       <span className="k-fig__l">round trips won</span>
                     </li>
                     <li className={`k-fig${grid.pnlUsd < 0 ? " tr-fig--err" : ""}`}>
-                      <span className="k-fig__n k-num">{usd(grid.pnlUsd)}</span>
+                      <span className="k-fig__n k-num">{pnl}</span>
                       <span className="k-fig__l">against holding</span>
                     </li>
                     <li className="k-fig">
-                      <span className="k-fig__n k-num">{usd(grid.gasUsd)}</span>
+                      <span className="k-fig__n k-num">{gas}</span>
                       <span className="k-fig__l">gas paid</span>
                     </li>
                   </ul>

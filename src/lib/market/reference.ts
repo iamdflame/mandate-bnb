@@ -15,7 +15,7 @@ import { snapshot } from "@/lib/data/snapshots";
 import type { GridWindow } from "@/lib/grid/window";
 import { recenterRecord } from "@/lib/demo";
 import { referenceRegistrations } from "@/lib/house";
-import { pauseForSlug } from "@/lib/market/paused";
+import { pauseForSlug, pausedOn } from "@/lib/market/paused";
 
 export interface Reference {
   category: Category;
@@ -75,7 +75,7 @@ export async function referenceAgents(): Promise<Record<Category, Reference>> {
             ? `${grid.fills.length} real fill${grid.fills.length === 1 ? "" : "s"} through SwapBound; ${grid.winRate === null ? "no round trip closed yet" : `${Math.round(grid.winRate * 100)}% of ${grid.roundTrips.length} round trips won`}.`
             : "Trading window open; no level crossed yet, so no fill."
           : "No window yet."
-      }${gridPause ? ` Paused since ${gridPause.since}: it lost to simply holding, and is not offered for hire.` : ""}`,
+      }${gridPause ? ` Paused since ${pausedOn(gridPause)}: it lost to simply holding, and is not offered for hire.` : ""}`,
       href: "/desk#grid-1",
       tx: lastFill?.tx,
       tokenId: regs["grid-1"]?.tokenId,

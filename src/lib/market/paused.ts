@@ -26,26 +26,40 @@ export interface Pause {
   scope: "all" | "trading";
   /** The day the decision was taken, UTC. */
   since: string;
-  /** The whole reason, for the agent page and the API. */
+  /** Why, without the date: for a page that states the date beside it. */
+  why: string;
+  /** The whole reason, the date first, for the agent page and the API. */
   reason: string;
   /** A few words, for a tile. */
   short: string;
 }
 
+/** A pause's day as every page writes it: "23 Sept 2026". */
+export const pausedOn = (p: Pick<Pause, "since">): string =>
+  new Date(`${p.since}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** A pause with its reason written from its date and its why, so the two never disagree. */
+const pause = (p: Omit<Pause, "reason">): Pause => ({ ...p, reason: `Paused by us on ${pausedOn(p)}: ${p.why}` });
+
 export const PAUSED: Pause[] = [
-  {
+  pause({
     slug: "grid-1",
     /*
       Trading stopped on 23 Sep; on 9 Dec it came off the market altogether.
       Selling a grid plan while its own grid stood still read as a job we had
       left behind, and five grid agents built by others are hireable.
+
+      The reason carries no figure and no other date: it once said "lost
+      $0.057" and "on 11 Sep" beside a performance section reading "+$0.1006,
+      beat holding", and three pages gave three pause dates (13 Dec). The
+      window's result is lib/market/performance gridRecord's, and the date
+      is `since`.
     */
     scope: "all",
     since: "2026-09-23",
-    reason:
-      "Paused by us: over its trading window on 11 Sep (55 minutes, 5 fills, 1 round trip) it lost $0.057 to simply holding, almost all of it gas on very small trades. It is off the market until a new window beats holding, and the losing record stays public on What failed.",
+    why: "its trading window lost to simply holding, almost all of it to gas on very small trades. It is off the market until a new window beats holding, and the losing record stays public on What failed.",
     short: "Paused: lost to holding",
-  },
+  }),
 ];
 
 export const pauseForSlug = (slug: string): Pause | null => PAUSED.find((p) => p.slug === slug) ?? null;

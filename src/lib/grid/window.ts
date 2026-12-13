@@ -14,8 +14,13 @@
  *     open sells. Each close is a round trip; it wins when its profit is more
  *     than the gas of the fills that made it.
  *   - Profit is against doing nothing with the same tokens: the grid's
- *     realised gains, plus open lots marked at the current pool price, minus
- *     all gas. Drawdown is the largest fall in that figure from its high.
+ *     realised gains, plus open lots marked at the price of the window's last
+ *     fill, minus all gas. Drawdown is the largest fall in that figure from
+ *     its high. Marked at the pool's price of the day instead, the window
+ *     Grid-1 stopped trading in on 11 Sep read "lost $0.057 to holding" then
+ *     and "+$0.10, beat holding" in December, on BNB's move alone, with no
+ *     fill since; its own page printed both at once (13 Dec). The figure is
+ *     what the window did, and it only moves when a new fill lands.
  *   - Gas is what the chain charged the transaction that carried each fill
  *     (gas used times effective price). The relay's fee is that plus its
  *     margin, so this understates cost slightly, and says so.
@@ -36,7 +41,7 @@
 import { parseAbiItem, type Address, type Hex, type PublicClient } from "viem";
 import { logClients } from "@/lib/chain/market";
 import { bscClient } from "@/lib/chain/rpc";
-import { SWAP_BOUND, USDT, WBNB_USDT_POOL } from "@/lib/chain/leash";
+import { SWAP_BOUND, USDT } from "@/lib/chain/leash";
 import { memo } from "@/lib/cache";
 import { snapshot, store, warm } from "@/lib/data/snapshots";
 
@@ -46,7 +51,6 @@ export const SWAP_BOUND_DEPLOY_BLOCK = 121_188_454n;
 const SWAPPED = parseAbiItem(
   "event Swapped(address indexed tokenIn, address indexed tokenOut, uint256 amountIn, uint256 amountOut)",
 );
-const SLOT0 = parseAbiItem("function slot0() view returns (uint160,int24,uint16,uint16,uint16,uint32,bool)");
 const CHUNK = 5_000n;
 /** Chunk queries in flight at once. Small, because the provider is a public one. */
 const PARALLEL = 4;
@@ -91,10 +95,11 @@ export interface GridWindow {
   realisedUsd: number;
   unrealisedUsd: number;
   gasUsd: number;
-  /** Against doing nothing, net of gas. */
+  /** Against doing nothing, net of gas, open lots marked at the window's last fill. */
   pnlUsd: number;
   maxDrawdownUsd: number;
   openWbnb: number;
+  /** The price open lots are marked at: the window's last fill's. Null before any fill. */
   markPrice: number | null;
   window: { start: string | null; end: string | null; hours: number | null };
   verify: string;
@@ -218,8 +223,9 @@ async function toFills(logs: SwappedLog[], client: PublicClient): Promise<Fill[]
 
 type Lot = { side: "long" | "short"; qty: number; orig: number; price: number; tx: Hex; gasUsd: number };
 
-/** The accounting above, over a list of fills and a mark price. Pure. */
-function build(fills: Fill[], toBlock: number, mark: number | null): GridWindow {
+/** The accounting above, over a list of fills, open lots marked at the last fill. Pure, for tests. */
+export function build(fills: Fill[], toBlock: number): GridWindow {
+  const mark = fills.length ? fills[fills.length - 1]!.price : null;
   const lots: Lot[] = [];
   const roundTrips: RoundTrip[] = [];
   let realised = 0;
@@ -281,6 +287,15 @@ function build(fills: Fill[], toBlock: number, mark: number | null): GridWindow 
   };
 }
 
+/**
+ * A stored reading's figures worked out again from its own fills, by the
+ * accounting above: a reading stored before the mark moved to the last fill
+ * reads the same as one stored after. Pure.
+ */
+export function atClose(g: GridWindow): GridWindow {
+  return { ...build(g.fills, g.toBlock), readAt: g.readAt };
+}
+
 /** The last stored reading, if it is a prefix of this window. */
 async function storedReading(): Promise<GridWindow | null> {
   await warm(["grid-window"]).catch(() => undefined);
@@ -294,31 +309,25 @@ async function storedReading(): Promise<GridWindow | null> {
 
 async function readUncached(opts: { fromScratch?: boolean } = {}): Promise<GridWindow> {
   const client = bscClient();
-  const [base, head, slot] = await Promise.all([
-    opts.fromScratch ? null : storedReading(),
-    client.getBlockNumber(),
-    client.readContract({ address: WBNB_USDT_POOL, abi: [SLOT0], functionName: "slot0" }).catch(() => null),
-  ]);
-  const sqrt = slot ? Number((slot as readonly unknown[])[0] as bigint) / 2 ** 96 : 0;
-  const mark = sqrt > 0 ? 1 / (sqrt * sqrt) : null;
+  const [base, head] = await Promise.all([opts.fromScratch ? null : storedReading(), client.getBlockNumber()]);
 
   let cursor = base ? BigInt(base.toBlock) - REREAD + 1n : SWAP_BOUND_DEPLOY_BLOCK;
   if (cursor < SWAP_BOUND_DEPLOY_BLOCK) cursor = SWAP_BOUND_DEPLOY_BLOCK;
-  // A provider behind the stored reading: nothing new to read, so re-mark it.
-  if (base && cursor > head) return build(base.fills, base.toBlock, mark);
+  // A provider behind the stored reading: nothing new to read, so its figures are worked out again as they stand.
+  if (base && cursor > head) return build(base.fills, base.toBlock);
 
   let fills = (base?.fills ?? []).filter((f) => BigInt(f.block) < cursor);
   let latest: GridWindow | null = null;
   while (cursor <= head) {
     const end = cursor + CHUNK * STRETCH - 1n > head ? head : cursor + CHUNK * STRETCH - 1n;
     fills = fills.concat(await toFills(await swappedLogs(cursor, end), client));
-    latest = build(fills, Number(end), mark);
+    latest = build(fills, Number(end));
     // A read from scratch is how the stored reading gets checked; it must not
     // replace that reading, stretch by stretch, with a shorter one as it runs.
     if (!opts.fromScratch) await store("grid-window", latest, latest.readAt).catch(() => undefined);
     cursor = end + 1n;
   }
-  return latest ?? build(fills, Number(head), mark);
+  return latest ?? build(fills, Number(head));
 }
 
 /**

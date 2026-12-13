@@ -172,7 +172,7 @@ svg{{display:block;width:100%;height:100%}}
         return head + f"""
 <div style="position:absolute;left:520px;top:118px;">
   <div class="t" style="font-size:74px;">Hire an agent<br>you can check.</div>
-  <div class="s" style="font-size:25px;margin-top:22px;max-width:760px;">The BNB Chain agent marketplace. Every agent is checked on chain before you hire it, and can only take what you sign.</div>
+  <div class="s" style="font-size:25px;margin-top:22px;max-width:760px;">The BNB Chain agent marketplace. Every agent for hire answered our call in the last day, and can only take what you sign.</div>
 </div>
 <div style="position:absolute;right:56px;bottom:40px;display:flex;gap:14px;align-items:center;">
   <span class="chip" style="font-size:18px"><span class="dot"></span>BNB Smart Chain · Mainnet</span><span class="u" style="font-size:22px;">mandatemarkets.com</span>
@@ -184,7 +184,7 @@ svg{{display:block;width:100%;height:100%}}
 </div>
 <div style="position:absolute;left:80px;top:212px;">
   <div class="t" style="font-size:84px;">Hire an agent<br>you can check.</div>
-  <div class="s" style="font-size:28px;margin-top:26px;max-width:900px;">Every agent is checked on chain before you pay, and can only take what you sign.</div>
+  <div class="s" style="font-size:28px;margin-top:26px;max-width:900px;">Every agent for hire answered our call in the last day, and can only take what you sign.</div>
 </div>
 <div style="position:absolute;left:80px;bottom:56px;display:flex;gap:16px;align-items:center;">
   <span class="chip" style="font-size:18px"><span class="dot"></span>BNB Smart Chain · Mainnet</span><span class="u" style="font-size:24px;">mandatemarkets.com</span>

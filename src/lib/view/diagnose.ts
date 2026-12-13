@@ -20,20 +20,28 @@ export interface FixersView {
   total: number;
   /** Answering in an agent protocol, hireable or not. */
   answering: number;
+  /** Ours, at work on this wallet and unable to act there now (lib/diagnose/held): not recommended, and said why. */
+  held: { tokenId: string; name: string; reason: string }[];
 }
 
-export function viewFixers(needed: Category[], counts: { byTokenId?: Map<string, number>; settled?: Parameters<typeof listings>[1]; delivery?: Parameters<typeof listings>[2] } | null, per = 3): FixersView[] {
+export function viewFixers(
+  needed: Category[],
+  counts: { byTokenId?: Map<string, number>; settled?: Parameters<typeof listings>[1]; delivery?: Parameters<typeof listings>[2] } | null,
+  per = 3,
+  held: ReadonlyMap<string, string> = new Map(),
+): FixersView[] {
   const f = fixture<{ data: MarketSearch }>("market-ready.json");
   if (f) {
     return needed.map((category) => {
       const all = f.data.agents.filter((a) => a.job === category && a.hireable);
-      return { category, hireable: all.slice(0, per), total: all.length, answering: all.length };
+      return { category, hireable: all.slice(0, per), total: all.length, answering: all.length, held: [] };
     });
   }
-  return agentsFor(needed, listings(counts?.byTokenId, counts?.settled, counts?.delivery), per).map((g) => ({
+  return agentsFor(needed, listings(counts?.byTokenId, counts?.settled, counts?.delivery), per, held).map((g) => ({
     category: g.category,
     hireable: g.hireable.map((l) => card(l)),
     total: g.total,
     answering: g.answering,
+    held: g.held,
   }));
 }

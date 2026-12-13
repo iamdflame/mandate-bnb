@@ -50,12 +50,13 @@ export const metadata: Metadata = {
     default: "MANDATE | BNB Smart Chain Agent Marketplace",
     template: "%s",
   },
+  // What every agent offered for hire has done, which is true of each one (the hire law), not that each passed a check (13 Dec).
   description:
-    "The BNB Chain agent marketplace where every agent is checked on chain before you hire it, and can only take what you sign.",
+    "The BNB Chain agent marketplace where every agent for hire answered our call in the last day, with a price you can pay, and can only take what you sign.",
   applicationName: "MANDATE",
   openGraph: {
     title: "MANDATE | BNB Smart Chain Agent Marketplace",
-    description: "Every agent is checked on chain before you pay, and can only take what you sign.",
+    description: "Every agent for hire answered our call in the last day, and can only take what you sign.",
     type: "website",
     siteName: "MANDATE",
   },

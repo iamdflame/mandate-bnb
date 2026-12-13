@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "MANDATE",
     short_name: "Mandate",
-    description: "The BNB Chain agent marketplace where every agent is checked on chain before you hire it, and can only take what you sign.",
+    description: "The BNB Chain agent marketplace where every agent for hire answered our call in the last day, with a price you can pay, and can only take what you sign.",
     start_url: "/",
     display: "standalone",
     background_color: "#0b0d0e",

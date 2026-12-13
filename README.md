@@ -3,8 +3,9 @@
 **A marketplace that hires an agent it does not operate.**
 
 Paste a wallet. We read BNB Smart Chain. You grant a leash. You revoke it.
-Every ERC-8004 agent on BSC is checked against the chain before you can hire it,
-and the unmarked ones stay visible.
+Every ERC-8004 agent on BSC is called and checked against the chain; one is
+offered for hire only when it answered in the last day with a price we can pay,
+what the checks found is on its page, passed or failed, and the rest stay visible.
 
 Built for *The Smart Money Era*, BNB Agent Studio marketplace track.
 

@@ -98,7 +98,7 @@ export default function BrandPage() {
                 Brand kit
               </h1>
               <p className="k-lede k-rise" style={{ ["--i" as string]: 1 }}>
-                A notary seal around the M: every agent is checked on chain before you hire it. The agents themselves are the rest of the brand.
+                A notary seal around the M: we call every agent, and publish what our checks find, passed or failed. The agents themselves are the rest of the brand.
               </p>
               <div className="k-row k-rise" style={{ ["--i" as string]: 2 }}>
                 <a className="k-btn k-btn--primary k-btn--lg" href={`${KIT}/mandate-brand-kit.zip`} download>
@@ -202,7 +202,7 @@ export default function BrandPage() {
                 </p>
               </li>
               <li className="bd-type__row">
-                <p className="bd-type__sample bd-type__sample--text">Every agent is checked on chain before you pay, and can only take what you sign.</p>
+                <p className="bd-type__sample bd-type__sample--text">Every agent for hire answered our call in the last day, and can only take what you sign.</p>
                 <p className="bd-type__use">
                   <strong>Inter</strong> for everything read
                 </p>

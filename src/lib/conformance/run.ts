@@ -22,7 +22,7 @@ import { listings, type Listing } from "@/lib/market/listing";
 import { hirePath } from "@/lib/market/hire-law";
 import { listPaidCalls } from "@/lib/market/paid-calls";
 import { gridTask, taskFor } from "@/lib/escrow/task";
-import { tryFree } from "@/lib/escrow/a2a";
+import { NoFreeAnswer, previewOnly, tryFree } from "@/lib/escrow/a2a";
 import { withTimeout } from "@/lib/cache";
 import { store, warm } from "@/lib/data/snapshots";
 import { warmRegistry } from "@/lib/registry/tail";
@@ -153,7 +153,18 @@ async function answerOf(l: Listing, ref: Reference, calls: Awaited<ReturnType<ty
     const task = l.category === "grid-trading" && ref.grid
       ? taskFor("grid-trading", l.name, { lower: String(ref.grid.lower), upper: String(ref.grid.upper), capital: String(ref.grid.capital) })
       : taskFor(l.category ?? null, l.name, { wallet: DEMO_ADDRESS as Address });
-    return { source: "free call", answer: await tryFree(l.escrowQuote.a2a, task) };
+    try {
+      return { source: "free call", answer: await tryFree(l.escrowQuote.a2a, task) };
+    } catch (e) {
+      /*
+        Its free endpoint has no work to give: only a paid job carries it. That
+        is a seller of escrowed jobs, not an answer that failed our check; it
+        used to be recorded as "unreadable" with our own malformed request's
+        "unknown skill: undefined" as its answer (13 Dec).
+      */
+      if (e instanceof NoFreeAnswer) return { untested: `it sells its work only as a paid escrowed job (${e.short}); our paid check has not bought its answer yet` };
+      throw e;
+    }
   }
   // A pay-per-call seller: the answer to our last daily test purchase, when it was about the same account and recent.
   const last = calls.find((c) => c.tokenId === l.tokenId && c.paid && c.delivered);
@@ -193,9 +204,22 @@ export async function runConformance(opts: { budgetMs: number }): Promise<string
     done.push(`#${l.tokenId} ${verdict}`);
   }
   // The latest verdict per agent, small enough for every listing to read without a query.
-  const summary = Object.fromEntries([...(await latestConformance()).values()].map((r) => [r.tokenId, { verdict: r.verdict, at: r.at }]));
+  const summary = Object.fromEntries([...(await latestConformance()).values()].map((r) => [r.tokenId, { verdict: r.verdict, at: r.at, source: r.source, free: freeWork(r) }]));
   await store("conformance", summary);
   return done.join("; ") || "nothing due";
+}
+
+/**
+ * Whether a check's answer came free from the agent and was its work: what
+ * "Try free" may offer. An error, a preview of the paid job, or a server with
+ * nothing free to give is not. Read from the stored answer as well as the
+ * verdict, so a preview judged as an answer before previews were told apart
+ * (Brinkwatch, 13 Dec) stops counting at the next pass, not at its own next
+ * check. Pure, for tests.
+ */
+export function freeWork(r: Pick<Latest, "source" | "verdict" | "excerpt">): boolean {
+  if (r.source !== "free call" || r.verdict === "unreadable" || r.verdict === "untested") return false;
+  return !r.excerpt || (previewOnly(r.excerpt) === null && errorOnly(r.excerpt) === null);
 }
 
 export interface Latest {

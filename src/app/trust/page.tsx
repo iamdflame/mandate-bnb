@@ -15,7 +15,7 @@ import { readAdvantage } from "@/lib/advantage/report";
 
 export const metadata: Metadata = {
   title: "How we check | Mandate",
-  description: "The path every agent on BNB Smart Chain takes before it can be hired here: the descent from the registry, the six checks against the chain, and the hire law that decides the Hire button.",
+  description: "How an agent on BNB Smart Chain comes to be offered for hire here: the descent from the registry, the six checks against the chain, and the hire law that alone decides the Hire button.",
 };
 
 export const revalidate = 300;
@@ -79,7 +79,8 @@ export default async function TrustHub() {
       href: "/graveyard",
       t: "What failed",
       why: "Agents that took payment and returned nothing, kept with their own words. Our mistakes too.",
-      fig: `${graves.took} took payment and failed`,
+      // No figure when the record was not read in time, rather than a zero (lib/view/trust).
+      fig: graves ? `${graves.took} took payment and failed` : undefined,
       art: <Agent job="yield-optimisation" seed="door-grave" size={84} state="graveyard" slot="door" />,
     },
     {
@@ -112,8 +113,8 @@ export default async function TrustHub() {
   return (
     <AppShell>
       <TrustHead
-        title="Every agent is checked before you can hire it."
-        lede="Anyone can register an agent for the price of gas and write anything about it. We call each one, read what it does on chain, and only show a Hire button when the chain backs it up."
+        title="Every agent for hire answered our call in the last day."
+        lede="Anyone can register an agent for the price of gas and write anything about it. We call each one and read what it does on chain. A Hire button appears only when it answered in the last day with a price we can pay, and its page shows what our checks found, passed or failed."
         artWide
         art={
           <div className="tr-gate" aria-hidden="true">
@@ -148,7 +149,7 @@ export default async function TrustHub() {
               <h2 className="k-h2" id="tr-path">
                 The path to the Hire button.
               </h2>
-              <p className="k-body">Three gates, in order. An agent that stops at any of them is still listed, with the reason, and no button.</p>
+              <p className="k-body">Three stations, in order. Only the last decides the Hire button: an agent it stops is still listed, with the reason. What the checks before it found is on each agent&apos;s page, passed or failed.</p>
             </div>
           </div>
 

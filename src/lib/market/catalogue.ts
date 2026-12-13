@@ -20,8 +20,9 @@ import { isOurs } from "@/lib/market/judge";
 import { assayFor } from "@/lib/market/assays";
 import { intentOf, type Intent } from "@/lib/market/intent";
 import { SPONSORED } from "@/lib/market/sponsored-targets";
-import { outsideDelivered } from "@/lib/escrow/kernel-record";
+import { kernelRecordFor, kernelRecordsRead, outsideDelivered } from "@/lib/escrow/kernel-record";
 import { houseSlug } from "@/lib/market/performance";
+import { workView, type WorkView } from "@/lib/view/agent";
 
 export type Sort = "recommended" | "recent" | "fastest" | "price" | "activity" | "evidence" | "newest";
 
@@ -34,7 +35,7 @@ export const SORTS: { id: Sort; label: string; how: string }[] = [
   { id: "recommended", label: "Recommended", how: "Hireable now first, then those that have delivered a paid job for a buyer outside MANDATE (read from BNB's escrow), then passed MANDATE checks, then reachable, priced on a rail we can pay, how clearly it matches the job, and past hires. Agents whose last paid work failed come last. Our own agents never outrank an equal agent we do not run." },
   { id: "recent", label: "Recently active", how: "Answered our most recent check first." },
   { id: "fastest", label: "Fastest", how: "Quickest answer to our last call. Agents that did not answer come last." },
-  { id: "price", label: "Lowest price", how: "Cheapest published price in dollar stablecoins. Unpriced agents come last." },
+  { id: "price", label: "Lowest price", how: "Cheapest price to hire, in dollars, as each card shows it. Agents without one come last." },
   { id: "activity", label: "Most activity", how: "Paid work delivered through this marketplace, then registry reviews, then mandates held." },
   { id: "evidence", label: "Most evidence", how: "Most checks proven against the chain, then settled work." },
   { id: "newest", label: "Newest", how: "Most recently registered on ERC-8004." },
@@ -88,7 +89,8 @@ export interface Query {
   max: number | null;
   // protocol and execution
   proto: string | null;
-  rail: "x402" | "job" | null;
+  /** How you pay, as the card's options name it: a paid answer, an escrowed ERC-8183 job, or a job with capital here (/jobs links to "job"). */
+  rail: "x402" | "escrow" | "job" | null;
 }
 
 export const EMPTY: Query = {
@@ -147,7 +149,7 @@ export function parseQuery(sp: Params): Query {
     priced: flag("priced"),
     max: max === 0.05 || max === 0.1 ? max : null,
     proto: one("proto")?.slice(0, 40) ?? null,
-    rail: rail === "x402" || rail === "job" ? rail : null,
+    rail: rail === "x402" || rail === "escrow" || rail === "job" ? rail : null,
   };
 }
 
@@ -188,12 +190,29 @@ export const PRED = {
     return applicable.length > 0 && applicable.filter((x) => x.verdict === "pass").length >= Math.ceil(applicable.length / 2);
   },
   reviewed: (l: Listing) => l.reviews > 0,
-  settled: (l: Listing) => l.settled > 0,
-  // A price we can show, read from its own 402. Agents that only say they
-  // charge are not "priced" here: a filter called Price published that
-  // returns "price not read yet" would be the shop lying about its shelf.
+  /*
+    The filters below say what the cards say, from the same hire law and the
+    same paid-work line. They used to count other things under the cards'
+    words: "Escrowed job (ERC-8183) 3" counted jobs with capital (the "job"
+    rail, still /jobs' link) while most ready cards offered an escrowed job,
+    "Has settled history 27" counted our own paid tests the cards call "no
+    outside buyer yet", and "Per answer" counted agents that only declared a
+    price (13 Dec).
+  */
+  // Its card's paid work: delivered for buyers outside MANDATE (lib/view/agent workView "proven").
+  settled: (l: Listing) => workOf(l).state === "proven",
+  // A price read from its own 402, hireable or not: the funnel's "can be paid here" stage.
   priced: (l: Listing) => Boolean(l.quote),
-  x402: (l: Listing) => Boolean(l.quote) || l.declaresPayment,
+  // Its card shows a price we can pay: hireable, leading with an escrowed job or a paid answer.
+  payable: (l: Listing) => {
+    const r = primaryRail(hirePath(l));
+    return r?.kind === "escrow" || r?.kind === "x402";
+  },
+  // A paid answer the hire law offers (x402), as the card's options list it.
+  x402: (l: Listing) => hirePath(l).rails.some((r) => r.kind === "x402"),
+  // An escrowed ERC-8183 job the hire law offers, as the card's options list it.
+  escrowed: (l: Listing) => hirePath(l).rails.some((r) => r.kind === "escrow"),
+  // A job with capital in this market (MandateMarket): /jobs and the funnel.
   job: (l: Listing) => hirePath(l).rails.some((r) => r.kind === "mandate"),
   tryFree: (l: Listing) => tryFreeKind(l) !== null,
   // What /ask puts its question to: a free answer that costs nobody anything (ours, or a seller's own).
@@ -206,7 +225,7 @@ export const PRED = {
 /**
  * Whether a buyer can try it before paying, and how: we pay for a call to it
  * (sponsored), it is one of ours (its own service answers free), or it is an
- * outside seller on BNB's SDK whose free answer our last check could read.
+ * outside seller on BNB's SDK whose free call gave our last check its work.
  * The drawer offers exactly these (components/x/offer).
  */
 export function tryFreeKind(l: Listing, v: HireVerdict = hirePath(l)): "sponsored" | "house" | "sdk" | null {
@@ -214,8 +233,21 @@ export function tryFreeKind(l: Listing, v: HireVerdict = hirePath(l)): "sponsore
   if (SPONSORED[l.tokenId]) return "sponsored";
   const escrow = v.rails.some((r) => r.kind === "escrow");
   if (escrow && houseSlug(l.tokenId)) return "house";
-  if (escrow && !houseSlug(l.tokenId) && l.escrowQuote?.kind === "sdk" && l.checked?.verdict !== "unreadable") return "sdk";
+  if (escrow && !houseSlug(l.tokenId) && l.escrowQuote?.kind === "sdk" && freeAnswers(l.checked)) return "sdk";
   return null;
+}
+
+/**
+ * Whether an outside seller's free call gave real work at our last check
+ * (lib/conformance/run freeWork), so "Try free" shows an answer. Brinkwatch
+ * was offered it while its free call returned only how to fund a job (13 Dec).
+ * Never checked is not offered: we do not know it answers. A summary written
+ * before the check recorded this holds the verdict alone, and is read by the
+ * old rule until the next hourly pass rewrites it.
+ */
+export function freeAnswers(c: Listing["checked"] | undefined): boolean {
+  if (!c) return false;
+  return c.free ?? c.verdict !== "unreadable";
 }
 
 /** What hiring it costs in dollars, on the rail Hire uses: an escrowed job's $U budget, else its per-call price. */
@@ -223,6 +255,23 @@ export function hirePriceUsd(l: Listing, v: HireVerdict = hirePath(l)): number |
   const r = primaryRail(v);
   if (r?.kind === "escrow") return Number(r.wei) / 1e18;
   return l.usdPrice;
+}
+
+/** The dollar price its card shows, which only a hireable card shows; null otherwise. */
+export function cardPriceUsd(l: Listing, v: HireVerdict = hirePath(l)): number | null {
+  return v.ok ? hirePriceUsd(l, v) : null;
+}
+
+/** The price filters: its card's price is at most `max` dollars. */
+export const underPrice = (l: Listing, max: number): boolean => {
+  const p = cardPriceUsd(l);
+  return p !== null && p <= max;
+};
+
+/** Its paid work in one line, as its card and every surface state it (lib/view/agent). */
+export function workOf(l: Listing): WorkView {
+  const kernel = l.kernel ?? kernelRecordFor(l.tokenId, l.escrowQuote?.provider);
+  return workView({ kernel, work: l.work ?? null, deliveredIn: l.deliveredIn ?? null, kernelRead: kernelRecordsRead() });
 }
 
 /** Failures on record, which sink an agent below every other one we cannot hire. */
@@ -260,10 +309,11 @@ export function applyQuery(all: Listing[], q: Query): Result {
     if (q.assayed && !PRED.assayed(l)) return false;
     if (q.reviewed && !PRED.reviewed(l)) return false;
     if (q.settled && !PRED.settled(l)) return false;
-    if (q.priced && !PRED.priced(l)) return false;
-    if (q.max !== null && !(l.usdPrice !== null && l.usdPrice <= q.max)) return false;
-    if (q.proto && !l.protocols.some((p) => p.toLowerCase() === q.proto!.toLowerCase())) return false;
+    if (q.priced && !PRED.payable(l)) return false;
+    if (q.max !== null && !underPrice(l, q.max)) return false;
+    if (q.proto && !l.protocols.some((p) => p.trim().toLowerCase() === q.proto!.trim().toLowerCase())) return false;
     if (q.rail === "x402" && !PRED.x402(l)) return false;
+    if (q.rail === "escrow" && !PRED.escrowed(l)) return false;
     if (q.rail === "job" && !PRED.job(l)) return false;
     return true;
   });
@@ -282,7 +332,8 @@ export function applyQuery(all: Listing[], q: Query): Result {
     fastest: (a, b) =>
       Number(!a.probe?.answered) - Number(!b.probe?.answered) ||
       (a.probe?.latencyMs ?? 9e9) - (b.probe?.latencyMs ?? 9e9),
-    price: (a, b) => (a.usdPrice ?? 9e9) - (b.usdPrice ?? 9e9) || b.readiness - a.readiness,
+    // The price its card shows, so the order reads right down the page.
+    price: (a, b) => (cardPriceUsd(a, verdict(a)) ?? 9e9) - (cardPriceUsd(b, verdict(b)) ?? 9e9) || b.readiness - a.readiness,
     evidence: (a, b) => (b.checksPassed ?? -1) - (a.checksPassed ?? -1) || b.settled - a.settled || b.reviews - a.reviews,
     recent: (a, b) =>
       Number(!a.probe?.answered) - Number(!b.probe?.answered) || Date.parse(b.probe?.at ?? "0") - Date.parse(a.probe?.at ?? "0"),
@@ -329,14 +380,43 @@ export function spreadOurs<T>(list: readonly T[], isOurs: (x: T) => boolean, tie
   return out;
 }
 
-/** The protocols agents declare, most common first, for the filter rail. */
+/**
+ * The protocols agents declare, most common first, for the filter rail. One
+ * protocol however its cards spell it ("Web 259" and "web 1" were listed as two,
+ * 13 Dec), named the way most of them write it, each agent counted once: the
+ * filter matches without case, so its count does too.
+ */
 export function topProtocols(all: Listing[], n = 8): { name: string; count: number }[] {
-  const counts = new Map<string, number>();
-  for (const l of all) for (const p of l.protocols) counts.set(p, (counts.get(p) ?? 0) + 1);
-  return [...counts.entries()]
-    .map(([name, count]) => ({ name, count }))
+  const by = new Map<string, { agents: number; spellings: Map<string, number> }>();
+  for (const l of all) {
+    const seen = new Set<string>();
+    for (const raw of l.protocols) {
+      const p = raw.trim();
+      const key = p.toLowerCase();
+      if (!key) continue;
+      const entry = by.get(key) ?? by.set(key, { agents: 0, spellings: new Map() }).get(key)!;
+      entry.spellings.set(p, (entry.spellings.get(p) ?? 0) + 1);
+      if (!seen.has(key)) {
+        seen.add(key);
+        entry.agents += 1;
+      }
+    }
+  }
+  return [...by.values()]
+    // The commonest spelling, the first seen on a tie (the sort is stable).
+    .map((e) => ({ name: [...e.spellings.entries()].sort((a, b) => b[1] - a[1])[0]![0], count: e.agents }))
     .sort((a, b) => b.count - a.count)
     .slice(0, n);
+}
+
+/**
+ * The same question with the Filters panel cleared: its tab, job, search and
+ * order kept. The panel counts the cards this leaves, so each count is how
+ * many of the cards in view that filter keeps.
+ */
+export function withoutFilters(q: Query): Query {
+  const { category: _c, other: _o, q: _q, sort: _s, n: _n, view: _v, ...panel } = EMPTY;
+  return { ...q, ...panel };
 }
 
 export function isFiltered(q: Query): boolean {

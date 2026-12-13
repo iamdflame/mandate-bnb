@@ -11,7 +11,7 @@
 import { escrowQuoteMap } from "@/lib/data/probes";
 import { warm } from "@/lib/data/snapshots";
 import { findAgent } from "@/lib/data/agents";
-import { FreeRefused, tryFree } from "@/lib/escrow/a2a";
+import { FreeRefused, NoFreeAnswer, tryFree } from "@/lib/escrow/a2a";
 import { taskFor } from "@/lib/escrow/task";
 import { HOUSE_SERVICES, poolNow } from "@/lib/house/services";
 import { errorOnly } from "@/lib/conformance/run";
@@ -74,6 +74,8 @@ export async function tryAgent(tokenId: string, inputs: Record<string, string>, 
     answer = await tryFree(q.a2a, task);
   } catch (e) {
     const said = String((e as Error).message).slice(0, 160);
+    // Up, and with nothing free to give: its work comes with a paid job, and that is what it sells. Its own words are quoted whole.
+    if (e instanceof NoFreeAnswer) return { kind: "paid-only", task, reason: `It answers only paid jobs: ${e.message}.` };
     if (e instanceof FreeRefused) return { kind: "paid-only", task, reason: `It answered, and turned a free question down: "${said}"` };
     return { kind: "error", reason: `The agent did not answer just now: ${said}` };
   }
