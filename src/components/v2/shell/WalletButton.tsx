@@ -1,40 +1,45 @@
 "use client";
 
+import Link from "next/link";
 import OpenInWallet from "@/components/x/OpenInWallet";
 import { PasskeyPanel, PasskeyStart } from "@/components/x/Passkey";
 import { useEffect, useRef, useState } from "react";
 import { useWallet, fmtBnb } from "@/lib/chain/wallet";
 import { marketChain } from "@/lib/chain/market";
+import { chainName, ownHires } from "@/lib/view/desk";
 
 /**
  * The wallet control, in the header, on every page.
  *
  * Disconnected, it says what to do next: get a wallet, or connect one.
  * Connected, it is a button that opens a small panel with the full address,
- * the network and balance, a way to switch network when needed, and a way to
- * disconnect. It used to be a label with nothing behind it, so a person who
- * had connected had no way to stop the site reading their wallet.
+ * the network and balance, the way to this wallet's desk, a way to switch
+ * network when needed, and a way to disconnect. It used to be a label with
+ * nothing behind it, so a person who had connected had no way to stop the
+ * site reading their wallet.
  *
  * The panel is a native disclosure, so it opens with scripting off; with
  * scripting on it also closes on an outside click and on Escape.
  */
-/** The network a wallet is on, in words a person recognises. */
-const CHAINS: Record<number, string> = { 1: "Ethereum", 10: "OP Mainnet", 97: "BNB testnet", 137: "Polygon", 204: "opBNB", 8453: "Base", 42161: "Arbitrum" };
-const chainName = (id: number | null) => (id === null ? "Unknown network" : `${CHAINS[id] ?? "Another network"}, chain ${id}`);
-
 export default function WalletButton() {
   const { address, ready, available, chainId, balanceWei, connect, connectError, switchChain, disconnect } = useWallet();
   const ref = useRef<HTMLDetailsElement>(null);
   const [copied, setCopied] = useState(false);
-  // Set and Earn, as far as the chain shows it: different agents this wallet hired here and on other marketplaces. Read when the panel opens.
-  const [quest, setQuest] = useState<{ hires: number; of: number } | null>(null);
-  const readQuest = () => {
+  /*
+    This wallet's own hires, from the record the desk lists them from, read
+    when the panel opens. It used to show the closed Set and Earn campaign's
+    count, "0 different agents hired" for a wallet with 24 hires (13 Dec). A
+    record read in part (the API answers 503) is not a count, so the line
+    falls back to words rather than a smaller number.
+  */
+  const [hires, setHires] = useState<{ of: string; n: number } | null>(null);
+  const readHires = () => {
     if (!address) return;
-    fetch(`/api/v1/quest/${address}`, { cache: "no-store" })
+    const of = address.toLowerCase();
+    fetch(`/api/v1/wallets/${address}/hires`, { cache: "no-store" })
       .then((r) => r.json())
-      // A partial answer (503) keeps the last count rather than showing none.
-      .then((j) => (j?.ok ? setQuest({ hires: Number(j?.data?.across?.agents ?? j?.data?.here?.hires ?? 0), of: Number(j?.data?.campaign?.hires ?? 3) }) : undefined))
-      .catch(() => undefined);
+      .then((j) => setHires(j?.ok ? { of, n: ownHires((j.data?.hires ?? []) as { sponsored: boolean }[]).length } : null))
+      .catch(() => setHires(null));
   };
 
   useEffect(() => {
@@ -65,13 +70,13 @@ export default function WalletButton() {
   */
   if (!available) {
     return (
-      <details className="m-wallet" ref={ref}>
-        <summary className="k-btn k-btn--sm k-btn--primary">Connect wallet</summary>
-        <div className="m-wallet__panel">
-          <p className="m-label">No wallet found</p>
-          <p className="m-small">
-            This browser has no wallet extension. You can browse, compare and even try some agents for free without
-            one. You only need a wallet at the moment you pay.
+      <details className="k-wallet" ref={ref}>
+        {/* A secondary button: each page keeps its one primary for its own action (13 Dec). */}
+        <summary className="k-btn k-btn--sm k-wallet__go">Connect wallet</summary>
+        <div className="k-wallet__panel">
+          <p className="k-label">No wallet found</p>
+          <p className="k-small">
+            This browser has no wallet extension. You can browse, compare and even try some agents for free without one. You only need a wallet at the moment you pay.
           </p>
           <PasskeyStart />
           <OpenInWallet label="On a phone? Open this page in your wallet app" />
@@ -85,13 +90,13 @@ export default function WalletButton() {
 
   if (!address) {
     return (
-      <span className="x-conn">
-        <button className="k-btn k-btn--sm k-btn--primary" onClick={() => void connect().catch(() => undefined)} type="button">
+      <span className="k-wallet__conn">
+        <button className="k-btn k-btn--sm k-wallet__go" onClick={() => void connect().catch(() => undefined)} type="button">
           Connect wallet
         </button>
         {/* A press that came to nothing says why, where it was pressed: it used to fail in silence. */}
         {connectError ? (
-          <span className="x-conn__err" role="alert">
+          <span className="k-wallet__err" role="alert">
             {connectError}
           </span>
         ) : null}
@@ -101,6 +106,10 @@ export default function WalletButton() {
 
   const short = `${address.slice(0, 6)}…${address.slice(-4)}`;
   const explorer = marketChain.blockExplorers?.default?.url ?? "https://bscscan.com";
+  const count = hires && hires.of === address.toLowerCase() ? hires.n : null;
+  const close = () => {
+    if (ref.current) ref.current.open = false;
+  };
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(address);
@@ -112,22 +121,17 @@ export default function WalletButton() {
   };
 
   return (
-    <details className="m-wallet" ref={ref} onToggle={(e) => (e.currentTarget.open ? readQuest() : undefined)}>
-      <summary
-        className={`k-btn k-btn--sm m-wallet__chip${ready ? "" : " m-wallet__chip--warn"}`}
-        aria-label={`Wallet ${short}${ready ? "" : ", wrong network"}. Open the wallet menu`}
-      >
-        <span className={`m-dot ${ready ? "m-dot--live" : "m-dot--cold"}`} />
-        <span className="m-mono">{short}</span>
-        <span className="m-hide-sm m-note" style={{ color: "inherit" }}>
-          {ready ? `${fmtBnb(balanceWei)} BNB` : "wrong network"}
-        </span>
+    <details className="k-wallet" ref={ref} onToggle={(e) => (e.currentTarget.open ? readHires() : undefined)}>
+      <summary className={`k-btn k-btn--sm k-wallet__chip${ready ? "" : " k-wallet__chip--warn"}`} aria-label={`Wallet ${short}${ready ? "" : ", wrong network"}. Open the wallet menu`}>
+        <span className={`k-dot ${ready ? "k-dot--live" : "k-dot--warn"}`} aria-hidden="true" />
+        <span className="k-mono">{short}</span>
+        <span className="k-wallet__bal">{ready ? `${fmtBnb(balanceWei)} BNB` : "wrong network"}</span>
       </summary>
 
-      <div className="m-wallet__panel">
-        <p className="m-label">Connected wallet</p>
-        <p className="m-mono m-wallet__addr">{address}</p>
-        <div className="m-wallet__row">
+      <div className="k-wallet__panel">
+        <p className="k-label">Connected wallet</p>
+        <p className="k-mono k-wallet__addr">{address}</p>
+        <div className="k-wallet__row">
           <button type="button" className="k-btn k-btn--sm" onClick={() => void copy()}>
             {copied ? "Copied" : "Copy address"}
           </button>
@@ -136,7 +140,7 @@ export default function WalletButton() {
           </a>
         </div>
 
-        <dl className="m-wallet__facts">
+        <dl className="k-wallet__facts">
           <div>
             <dt>Network</dt>
             <dd>{ready ? marketChain.name : chainName(chainId)}</dd>
@@ -147,18 +151,15 @@ export default function WalletButton() {
           </div>
         </dl>
 
-        {/* Set and Earn closed on 5 Nov: what is left to show is this wallet's own hires, on the desk. */}
-        <a className="m-wallet__quest" href="/desk">
-          <span className="m-label">Your hires</span>
-          <span>{quest ? `${quest.hires} different ${quest.hires === 1 ? "agent" : "agents"} hired` : "See them on your desk"}</span>
-        </a>
+        <Link className="k-wallet__desk" href="/desk" onClick={close}>
+          <span className="k-wallet__desk-t">Open my desk</span>
+          <span className="k-small">
+            {count === null ? "Your hires, leashes, approvals and jobs" : count === 0 ? "No hires from this wallet yet" : `${count} ${count === 1 ? "hire" : "hires"} from this wallet`}
+          </span>
+        </Link>
 
         {!ready ? (
-          <button
-            type="button"
-            className="k-btn k-btn--sm k-btn--primary k-btn--block"
-            onClick={() => void switchChain().catch(() => undefined)}
-          >
+          <button type="button" className="k-btn k-btn--sm k-btn--primary k-btn--block" onClick={() => void switchChain().catch(() => undefined)}>
             Switch to {marketChain.name}
           </button>
         ) : null}
@@ -175,9 +176,7 @@ export default function WalletButton() {
         >
           Disconnect
         </button>
-        <p className="m-note">
-          Disconnecting stops this site reading your wallet. It does not move funds or cancel anything you have signed.
-        </p>
+        <p className="k-small">Disconnecting stops this site reading your wallet. It does not move funds or cancel anything you have signed.</p>
       </div>
     </details>
   );

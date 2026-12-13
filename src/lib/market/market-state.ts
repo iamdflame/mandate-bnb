@@ -11,6 +11,7 @@
 import { MARKET_ADDRESS, marketClient } from "@/lib/chain/market";
 import { MANDATE_MARKET_V2_ABI } from "@/lib/chain/abiV2";
 import { readBook } from "@/lib/chain/book";
+import { getAgentIndex } from "@/lib/data/agents";
 
 export interface MarketBid {
   index: number;
@@ -30,6 +31,16 @@ export interface MarketMandate {
   state: number;
   principal: string;
   agent: string;
+  /**
+   * The ERC-8004 agent the agent wallet runs, by registration owner, the same
+   * match the hires API makes (lib/market/tracking): so the desk draws and
+   * names the agent, not the job. Null when no agent holds the job or its
+   * wallet runs no agent we have read.
+   */
+  agentTokenId: string | null;
+  agentName: string | null;
+  /** That agent's own category, so it is drawn in its own family wherever it appears, whatever the job. */
+  agentCategory: string | null;
   capitalWei: string;
   bondWei: string;
   epochsSettled: number;
@@ -91,6 +102,14 @@ export async function marketState(): Promise<MarketState> {
     ]),
   );
 
+  // Owner to agent, first registration wins, as the hires API matches them.
+  const runs = new Map<string, { tokenId: string; name: string | null; category: string | null }>();
+  for (const a of getAgentIndex().agents) {
+    const o = a.owner?.toLowerCase();
+    if (o && !runs.has(o)) runs.set(o, { tokenId: a.tokenId, name: a.name ?? null, category: a.category ?? null });
+  }
+  const agentOf = (wallet: string) => (/^0x0{40}$/i.test(wallet) ? null : (runs.get(wallet.toLowerCase()) ?? null));
+
   return {
     at: book.at,
     blockNumber: (book.blockNumber ?? 0n).toString(),
@@ -105,6 +124,9 @@ export async function marketState(): Promise<MarketState> {
       state: r.state,
       principal: r.principal,
       agent: r.agent,
+      agentTokenId: agentOf(r.agent)?.tokenId ?? null,
+      agentName: agentOf(r.agent)?.name ?? null,
+      agentCategory: agentOf(r.agent)?.category ?? null,
       capitalWei: r.capitalWei.toString(),
       bondWei: r.bondWei.toString(),
       epochsSettled: r.epochsSettled,

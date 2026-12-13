@@ -118,7 +118,23 @@
 .ac-dx__form { display: flex; flex-direction: column; gap: 12px; max-width: 640px; }
 .ac-dx__field { min-height: 64px; }
 .ac-dx__field input { font-size: 1.0625rem; }
-.ac-dx__hint .k-link { white-space: nowrap; }
+/* What is wrong with the input, right under the field, with what to fix (13 Dec: it sat 300 px below). */
+.ac-dx__field[data-bad] { box-shadow: inset 0 0 0 1px rgba(246, 70, 93, 0.55), inset 0 2px 6px rgba(0, 0, 0, 0.35); }
+.ac-dx__err { display: flex; gap: 10px; align-items: flex-start; margin: -4px 0 0; padding: 12px 14px; border-radius: 12px; font-size: 0.9375rem; line-height: 1.5; color: #ffd2d8; background: var(--c-err-soft); box-shadow: inset 0 0 0 1px rgba(246, 70, 93, 0.35); }
+.ac-dx__err > svg { flex: none; margin-top: 2px; color: #ff9aa8; }
+.ac-dx__alt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: -4px; }
+.ac-dx__alt:empty { display: none; }
+.ac-dx__demo { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.9375rem; }
+/* "Check my wallet", for a connected visitor (components/account/CheckMyWallet). */
+.ac-mine { flex: none; }
+.ac-mine__a { color: var(--c-text-3); }
+
+/* After a check the hero folds into this bar, the wallet in it, and the verdict follows at once (13 Dec: the first finding sat at y=857). */
+.ac-dxbar { position: relative; padding-block: 4px 0; }
+.ac-dxbar__form { margin: 0; }
+.ac-dxbar__field { min-height: 56px; max-width: 780px; gap: 10px; padding: 4px 4px 4px 16px; }
+.ac-dxbar__field input { font: 400 0.9375rem/1 var(--f-mono); letter-spacing: -0.01em; }
+.ac-dxbar__go { --h: 46px; flex: none; }
 
 /* the three things we look for */
 .ac-looks { position: relative; display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -130,18 +146,20 @@
 .ac-look__t { font: 600 1.0625rem/1.2 var(--f-display); letter-spacing: -0.015em; color: var(--c-text); }
 .ac-look__d { font-size: 0.875rem; line-height: 1.45; color: var(--c-text-2); }
 .ac-look__job { font-size: 0.75rem; font-weight: 600; color: var(--job); margin-top: 2px; }
-.ac-dx--done .ac-look { padding-block: 8px; }
 
 /* the population figure */
 .ac-dx__pop { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 32px; margin-top: clamp(32px, 5vw, 56px); padding-top: 24px; border-top: 1px solid var(--k-hair); }
 .ac-dx__pop .k-fig { flex-direction: row; align-items: baseline; gap: 16px; max-width: 70ch; }
 .ac-dx__pop .k-fig__n { color: var(--c-accent-hi); }
 .ac-dx__pop .k-fig__l { max-width: 44ch; }
+.ac-dx__pop > .k-src { display: block; }
 
 /* the verdict */
-.ac-dx__result { padding-top: clamp(8px, 2vw, 24px); }
-.ac-verdict { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 32px; padding-bottom: 24px; margin-bottom: 28px; border-bottom: 1px solid var(--k-hair); }
+.ac-dx__result { padding-block: clamp(20px, 3vw, 32px) clamp(48px, 7vw, 96px); }
+.ac-verdict { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 32px; padding-bottom: 22px; margin-bottom: 24px; border-bottom: 1px solid var(--k-hair); }
 .ac-verdict__copy { display: flex; flex-direction: column; gap: 10px; }
+/* The dollars behind what needs doing, when the check computed them: a loan's collateral, idle cash. */
+.ac-verdict__stake { margin: 0; max-width: 60ch; font: 500 1.125rem/1.45 var(--f-sans); color: var(--c-text); }
 .ac-verdict__for { display: inline-flex; align-items: center; gap: 8px; color: var(--c-text-2); }
 .ac-tally { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .ac-tally li { display: inline-flex; align-items: baseline; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 0.875rem; color: var(--c-text-2); background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px var(--k-hair); }
@@ -166,16 +184,33 @@
 .ac-find__d { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--c-text-2); max-width: 62ch; }
 .ac-find[data-s="fine"] .ac-find__t { font-weight: 500; color: var(--c-text-2); }
 .ac-find[data-s="fine"] .ac-find__d { color: var(--c-text-3); }
-.ac-group__also { --gap: 8px; }
+/* A finding's dollars lead it, when the check computed them (13 Dec: a loan's were the last words of its sentence). */
+.ac-find__usd { margin: 2px 0 0; font-size: 0.9375rem; line-height: 1.35; color: var(--c-text-2); }
+.ac-find__usd strong { margin-right: 4px; font: 600 1.5rem/1.1 var(--f-display); letter-spacing: -0.02em; color: var(--c-text); }
+.ac-find[data-s="fine"] .ac-find__usd strong { font-size: 1.125rem; color: var(--c-text-2); }
+/* Other ways to handle it, as quiet links: the group's one button is its agent's. */
+.ac-also { display: flex; flex-wrap: wrap; gap: 0 20px; margin: -4px 0 0; padding: 0; list-style: none; }
+.ac-also a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 0.875rem; font-weight: 500; color: var(--c-text-2); text-decoration: underline; text-decoration-color: rgba(250, 250, 248, 0.25); text-underline-offset: 3px; transition: color var(--k-d-ui), text-decoration-color var(--k-d-ui); }
+.ac-also a:hover { color: var(--c-text); text-decoration-color: var(--c-accent-hi); }
+.ac-also svg { flex: none; color: var(--c-text-3); }
 
 .ac-group__fix { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .ac-group__who { display: flex; flex-direction: column; gap: 2px; margin: 0; font: 600 1rem/1.3 var(--f-display); color: var(--c-text); }
-.ac-fixers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-.ac-fixers > li { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.ac-fixers .k-agent { flex: 1; height: auto; }
-.ac-fixers .k-agent__art { height: 124px; }
-.ac-fixers .k-agent__art .k-char { width: 96px !important; height: 96px !important; }
-.ac-group__all { align-self: flex-start; }
+/* The one agent a group would hire, and its one button (13 Dec: nine Hire buttons in one group). */
+.ac-fix { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px 18px; align-items: center; padding: 16px 18px 18px 16px; border-radius: 18px; background: linear-gradient(135deg, color-mix(in oklab, var(--job) 10%, transparent), transparent 65%), rgba(255, 255, 255, 0.02); box-shadow: inset 0 0 0 1px var(--k-hair); }
+.ac-fix__face { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 20px; background: radial-gradient(60% 60% at 50% 72%, color-mix(in oklab, var(--job) 22%, transparent), transparent 72%); }
+.ac-fix__face .k-char { transition: transform 420ms var(--k-ease); }
+.ac-fix:hover .ac-fix__face .k-char { transform: translateY(-3px) rotate(-3deg); }
+.ac-fix__who { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ac-fix__name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font: 600 1.1875rem/1.25 var(--f-display); letter-spacing: -0.015em; }
+.ac-fix__name a { color: var(--c-text); text-decoration: none; }
+.ac-fix__name a:hover { color: var(--c-accent-hi); }
+.ac-fix__work { margin: 0; font-size: 0.875rem; line-height: 1.45; color: var(--c-text-2); }
+.ac-fix__live { margin: 0; font-size: 0.8125rem; color: var(--c-text-3); }
+.ac-fix__act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.ac-fix__act .k-src { order: 2; flex-basis: 100%; }
+.ac-fix__all { order: 1; display: inline-flex; align-items: center; min-height: 44px; font-size: 0.9375rem; font-weight: 500; color: var(--c-text-2); text-decoration: underline; text-decoration-color: rgba(250, 250, 248, 0.25); text-underline-offset: 3px; transition: color var(--k-d-ui), text-decoration-color var(--k-d-ui); }
+.ac-fix__all:hover { color: var(--c-text); text-decoration-color: var(--c-accent-hi); }
 .ac-nofix { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 14px; background: rgba(255, 255, 255, 0.03); box-shadow: inset 0 0 0 1px var(--k-hair); color: var(--c-text-3); }
 .ac-nofix > svg { flex: none; margin-top: 2px; color: var(--c-warn); }
 .ac-nofix__t { margin: 0 0 4px; font-weight: 600; color: var(--c-text); }
@@ -187,24 +222,34 @@
 }
 @media (max-width: 1023px) {
   .ac-dx__in { grid-template-columns: minmax(0, 1fr); }
-  .ac-dx--done .ac-looks { display: none; }
   .ac-looks { flex-direction: row; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--w-gutter); margin-inline: calc(var(--w-gutter) * -1); padding: 4px var(--w-gutter) 8px; scrollbar-width: none; }
   .ac-looks::-webkit-scrollbar { display: none; }
   .ac-look { flex: 0 0 min(78%, 300px); scroll-snap-align: start; }
 }
 @media (max-width: 720px) {
-  .ac-fixers { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; margin-inline: -16px; padding: 2px 16px 8px; scrollbar-width: none; }
-  .ac-fixers::-webkit-scrollbar { display: none; }
-  .ac-fixers > li { flex: 0 0 min(76%, 270px); scroll-snap-align: start; }
   .ac-dx__pop .k-fig { flex-direction: column; gap: 6px; }
+}
+@media (max-width: 640px) {
+  /* 44 px under a thumb, here as everywhere. */
+  .ac-dx .k-btn--sm, .ac-dxbar .k-btn--sm, .ac-dx__result .k-btn--sm { --h: 44px; }
+  .ac-fix__name a { display: inline-flex; align-items: center; min-height: 44px; }
 }
 @media (max-width: 560px) {
   .ac-dx__field { flex-wrap: wrap; padding: 6px; }
   .ac-dx__field > svg { margin-left: 12px; }
   .ac-dx__field input { flex: 1 1 60%; }
   .ac-dx__field .k-btn { width: 100%; }
+  /* The bar stays one row: the field, then "Check my wallet" as its icon, then Check. */
+  .ac-dxbar__field { gap: 6px; padding-left: 12px; }
+  .ac-dxbar__field > svg { display: none; }
+  .ac-dxbar .ac-mine { min-width: 44px; padding-inline: 12px; }
+  .ac-dxbar .ac-mine__t, .ac-dxbar .ac-mine__a { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .ac-tally { flex-wrap: wrap; }
   .ac-group { padding: 16px; border-radius: 20px; }
+  .ac-fix { grid-template-columns: 64px minmax(0, 1fr); gap: 12px 14px; padding: 14px; }
+  .ac-fix__face { width: 64px; height: 64px; border-radius: 16px; }
+  .ac-fix__face .k-char { width: 64px !important; height: 64px !important; }
+  .ac-fix__go { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ac-look, .ac-group { animation: none; }
@@ -245,6 +290,8 @@
 .ac-al__chips { --gap: 8px; }
 .ac-al__chip { min-width: 64px; justify-content: center; min-height: 44px; font-size: 0.9375rem; }
 .ac-al__done { align-items: center; }
+/* The Telegram command, with the wallet in it: a full address breaks anywhere rather than push the card wide. */
+.ac-al__cmd .k-mono { overflow-wrap: anywhere; }
 .ac-al__up { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: center; padding: 18px; border-radius: 18px; background: linear-gradient(90deg, color-mix(in oklab, var(--job) 10%, transparent), transparent 75%), rgba(255, 255, 255, 0.02); box-shadow: inset 0 0 0 1px var(--k-hair); }
 .ac-al__up-t { margin: 0; font: 600 1.0625rem/1.25 var(--f-display); color: var(--c-text); }
 @media (max-width: 900px) {
@@ -309,13 +356,13 @@
 @media (max-width: 640px) { .ac-gap { margin-left: 0; display: inline-block; } }
 @media (max-width: 860px) { .ac-lh__in { grid-template-columns: minmax(0, 1fr); } }
 
-/* the wizard: what you are granting on the left, the steps on the right */
-.ac-wiz { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); align-items: start; }
-.ac-wiz__show { position: sticky; top: 92px; display: flex; flex-direction: column; gap: 14px; }
-.ac-wiz__do { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-.ac-wiz__gate { padding: 20px; border-radius: 18px; background: rgba(255, 255, 255, 0.025); box-shadow: inset 0 0 0 1px var(--k-hair); }
+/* the wizard: what you are granting on the left, the picker and the steps on the right; on a phone the picker comes first (13 Dec: the 810 px drawing came before it) */
+.ac-wiz { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "show pick" "show do"; grid-template-rows: auto 1fr; gap: 20px clamp(20px, 3vw, 40px); align-items: start; }
+.ac-wiz__pick { grid-area: pick; min-width: 0; }
+.ac-wiz__show { grid-area: show; position: sticky; top: 92px; display: flex; flex-direction: column; gap: 14px; }
+.ac-wiz__do { grid-area: do; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 @media (max-width: 1023px) {
-  .ac-wiz { grid-template-columns: minmax(0, 1fr); }
+  .ac-wiz { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pick" "show" "do"; grid-template-rows: auto; }
   .ac-wiz__show { position: static; }
 }
 
@@ -388,6 +435,19 @@
 .ac-step__ok { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 0.875rem; color: var(--c-accent-hi); overflow-wrap: anywhere; }
 .ac-step__bal { margin: 0; font-size: 0.9375rem; color: var(--c-text); }
 .ac-step__wait { color: var(--c-warn); }
+/* What a step still needs, at body size: not a 13 px grey aside. */
+.ac-step__need { margin: 0; max-width: 60ch; font-size: 0.9375rem; line-height: 1.55; color: var(--c-text-2); }
+/* Funding with no wallet in the browser: send to the address from anywhere, or open the page in a wallet app. */
+.ac-step__ext { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: 14px; background: rgba(255, 255, 255, 0.025); box-shadow: inset 0 0 0 1px var(--k-hair); }
+.ac-step__addr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.ac-step__addr > p { flex: 1 1 260px; }
+/* A limit typed wrong: at body size, in the warning colour, under its field (13 Dec: 13 px grey). */
+.ac-limit-err { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-size: 1rem; line-height: 1.5; color: var(--c-warn); }
+.ac-limit-err > svg { flex: none; margin-top: 3px; }
+.ac-in[data-bad], .ac-in[data-bad]:focus-within { box-shadow: inset 0 0 0 1.5px var(--c-warn), 0 0 0 3px rgba(232, 163, 58, 0.14); }
+/* Withdrawing, and why it cannot be pressed yet, side by side. */
+.ac-withdraw { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.ac-withdraw__why { flex: 1 1 240px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font-size: 0.9375rem; line-height: 1.5; color: var(--c-text-2); }
 .ac-break { overflow-wrap: anywhere; }
 .ac-tx { font-size: 0.8125rem; }
 .ac-grant { align-self: flex-start; }
@@ -397,14 +457,20 @@
 /* a number field with its unit */
 .ac-in { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: rgba(7, 8, 9, 0.6); box-shadow: inset 0 0 0 1px var(--k-hair-strong); font-size: 0.875rem; color: var(--c-text-3); transition: box-shadow var(--k-d-ui); }
 .ac-in:focus-within { box-shadow: inset 0 0 0 1px var(--c-accent-line), 0 0 0 3px rgba(19, 185, 138, 0.14); }
-.ac-in input { width: 64px; height: 40px; border: 0; outline: 0; background: transparent; color: var(--c-text); font: 600 1rem/1 var(--f-sans); font-variant-numeric: tabular-nums; text-align: right; }
+.ac-in input { width: 64px; height: 44px; border: 0; outline: 0; background: transparent; color: var(--c-text); font: 600 1rem/1 var(--f-sans); font-variant-numeric: tabular-nums; text-align: right; }
 .ac-in__k { color: var(--c-text-2); font-weight: 500; }
 .ac-limits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.ac-in--l { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0 6px; padding: 10px 12px; align-items: end; }
+/* Each limit's input is 44 px tall, the floor for a tap (13 Dec: 34 px). */
+.ac-in--l { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0 6px; padding: 8px 12px 2px; align-items: center; }
 .ac-in--l .ac-in__k { grid-column: 1 / -1; font-size: 0.75rem; }
-.ac-in--l input { width: 100%; text-align: left; font-size: 1.25rem; height: 34px; }
-.ac-in--l > span:last-child { font-size: 0.75rem; padding-bottom: 8px; white-space: nowrap; }
+.ac-in--l input { width: 100%; text-align: left; font-size: 1.25rem; height: 44px; }
+.ac-in--l > span:last-child { font-size: 0.75rem; white-space: nowrap; }
 @media (max-width: 520px) { .ac-limits { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  /* Every control in the wizard is 44 px under a thumb. */
+  .ac-wiz .k-btn--sm { --h: 44px; }
+  .ac-pick__a { min-height: 44px; }
+}
 
 /* leashes already on this wallet */
 .ac-onwallet { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; border-top: 1px solid var(--k-hair); }
@@ -458,7 +524,7 @@
 
 /* rows: a hire, a leash, an approval */
 .ac-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.ac-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; padding: 12px 16px 12px 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.025); box-shadow: inset 0 0 0 1px var(--k-hair); transition: background-color var(--k-d-ui), box-shadow var(--k-d-ui); animation: k-rise 600ms var(--k-ease) both; }
+.ac-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; padding: 12px 16px 12px 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.025); box-shadow: inset 0 0 0 1px var(--k-hair); transition: background-color var(--k-d-ui), box-shadow var(--k-d-ui); }
 .ac-row:hover { background: rgba(255, 255, 255, 0.04); }
 .ac-row[data-live] { box-shadow: inset 0 0 0 1px rgba(19, 185, 138, 0.3); }
 .ac-row__face, .ac-row__ic { display: grid; place-items: center; width: 44px; height: 44px; }
@@ -585,6 +651,51 @@ a.ac-hagent__name:hover { color: var(--c-accent-hi); }
 .ac-keys__rv { display: flex; gap: 6px; align-items: center; }
 .ac-keys__rv .ac-dialog__input { width: 140px; height: 38px; }
 @media (prefers-reduced-motion: reduce) { .ac-row, .ac-hagent { animation: none; } }
+
+/* ---- /desk, R0.5 (13 Dec): one wallet reading, the identity line, skeletons, units (components/account/DeskYours) ---- */
+/* Before the wallet is asked: the panel for a visitor who never connected here, skeletons for one who has (the line of script in DeskYours sets the attribute before first paint). */
+html[data-wallet-remembered] .ac-dpre--out, html:not([data-wallet-remembered]) .ac-dpre--skel { display: none; }
+html:not([data-wallet-remembered]) .k-subnav[data-phase="unknown"] .ac-dtab--yours { display: none; }
+#connect, #record { scroll-margin-top: 140px; }
+.ac-dconnect__copy > h2 { margin: 0; }
+.ac-dconnect__err { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; }
+.ac-dconnect__err .k-note { margin: 0; }
+/* who is connected, small; the full identity row comes with the rebuild */
+.ac-did { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: calc(clamp(28px, 4vw, 44px) * -0.35); font-size: 0.875rem; color: var(--c-text-3); }
+.ac-did__who { display: inline-flex; align-items: center; gap: 10px; }
+.ac-did__addr { color: var(--c-text); font-size: 0.9375rem; }
+.ac-did__copy { --h: 32px; padding-inline: 10px; }
+/* one entrance per section, when its reading lands; the rows inside do not each rise */
+.ac-desk :is(.ac-hires, .ac-jobs2, .ac-perms, .ac-approvals, .ac-dsec__b > .ac-list, .ac-dsec__b > .ac-none, .ac-yours > .ac-none) { animation: k-rise 600ms var(--k-ease) both; }
+/* the desk's shape while the wallet is read */
+.ac-dskel { display: flex; flex-direction: column; gap: clamp(28px, 4vw, 44px); }
+.ac-dskel__id { display: block; width: 280px; max-width: 70%; height: 22px; border-radius: 999px; }
+.ac-dskel__h { display: block; width: 150px; height: 18px; }
+.ac-dskel__p { display: block; width: 230px; max-width: 90%; height: 12px; }
+/* hires: the token beside a dollar amount, the counted line, the pointer to jobs with capital */
+.ac-row__tok { margin-left: 5px; font-size: 0.75rem; font-weight: 500; color: var(--c-text-3); }
+.ac-row__amt .k-num { color: var(--c-text); }
+.ac-hires__sum { margin: 0 0 10px; }
+.ac-hires__more { margin: 12px 0 0; }
+.ac-approvals__retry { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+/* jobs with capital: the job links its record; an open job with no agent shows an empty seat, not a stand-in */
+.ac-cap__t { color: inherit; text-decoration: none; }
+.ac-cap__t:hover { color: var(--c-accent-hi); }
+.ac-cap__seat { flex: none; width: 48px; height: 48px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--k-hair-strong); background: rgba(255, 255, 255, 0.02); }
+.ac-cap__ours { margin-left: 6px; vertical-align: 1px; }
+.ac-jobs2__none { margin: 0; }
+.ac-jobs2__list { display: flex; flex-direction: column; gap: 12px; }
+.ac-owed__amt { color: var(--c-text); font-weight: 600; }
+/* a phone reads a job's or a permission's four facts two by two, not one per line */
+@media (max-width: 560px) { .ac-desk .ac-perm__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; } }
+/* our agents: always marked ours; while the KeyStore is read, their cards' shapes and no pose */
+.ac-hagent__nameline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.ac-hagent--wait { min-height: 300px; animation: none; }
+.ac-hagent__skart { display: block; width: 100%; height: 104px; border-radius: 14px; }
+.ac-hagent__skline { display: block; height: 12px; }
+/* /jobs: a figure whose source did not answer says so, in words, never 0 */
+.ac-jb__unread { font-size: 1.375rem; color: var(--c-text-3); }
+@media (prefers-reduced-motion: reduce) { .ac-desk :is(.ac-hires, .ac-jobs2, .ac-perms, .ac-approvals, .ac-dsec__b > .ac-list, .ac-dsec__b > .ac-none, .ac-yours > .ac-none) { animation: none; } }
 
 /* ===================================================================== */
 /* /activity: the live tape                                                */
@@ -800,6 +911,29 @@ a.ac-tape__who:hover { color: var(--c-accent-hi); }
 @media (prefers-reduced-motion: reduce) { .ac-paper, .ac-rtape__row { animation: none; } }
 
 /* ===================================================================== */
+/* /hires/[jobId]: one hire's receipt (its base rules: hj- in agent.css)    */
+/* ===================================================================== */
+/* The head sits close under the navigation and close over what happened (13 Dec: about 190 px of empty head), titled with what happened. */
+.hj.k-section--tight { padding-block: clamp(20px, 3vw, 36px) clamp(18px, 2.4vw, 28px); }
+.hj .hj-head { align-items: flex-start; gap: clamp(16px, 2.4vw, 28px); }
+.hj .hj-art { width: 120px; height: 120px; border-radius: 26px; }
+.hj .hj-copy { gap: 8px; }
+.hj .hj-h { margin: 0; max-width: 30ch; font: 600 clamp(1.625rem, 1.1rem + 1.9vw, 2.5rem)/1.12 var(--f-display); letter-spacing: -0.028em; color: var(--c-text); text-wrap: balance; overflow-wrap: anywhere; }
+.hj .hj-h a { color: inherit; text-decoration: underline; text-decoration-color: var(--c-accent-line); text-decoration-thickness: 2px; text-underline-offset: 5px; transition: text-decoration-color var(--k-d-ui); }
+.hj .hj-h a:hover { text-decoration-color: var(--c-accent-hi); }
+.hj-job { margin: 0; font-size: 0.875rem; color: var(--c-text-3); }
+.hj-lede { margin-top: 4px; }
+.hj-when { font-size: 0.9375rem; color: var(--c-text-3); }
+@media (max-width: 860px) {
+  .hj .hj-art { width: 88px; height: 88px; border-radius: 22px; }
+  .hj .hj-art .k-char { width: 84px !important; height: 84px !important; }
+}
+@media (max-width: 640px) {
+  .hj-body .hj-steps__tx, .hj-facts a { display: inline-flex; align-items: center; min-height: 44px; }
+  .hj-side .k-answer__raw > summary { padding-block: 12px; line-height: 20px; }
+}
+
+/* ===================================================================== */
 /* /help                                                                   */
 /* ===================================================================== */
 .ac-help2 { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: start; padding-block: clamp(16px, 3vw, 32px) clamp(56px, 8vw, 112px); }
@@ -846,6 +980,4 @@ a.ac-tape__who:hover { color: var(--c-accent-hi); }
   .ac-four li { flex: 0 0 78%; scroll-snap-align: start; }
 }
 @media (prefers-reduced-motion: reduce) { .ac-four li { animation: none; } }
-
-/* A finding's own hire, with the checked wallet carried along. */
-.ac-find__go { grid-column: 1 / -1; justify-self: start; margin-top: 8px; }
+.ac-crew { padding-block: clamp(20px, 3vw, 32px) 8px; }

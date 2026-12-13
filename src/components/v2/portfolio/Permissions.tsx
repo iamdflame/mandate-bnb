@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useWallet } from "@/lib/chain/wallet";
+import { useCallback, useEffect, useState } from "react";
 import None, { Reading } from "@/components/account/None";
+import { useDeskWallet } from "@/components/account/DeskWallet";
+import { CATEGORY_LABEL, type Category } from "@/lib/config";
+import { deploymentFor } from "@/lib/chain/deployments";
+import { bnbText } from "@/lib/view/desk";
+import { shortHex, whenUtc } from "@/lib/view/format";
 
 /**
  * What an agent is allowed to do with a wallet, and the button that stops it.
@@ -39,27 +43,56 @@ interface Session {
   market: string | null;
 }
 
-const bnb = (wei: string) => `${(Number(BigInt(wei)) / 1e18).toFixed(5)} BNB`;
-const short = (a: string) => `${a.slice(0, 8)}…${a.slice(-6)}`;
+const short = (a: string) => shortHex(a, 8, 6);
+const isoOf = (unix: number) => new Date(unix * 1000).toISOString();
 
 /** `embedded`: the page around it already has the heading, so it shows only the list. */
 export default function Permissions({ embedded = false }: { embedded?: boolean }) {
-  const { address } = useWallet();
-  const [all, setAll] = useState<Session[] | null>(null);
+  const { address } = useDeskWallet();
+  const [all, setAll] = useState<Session[] | "failed" | null>(null);
   const [revocable, setRevocable] = useState(false);
 
-  useEffect(() => {
+  const read = useCallback(() => {
     fetch("/api/sessions")
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      })
       .then((b: { sessions?: Session[]; revocable?: boolean }) => {
         setAll(b.sessions ?? []);
         setRevocable(Boolean(b.revocable));
       })
-      .catch(() => setAll([]));
+      // A list that did not arrive is not "no agent holds a permission".
+      .catch(() => setAll("failed"));
   }, []);
 
+  useEffect(() => read(), [read]);
+
   // Never blank while it reads: a section with nothing under it reads as broken.
-  if (!all) return <Reading label="Reading what agents may do on this wallet…" rows={1} />;
+  if (!all) return <Reading label="Reading what agents may do on this wallet" rows={1} />;
+  if (all === "failed") {
+    return (
+      <None
+        job="grid-trading"
+        seed="desk-perms"
+        action={
+          <button
+            type="button"
+            className="k-btn k-btn--sm"
+            onClick={() => {
+              setAll(null);
+              read();
+            }}
+          >
+            Try again
+          </button>
+        }
+      >
+        <p className="ac-none__claim">What agents may do on this wallet could not be read just now.</p>
+        <p className="k-small">That is our record not answering, not an empty one.</p>
+      </None>
+    );
+  }
 
   const mine = address
     ? all.filter((s) => s.walletAddress.toLowerCase() === address.toLowerCase())
@@ -90,12 +123,14 @@ export default function Permissions({ embedded = false }: { embedded?: boolean }
           {mine.map((s) => {
             const expired = s.expiry < now;
             const dead = expired || Boolean(s.revokedAt);
+            const where = deploymentFor(s.market);
             return (
               <article className="ac-perm" key={s.sessionKey} data-dead={dead ? "1" : undefined}>
                 <header className="ac-perm__head">
                   <div>
                     <h3 className="k-h3">
-                      Job #{s.mandateId}, {s.category}
+                      {CATEGORY_LABEL[s.category as Category] ?? s.category} job #{s.mandateId}
+                      {where && where.status !== "canonical" ? `, on ${where.label}` : ""}
                     </h3>
                     <p className="k-small k-mono">{short(s.sessionKey)}</p>
                   </div>
@@ -105,11 +140,11 @@ export default function Permissions({ embedded = false }: { embedded?: boolean }
                 <dl className="ac-perm__facts">
                   <div>
                     <dt>The most it can spend</dt>
-                    <dd className="k-num">{bnb(s.capWei)}</dd>
+                    <dd className="k-num">{bnbText(s.capWei, "Nothing")}</dd>
                   </div>
                   <div>
                     <dt>{expired ? "Expired" : "Expires"}</dt>
-                    <dd className="k-num">{new Date(s.expiry * 1000).toUTCString()}</dd>
+                    <dd className="k-num">{whenUtc(isoOf(s.expiry))}</dd>
                   </div>
                   <div>
                     <dt>Calls it may make</dt>
@@ -154,7 +189,9 @@ export default function Permissions({ embedded = false }: { embedded?: boolean }
 
                 <div className="ac-perm__act">
                   {dead ? (
-                    <p className="k-small">This permission is {s.revokedAt ? "revoked" : "expired"} and can no longer be used by anyone. Nothing further is needed from you.</p>
+                    <p className="k-small">
+                      This permission {s.revokedAt ? `was revoked ${whenUtc(s.revokedAt)}` : "has expired"} and can no longer be used by anyone. Nothing further is needed from you.
+                    </p>
                   ) : revocable ? (
                     <RevokeButton mandateId={s.mandateId} />
                   ) : (

@@ -105,8 +105,9 @@ async function paidCallsOf(wallet: string): Promise<PaidCallRecord[]> {
 
 /** Jobs with capital this wallet opened on the market, with the agent that won each. */
 async function marketJobsOf(wallet: string): Promise<HireRow[]> {
-  const book = await readBook().catch(() => null);
-  if (!book) return [];
+  // A book read in part is not this wallet's jobs: the caller names it unread rather than serve a shorter list.
+  const book = await readBook();
+  if (book.unread.length) throw new Error(`The market did not answer for ${book.unread.join(", ")}.`);
   const w = wallet.toLowerCase();
   return book.rows
     .filter((r) => r.principal.toLowerCase() === w)
@@ -207,7 +208,8 @@ export async function hiresOf(wallet: string, unread?: string[]): Promise<Wallet
     jobsOfClient(wallet).catch(miss("escrowed jobs", [])),
     ratingsOf(wallet).catch(miss("ratings", [])),
   ]);
-  const hires = [...paidCallHires(calls, wallet), ...escrowHires(escrow), ...jobs];
+  // An escrowed job's record names the agent by id only; the registry names it, so no row goes out as "Agent #id".
+  const hires = [...paidCallHires(calls, wallet), ...escrowHires(escrow), ...jobs].map((h) => (h.agentName || !h.agentId ? h : { ...h, agentName: findAgent(h.agentId)?.name ?? null }));
   return { wallet: wallet.toLowerCase(), team: isTeam(wallet), hires, byCategory: jobsCovered(hires), ratings };
 }
 

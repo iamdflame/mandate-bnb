@@ -78,19 +78,29 @@ html[data-strip="off"] .x-strip { display: none; }
 .k-main:focus { outline: 0; }
 
 /* --- the wallet menu (components/v2/shell/WalletButton) --------------- */
-.m-wallet { position: relative; }
-.m-wallet > summary { list-style: none; }
-.m-wallet > summary::-webkit-details-marker { display: none; }
-.m-wallet__panel { position: absolute; right: 0; top: calc(100% + 10px); z-index: 60; width: min(340px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 18px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01) 40%), var(--c-surface-2); box-shadow: var(--k-top-light), 0 0 0 1px var(--k-hair-strong), var(--k-lift-3); transform-origin: top right; animation: k-pop 220ms var(--k-ease) both; }
-.k-sheet .m-wallet__panel { position: static; width: 100%; animation: none; margin-top: 10px; }
-.m-wallet__chip { gap: 8px; }
-.m-wallet__chip--warn { box-shadow: inset 0 0 0 1px rgba(232, 163, 58, 0.45); }
-.m-wallet__row { display: flex; gap: 8px; flex-wrap: wrap; }
-.m-wallet__addr { word-break: break-all; color: var(--c-text); font-size: 0.8125rem; }
-.m-wallet__facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 0.875rem; }
-.m-wallet__quest { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: var(--c-accent-soft); color: var(--c-text); text-decoration: none; }
-.x-conn { position: relative; display: inline-flex; }
-.x-conn__err { position: absolute; right: 0; top: calc(100% + 8px); width: 260px; padding: 10px 12px; border-radius: 12px; font-size: 0.8125rem; color: #ffd2d8; background: #2a1216; box-shadow: 0 0 0 1px rgba(246, 70, 93, 0.35), var(--k-lift-2); }
+.k-wallet { position: relative; }
+.k-wallet > summary { list-style: none; }
+.k-wallet > summary::-webkit-details-marker { display: none; }
+.k-wallet__panel { position: absolute; right: 0; top: calc(100% + 10px); z-index: 60; width: min(340px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 18px; white-space: normal; text-align: left; background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01) 40%), var(--c-surface-2); box-shadow: var(--k-top-light), 0 0 0 1px var(--k-hair-strong), var(--k-lift-3); transform-origin: top right; animation: k-pop 220ms var(--k-ease) both; }
+.k-sheet .k-wallet__panel { position: static; width: 100%; animation: none; margin-top: 10px; }
+.k-wallet__chip { gap: 8px; cursor: pointer; }
+.k-wallet[open] > .k-wallet__chip { background: rgba(255, 255, 255, 0.1); }
+.k-wallet__chip--warn { box-shadow: inset 0 0 0 1px rgba(232, 163, 58, 0.45); }
+.k-wallet__bal { color: inherit; }
+@media (max-width: 700px) { .k-wallet__bal { display: none; } }
+/* .m-wallet__row: the passkey panel (components/x/Passkey) still writes it inside this menu. */
+.k-wallet__row, .m-wallet__row { display: flex; gap: 8px; flex-wrap: wrap; }
+.k-wallet__addr { margin: 0; word-break: break-all; color: var(--c-text); font-size: 0.8125rem; }
+.k-wallet__facts { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 0.875rem; }
+.k-wallet__facts > div { display: flex; justify-content: space-between; gap: 16px; }
+.k-wallet__facts dt { color: var(--c-text-3); }
+.k-wallet__facts dd { margin: 0; color: var(--c-text); text-align: right; }
+.k-wallet__desk { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--c-accent-soft); color: var(--c-text); text-decoration: none; transition: box-shadow var(--k-d-ui), transform var(--k-d-micro) var(--k-ease); }
+.k-wallet__desk:hover { box-shadow: inset 0 0 0 1px var(--c-accent-line); }
+.k-wallet__desk:active { transform: scale(0.98); }
+.k-wallet__desk-t { font-weight: 600; color: var(--c-text); }
+.k-wallet__conn { position: relative; display: inline-flex; }
+.k-wallet__err { position: absolute; right: 0; top: calc(100% + 8px); width: 260px; padding: 10px 12px; border-radius: 12px; font-size: 0.8125rem; color: #ffd2d8; background: #2a1216; box-shadow: 0 0 0 1px rgba(246, 70, 93, 0.35), var(--k-lift-2); }
 @keyframes k-pop { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: none; } }
 
 /* --- footer ------------------------------------------------------------- */
@@ -121,3 +131,7 @@ html[data-strip="off"] .x-strip { display: none; }
 
 /* The command palette's keys, each its own phrase rather than joined with middle dots. */
 .pal__foot { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+
+/* Connect wallet in the header: a secondary button with the Seal's green edge, so the page's own primary stays the one primary. */
+.k-wallet__go { box-shadow: inset 0 0 0 1px var(--c-accent-line), var(--k-top-light); }
+.k-wallet__go:hover { background: var(--c-accent-soft); }

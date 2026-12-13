@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Check, Clock, X } from "lucide-react";
-import { useWallet } from "@/lib/chain/wallet";
+import { useDeskWallet } from "@/components/account/DeskWallet";
 import Agent from "@/components/characters/Agent";
 import None, { Reading } from "@/components/account/None";
+import { FOUNDERS } from "@/components/builders/house";
+import { dollarText } from "@/lib/view/desk";
+import { shortHex, whenUtc } from "@/lib/view/format";
 
 /**
  * The agents acting on wallets this address owns, for My Desk.
@@ -32,33 +35,53 @@ interface Leash {
   runs: Run[];
 }
 
-/** Our two agents that go on a buyer's wallet, as drawn. */
-const FACE: Record<string, { job: string; seed: string }> = {
-  "yield-1": { job: "yield-optimisation", seed: "344122" },
-  "guard-1": { job: "health-factor", seed: "344123" },
-};
-const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
-const day = (iso: string | number) =>
-  new Date(typeof iso === "number" ? iso * 1000 : iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+/** Our two agents that go on a buyer's wallet, by the name the leash record gives them. Both are ours. */
+const founderNamed = (name: string) => FOUNDERS.find((f) => f.name.toLowerCase() === name.toLowerCase()) ?? null;
+const isoOf = (unix: number) => new Date(unix * 1000).toISOString();
 
 export default function YourLeashes() {
-  const { address } = useWallet();
-  const [leashes, setLeashes] = useState<Leash[] | null>(null);
+  const { address } = useDeskWallet();
+  const [leashes, setLeashes] = useState<Leash[] | "failed" | null>(null);
 
-  useEffect(() => {
-    if (!address) return;
+  const read = useCallback(() => {
+    if (!address) return () => undefined;
     let gone = false;
     fetch(`/api/leash?address=${address}`, { cache: "no-store" })
       .then((r) => r.json())
-      .then((j) => !gone && setLeashes((j?.data?.leashes ?? []) as Leash[]))
-      .catch(() => !gone && setLeashes([]));
+      // A record that did not answer is not "no agent on your wallets".
+      .then((j) => !gone && setLeashes(j?.ok ? ((j.data?.leashes ?? []) as Leash[]) : "failed"))
+      .catch(() => !gone && setLeashes("failed"));
     return () => {
       gone = true;
     };
   }, [address]);
 
-  if (!address) return <p className="ac-gate k-small">Connect a wallet to see any agent you have leashed.</p>;
-  if (leashes === null) return <Reading label="Reading your leashes…" rows={1} />;
+  useEffect(() => read(), [read]);
+
+  if (!address || leashes === null) return <Reading label="Reading your leashes" rows={1} />;
+  if (leashes === "failed") {
+    return (
+      <None
+        job="health-factor"
+        seed="desk-leash"
+        action={
+          <button
+            type="button"
+            className="k-btn k-btn--sm"
+            onClick={() => {
+              setLeashes(null);
+              read();
+            }}
+          >
+            Try again
+          </button>
+        }
+      >
+        <p className="ac-none__claim">Your leashes could not be read just now.</p>
+        <p className="k-small">That is our record not answering, not an empty one.</p>
+      </None>
+    );
+  }
   if (!leashes.length) {
     return (
       <None
@@ -82,28 +105,33 @@ export default function YourLeashes() {
         const last = l.runs.find((r) => r.outcome === "acted") ?? l.runs[0];
         const tx = last?.txs?.[0]?.tx;
         const state = l.revokedAt ? "revoked" : l.expiry < now ? "expired" : "live";
-        const face = FACE[l.agent.toLowerCase()] ?? null;
+        const founder = founderNamed(l.agent);
+        const cap = Number(l.dailyUsdt);
         return (
-          <li key={l.id} className="ac-row" data-job={face?.job} data-live={state === "live" ? "1" : undefined}>
+          <li key={l.id} className="ac-row" data-job={founder?.job} data-live={state === "live" ? "1" : undefined}>
             <span className="ac-row__face" aria-hidden="true">
-              {face ? <Agent job={face.job} seed={face.seed} house size={44} state={state === "live" ? "leashed" : "ready"} omit={["leash"]} slot={`ls${i}`} /> : null}
+              {founder ? <Agent job={founder.job} seed={founder.id} house size={44} state={state === "live" ? "leashed" : "ready"} omit={["leash"]} slot={`ls${i}`} /> : null}
             </span>
             <div className="ac-row__main">
               <p className="ac-row__t">
-                <span className="ac-row__name">{l.agent}</span>
+                <span className="ac-row__name">{founder?.name ?? l.agent}</span>
+                {founder ? <span className="k-tag k-tag--ours">Ours</span> : null}
                 <span className="ac-row__job">
-                  on <span className="k-mono">{short(l.wallet)}</span>
+                  on <span className="k-mono">{shortHex(l.wallet)}</span>
                 </span>
               </p>
               <p className="ac-row__d">
-                <span className="k-num">Up to {l.dailyUsdt} USDT a day</span>
-                <span>{state === "revoked" ? `revoked ${day(l.revokedAt!)}` : state === "expired" ? `ended ${day(l.expiry)}` : `until ${day(l.expiry)}`}</span>
+                <span className="ac-row__amt">
+                  <span className="k-num">Up to {Number.isFinite(cap) ? dollarText(cap) : l.dailyUsdt}</span>
+                  <span className="ac-row__tok">USDT</span> a day
+                </span>
+                <span>{state === "revoked" ? `revoked ${whenUtc(l.revokedAt!)}` : state === "expired" ? `ended ${whenUtc(isoOf(l.expiry))}` : `until ${whenUtc(isoOf(l.expiry))}`}</span>
               </p>
               {last ? <p className="ac-row__d">Last: {last.reason}</p> : null}
             </div>
             <div className="ac-row__side">
               {state === "live" ? (
-                <span className="k-tag k-tag--ours">
+                <span className="k-tag">
                   <Check size={12} aria-hidden="true" /> active
                 </span>
               ) : state === "revoked" ? (
@@ -116,8 +144,8 @@ export default function YourLeashes() {
                 </span>
               )}
               {tx ? (
-                <a className="k-link k-mono ac-row__tx" href={`https://bscscan.com/tx/${tx}`} target="_blank" rel="noreferrer">
-                  {tx.slice(0, 8)}…
+                <a className="k-link k-mono ac-row__tx" href={`https://bscscan.com/tx/${tx}`} target="_blank" rel="noreferrer" title={tx}>
+                  {shortHex(tx, 8, 4)}
                 </a>
               ) : null}
               {state === "live" ? (

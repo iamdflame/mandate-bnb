@@ -13,10 +13,12 @@ import Empty from "@/components/x/Empty";
 import JobTile from "@/components/x/JobTile";
 import Ago from "@/components/x/Ago";
 import { CATEGORIES, CATEGORY_LABEL } from "@/lib/config";
-import { mandatePath } from "@/lib/chain/deployments";
+import { CANONICAL, DEPLOYMENTS, mandatePath } from "@/lib/chain/deployments";
 import { marketState, type MarketMandate } from "@/lib/market/market-state";
 import { hireCounts, OPERATED_WALLETS } from "@/lib/market/hires";
 import { viewTakers } from "@/lib/view/jobs";
+import { isHalted, jobPose } from "@/lib/view/desk";
+import { isHouse } from "@/components/builders/house";
 import { live } from "@/lib/data/live";
 
 export const metadata: Metadata = {
@@ -46,7 +48,12 @@ const titleOf = (m: MarketMandate) => `${catOf(m) ? CATEGORY_LABEL[catOf(m)!] : 
  */
 export default async function JobsPage() {
   await live();
-  const state = await marketState().catch(() => null);
+  const read = await marketState().catch(() => null);
+  // A book no deployment answered for is not a reading: the page says so instead of drawing zeros (13 Dec, "0 ever opened" against 14).
+  const state = read && read.unread.length < DEPLOYMENTS.length ? read : null;
+  // Open and running are counted on the canonical market only; "ever opened" needs every deployment. A figure whose source did not answer says so.
+  const canonicalRead = Boolean(state && !state.unread.includes(CANONICAL.label));
+  const allRead = Boolean(state && state.unread.length === 0);
   const hc = await hireCounts();
   const takers = viewTakers(hc, 8);
 
@@ -54,12 +61,14 @@ export default async function JobsPage() {
   const open = all.filter((m) => m.canonical && m.state === 0);
   // Books left on contracts we replaced still read as "running" there, but
   // nothing will ever settle them, so they belong with the history.
-  // Our own September tests are halted, not running: the clock leaves them as they stand (see lib/market/epochs).
-  const halted = (m: (typeof all)[number]) => m.canonical && m.state === 1 && m.id < EPOCHS_FROM;
+  // Our own September tests are halted, not running: the clock leaves them as they stand (see lib/market/epochs). The desk uses the same test.
+  const halted = (m: (typeof all)[number]) => isHalted(m, EPOCHS_FROM);
   const running = all.filter((m) => m.canonical && m.state === 1 && !halted(m));
   const over = all.filter((m) => m.state >= 2 || (!m.canonical && m.state === 1) || halted(m));
 
-  const pose = (m: MarketMandate) => (m.state === 1 && !halted(m) && m.canonical ? "working" : m.state === 0 ? "ready" : "dozing");
+  const pose = (m: MarketMandate) => jobPose(m, EPOCHS_FROM);
+  // The agent holding a job, drawn from its own token id (or its wallet when it runs no agent we have read), never from the job.
+  const face = (m: MarketMandate) => m.agentTokenId ?? m.agent.toLowerCase();
   const signed = (m: MarketMandate) => {
     const alpha = m.cumulativeAlphaBps / 100;
     return m.epochsSettled ? `${alpha >= 0 ? "+" : "−"}${Math.abs(alpha).toFixed(2)}%` : null;
@@ -82,23 +91,21 @@ export default async function JobsPage() {
           )
         }
       >
-        {state ? (
-          <div className="k-figs ac-jb__figs k-rise" style={{ ["--i" as string]: 4 }}>
-            <div className="k-fig">
-              <span className="k-fig__n">{open.length}</span>
-              <span className="k-fig__l">open for bids</span>
-            </div>
-            <div className="k-fig">
-              <span className="k-fig__n">{running.length}</span>
-              <span className="k-fig__l">running now</span>
-            </div>
-            <div className="k-fig">
-              <span className="k-fig__n">{state.totals.opened}</span>
-              <span className="k-fig__l">ever opened</span>
-            </div>
+        <div className="k-figs ac-jb__figs k-rise" style={{ ["--i" as string]: 4 }}>
+          <div className="k-fig">
+            <span className={`k-fig__n${canonicalRead ? "" : " ac-jb__unread"}`}>{canonicalRead ? open.length : "not read"}</span>
+            <span className="k-fig__l">open for bids</span>
           </div>
-        ) : null}
-        {state ? (
+          <div className="k-fig">
+            <span className={`k-fig__n${canonicalRead ? "" : " ac-jb__unread"}`}>{canonicalRead ? running.length : "not read"}</span>
+            <span className="k-fig__l">running now</span>
+          </div>
+          <div className="k-fig">
+            <span className={`k-fig__n${allRead && state ? "" : " ac-jb__unread"}`}>{allRead && state ? state.totals.opened : "not read"}</span>
+            <span className="k-fig__l">ever opened</span>
+          </div>
+        </div>
+        {allRead && state ? (
           <p className="k-small">
             {bnb(state.totals.underMandateWei)} under mandate, {bnb(state.totals.bondedWei, 5)} of bonds at stake. The amounts are small, and most of the books are held by wallets we operate.
           </p>
@@ -172,7 +179,7 @@ export default async function JobsPage() {
               return (
                 <li key={`${m.deployment}-${m.id}`} className="ac-jrun" data-job={catOf(m) ?? undefined}>
                   <span className="ac-jrun__art" aria-hidden="true">
-                    <Agent job={catOf(m)} seed={`job:${m.id}`} size={56} state={pose(m)} slot={`run${i}`} />
+                    <Agent job={m.agentCategory ?? catOf(m)} seed={face(m)} house={isHouse(m.agentTokenId)} size={56} state={pose(m)} slot={`run${i}`} />
                   </span>
                   <span className="ac-jrun__main">
                     <Link href={mandatePath(m.deploymentAddress, m.id)} className="ac-jrun__t">
@@ -217,7 +224,7 @@ export default async function JobsPage() {
                   return (
                     <li key={`${m.deployment}-${m.id}`} className="ac-jrun ac-jrun--over" data-job={catOf(m) ?? undefined}>
                       <span className="ac-jrun__art" aria-hidden="true">
-                        <Agent job={catOf(m)} seed={`job:${m.id}`} size={44} state="dozing" slot={`over${i}`} />
+                        <Agent job={m.agentCategory ?? catOf(m)} seed={/^0x0{40}$/i.test(m.agent) ? `job:${m.deployment}:${m.id}` : face(m)} house={isHouse(m.agentTokenId)} size={44} state="dozing" slot={`over${i}`} />
                       </span>
                       <span className="ac-jrun__main">
                         <Link href={mandatePath(m.deploymentAddress, m.id)} className="ac-jrun__t">

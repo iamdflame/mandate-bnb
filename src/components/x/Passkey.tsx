@@ -27,8 +27,11 @@ function words(e: unknown): string {
  * For a browser with no wallet at all: a phone's Safari or Chrome, or a
  * computer without an extension. The key is derived from the passkey on this
  * device, never stored and never sent to MANDATE.
+ *
+ * `compact`: one secondary button beside a page's own Connect (My desk), the
+ * same wallet and the same steps, with the note folded into its title.
  */
-export function PasskeyStart({ quiet = false }: { quiet?: boolean }) {
+export function PasskeyStart({ quiet = false, compact = false }: { quiet?: boolean; compact?: boolean }) {
   const { connect } = useWallet();
   const { open } = usePasskey();
   const [possible, setPossible] = useState(false);
@@ -57,6 +60,27 @@ export function PasskeyStart({ quiet = false }: { quiet?: boolean }) {
       setBusy(false);
     }
   };
+
+  if (compact) {
+    return (
+      <>
+        <button
+          type="button"
+          className={`k-btn${busy ? " k-btn--busy" : ""}`}
+          onClick={() => void go(!known)}
+          disabled={busy}
+          title="Face ID, a fingerprint or your device PIN. The key is made from your passkey on this device; MANDATE never sees it."
+        >
+          <Fingerprint size={16} aria-hidden="true" /> {busy ? "Waiting for your passkey…" : known ? `Unlock passkey wallet ${known.slice(0, 6)}…${known.slice(-4)}` : "Create a passkey wallet"}
+        </button>
+        {error ? (
+          <p className="k-note k-note--err" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </>
+    );
+  }
 
   return (
     <div className={quiet ? "x-passkey x-passkey--quiet" : "x-passkey"}>

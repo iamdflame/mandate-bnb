@@ -129,14 +129,17 @@ async function readBookUncached(): Promise<Book> {
 
   const settled = await Promise.all(
     DEPLOYMENTS.map(async (d) => {
-      try {
-        return await withTimeout(readDeployment(d), 11_000);
-      } catch {
-        // A deployment the chain would not answer for is named, never guessed
-        // at and never quietly counted as zero.
+      // A deployment the chain would not answer for is named, never guessed
+      // at and never quietly counted as zero. withTimeout answers null for a
+      // failure as for a timeout and never throws, so null is the signal: a
+      // try/catch here caught nothing, and a book no contract answered for
+      // read as fourteen mandates fewer with nothing unread (13 Dec).
+      const rows = await withTimeout(readDeployment(d), 11_000);
+      if (rows === null) {
         unread.push(d.label);
         return [] as BookRow[];
       }
+      return rows;
     }),
   );
 
@@ -153,7 +156,7 @@ async function readBookUncached(): Promise<Book> {
     .sort((a, b) => a.deployment.rank - b.deployment.rank || b.id - a.id);
 
   const live = rows.filter((r) => r.state === 0 || r.state === 1);
-  return {
+  const book: Book = {
     rows,
     active: live.length,
     opened: rows.length,
@@ -163,6 +166,23 @@ async function readBookUncached(): Promise<Book> {
     at: new Date().toISOString(),
     unread,
   };
+  if (unread.length === DEPLOYMENTS.length) throw new Unanswered(book);
+  return book;
+}
+
+/**
+ * No deployment answered, so this is not a reading of the book.
+ *
+ * It used to resolve as an empty book, which the cache kept as a reading:
+ * "0 ever opened" on /jobs against the API's 14 (13 Dec), and a refresh that
+ * failed this way replaced the last good reading instead of leaving it. As a
+ * rejection the cache keeps nothing, and the last reading stands while it is
+ * still young; the caller is still handed the empty book, unread by name.
+ */
+class Unanswered extends Error {
+  constructor(readonly book: Book) {
+    super(`No deployment of the market answered (${book.unread.join(", ")}).`);
+  }
 }
 
 /**
@@ -170,7 +190,10 @@ async function readBookUncached(): Promise<Book> {
  * read is fourteen contract calls across three contracts.
  */
 export function readBook(): Promise<Book> {
-  return memo("book", { freshMs: 15_000, staleMs: 120_000 }, readBookUncached);
+  return memo("book", { freshMs: 15_000, staleMs: 120_000 }, readBookUncached).catch((e: unknown) => {
+    if (e instanceof Unanswered) return e.book;
+    throw e;
+  });
 }
 
 /**

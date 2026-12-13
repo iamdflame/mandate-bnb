@@ -11,8 +11,8 @@ import dynamic from "next/dynamic";
 const WalletSlot = dynamic(() => import("@/components/v2/shell/WalletButton"), {
   ssr: false,
   loading: () => (
-    <span className="x-conn">
-      <button className="k-btn k-btn--sm k-btn--primary" type="button" aria-busy="true">
+    <span className="k-wallet__conn">
+      <button className="k-btn k-btn--sm k-wallet__go" type="button" aria-busy="true">
         Connect wallet
       </button>
     </span>

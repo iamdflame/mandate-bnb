@@ -92,9 +92,10 @@ export function connectWords(error: unknown): string {
  * "does a wallet exist", it is "has this person already agreed to talk to
  * us", and only they can have answered that.
  */
-const CONNECTED_KEY = "mandate:wallet-connected";
+export const CONNECTED_KEY = "mandate:wallet-connected";
 
-function hasConnectedBefore(): boolean {
+/** Exported so a page can wait for a remembered wallet instead of drawing its logged-out state first (components/account/DeskYours). */
+export function hasConnectedBefore(): boolean {
   try {
     return window.localStorage.getItem(CONNECTED_KEY) === "1";
   } catch {
