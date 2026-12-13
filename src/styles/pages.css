@@ -75,6 +75,14 @@
 .k-subnav { position: sticky; top: 68px; z-index: 20; background: rgba(11, 13, 14, 0.82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--k-hair); }
 .k-subnav__in { display: flex; gap: 4px; overflow-x: auto; padding-block: 8px; scrollbar-width: none; }
 .k-subnav__in::-webkit-scrollbar { display: none; }
+/*
+  On a phone the row scrolls and a tab is cut at an edge. Tabs snap to the gutter (scroll-padding), so the
+  row does not rest on half a word at its start ("t and Earn record", 13 Dec; components/k/rail places it),
+  and both ends fade, so a tab cut at an end reads as more to scroll. The fades sit in the gutters, clear
+  of a row at rest.
+*/
+.k-subnav__in { scroll-snap-type: x proximity; scroll-padding-inline: var(--w-gutter); -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--w-gutter), #000 calc(100% - var(--w-gutter)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--w-gutter), #000 calc(100% - var(--w-gutter)), transparent); }
+.k-subnav__in > .k-tab { scroll-snap-align: start; }
 @media (max-width: 1023px) { .k-subnav { top: 60px; } }
 
 /* --- prose (the few pages that are reading) ------------------------------------------ */

@@ -18,6 +18,15 @@ describe("a seller's record on BNB's escrow, in words (read 9 Dec)", () => {
     expect(recordLine(rec({}))).toBe("No paid job on record since 25 Sept");
   });
 
+  it("says a job taken and nothing delivered plainly, never 'Delivered 0 of 1 jobs for 0 outside buyers' (Bound, 13 Dec)", () => {
+    expect(recordLine(rec({ decided: 1, delivered: 0, expired: 1, buyers: 0 }))).toBe("Took 1 job since 25 Sept and delivered nothing");
+    expect(recordLine(rec({ decided: 3, delivered: 0, expired: 3, buyers: 0 }))).toBe("Took 3 jobs since 25 Sept and delivered none of them");
+    // A rejected job may have had a submission, so it is named, not called nothing.
+    expect(recordLine(rec({ decided: 3, delivered: 0, expired: 2, rejected: 1, buyers: 0 }))).toBe("Took 3 jobs since 25 Sept: 2 let expire, 1 rejected");
+    expect(recordLine(rec({ decided: 1, delivered: 0, expired: 1, since: null }))).toBe("Took 1 job and delivered nothing");
+    for (const r of [rec({ decided: 1, expired: 1 }), rec({ decided: 2, rejected: 2 })]) expect(recordLine(r)).not.toMatch(/Delivered 0|0 outside buyers/);
+  });
+
   it("never claims a window it does not know", () => {
     expect(recordLine(rec({ decided: 3, delivered: 3, buyers: 2, since: null }))).toBe("Delivered all 3 jobs for 2 outside buyers");
   });

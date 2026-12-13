@@ -1,4 +1,5 @@
 import Drawn from "@/components/k/answer/Drawn";
+import Clamp from "@/components/k/Clamp";
 import { drawAnswer } from "@/lib/view/answer";
 
 /**
@@ -24,7 +25,8 @@ function show(v: unknown): string {
   if (v === null || v === undefined) return "none";
   if (typeof v === "number") return Number.isInteger(v) ? v.toLocaleString("en-US") : v.toLocaleString("en-US", { maximumFractionDigits: 6 });
   if (typeof v === "boolean") return v ? "yes" : "no";
-  if (typeof v === "string") return v.length > 220 ? `${v.slice(0, 220)}…` : v;
+  // Whole: a field's own words are clamped by lines where they are shown (components/k/Clamp), never cut here.
+  if (typeof v === "string") return v;
   if (Array.isArray(v)) return v.length === 0 ? "none" : v.every((x) => typeof x !== "object") ? v.slice(0, 8).map(show).join(", ") + (v.length > 8 ? `, and ${v.length - 8} more` : "") : `${v.length} ${v.length === 1 ? "item" : "items"}`;
   const keys = Object.keys(v as object);
   return keys.length <= 3 ? keys.map((k) => `${label(k)}: ${show((v as Record<string, unknown>)[k])}`).join("; ") : `${keys.length} fields`;
@@ -68,7 +70,7 @@ export default function AnswerView({
       {rows.map(([k, v]) => (
         <div key={k}>
           <dt>{label(k)}</dt>
-          <dd className={typeof v === "number" ? "k-num" : undefined}>{show(v)}</dd>
+          <dd className={typeof v === "number" ? "k-num" : undefined}>{typeof v === "string" ? <Clamp text={v} /> : show(v)}</dd>
         </div>
       ))}
     </dl>
@@ -92,7 +94,7 @@ export default function AnswerView({
           list
         )
       ) : drawn.length ? null : (
-        <p className="k-answer__text">{typeof parsed === "string" ? (parsed.length > 1200 ? `${parsed.slice(0, 1200)}…` : parsed) : show(parsed)}</p>
+        <Clamp text={typeof parsed === "string" ? parsed : show(parsed)} lines={8} className="k-answer__text" />
       )}
       <details className="k-answer__raw" open={!rows && !drawn.length && open ? false : undefined}>
         <summary>{single ? "See the exact answer" : "Exactly what it sent"}</summary>
@@ -102,6 +104,7 @@ export default function AnswerView({
           </p>
         ) : null}
         <pre className="k-code">{raw.slice(0, limit)}</pre>
+        {raw.length > limit ? <p className="k-small">The first {limit.toLocaleString("en-GB")} of {raw.length.toLocaleString("en-GB")} characters it sent.</p> : null}
       </details>
     </div>
   );

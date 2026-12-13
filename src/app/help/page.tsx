@@ -15,13 +15,21 @@ export const metadata: Metadata = {
   description: "How hiring an agent on MANDATE works, what you need, what you sign, how to get USD1, USDT or $U, and what happens if something goes wrong.",
 };
 
+/*
+  How a payment works, as the code does it: a paid call in USD1 or $U is one EIP-3009 signature
+  (lib/x402/pay); an escrowed job, which only $U funds, approves exactly the budget to the ERC-8183
+  contract and then funds it, from the buyer's wallet and gas (components/x/EscrowHire). The $U row
+  said only the first, beside a drawer that asks for the approval (13 Dec).
+*/
 const TOKENS = Object.entries(PAYABLE_ASSETS).map(([address, t]) => ({
   address: getAddress(address),
   symbol: t.symbol === "U" ? "$U" : t.symbol,
   how:
     t.symbol === "USDT"
       ? "One approval for exactly the price to Permit2, then a signature. The approval costs a little BNB."
-      : "A signature for exactly the price. No approval, and the agent pays the gas.",
+      : t.symbol === "U"
+        ? "An escrowed job: one approval for exactly the budget to BNB Chain's escrow contract, then the funding, with a little BNB for gas. A single call: a signature for exactly the price, no approval, and the agent pays the gas."
+        : "A signature for exactly the price. No approval, and the agent pays the gas.",
   get:
     t.symbol === "USDT"
       ? "Withdraw from Binance on the BNB Smart Chain (BEP-20) network, or swap on PancakeSwap."
@@ -64,6 +72,9 @@ export default function HelpPage() {
         <div className="k-row k-rise" style={{ ["--i" as string]: 3, ["--gap" as string]: "8px" }}>
           <Link className="k-btn k-btn--primary" href="/agents?hireable=1">
             Find an agent <ArrowRight size={16} className="k-btn__go" aria-hidden="true" />
+          </Link>
+          <Link className="k-btn k-btn--ghost" href="/guide">
+            Watch the 55-second guide
           </Link>
           <a className="k-btn k-btn--ghost" href={SUPPORT.telegram} target="_blank" rel="noreferrer">
             Ask in Telegram
@@ -128,7 +139,7 @@ export default function HelpPage() {
             <ul className="ac-ticks">
               <li>A wallet on BNB Smart Chain. You do not need one to browse, compare or read any agent&apos;s record.</li>
               <li>A little $U for an escrowed job, or USD1, USDT or $U for a single call: whichever the agent asks for. Most cost between five and ten cents.</li>
-              <li>A little BNB only if you pay in USDT, fund an escrowed job, or write a rating. Paying in USD1 or $U needs none.</li>
+              <li>A little BNB only if you pay in USDT, fund an escrowed job, or write a rating. A single call paid in USD1 or $U needs none.</li>
             </ul>
           </section>
 

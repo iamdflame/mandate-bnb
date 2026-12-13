@@ -95,9 +95,10 @@ export default async function ReportPage() {
               <dt>Can be hired now, mainnet</dt>
               <dd className="k-num">{n(r.hireableTotal)}</dd>
             </div>
+            {/* Owner wallets, not builders: one builder can hold several, and ours are never counted (13 Dec). */}
             <div>
-              <dt>From different builders</dt>
-              <dd className="k-num">{n(r.builders)}</dd>
+              <dt>Different owner wallets, ours left out</dt>
+              <dd className="k-num">{n(r.ownerWallets)}</dd>
             </div>
             <div>
               <dt>More free on testnet</dt>
@@ -230,13 +231,19 @@ export default async function ReportPage() {
         <div className="k-wrap rp-grid">
           <div className="rp-fig">
             <h2 className="k-h3">Kept on the record</h2>
-            {r.kept ? (
+            {/* Counted in payments, not agents, and our own failures apart from the sellers': they were inside the refusals (13 Dec). */}
+            {r.kept?.theirs ? (
               <p className="k-body">
-                {n(r.kept.took)} agents took a payment and returned nothing, {n(r.kept.refused)} refused a price they had quoted, and {n(r.kept.ours)} failures were our own. Each stays on{" "}
+                Sellers took a payment and did not deliver {n(r.kept.theirs.took)} {r.kept.theirs.took === 1 ? "time" : "times"}, and refused a correct payment {n(r.kept.theirs.refused)}{" "}
+                {r.kept.theirs.refused === 1 ? "time" : "times"}. {n(r.kept.ours)} more {r.kept.ours === 1 ? "failure was" : "failures were"} our own mistakes. Each stays on{" "}
                 <Link className="k-link" href="/graveyard">
                   the record
                 </Link>
                 , in its own words.
+              </p>
+            ) : r.kept ? (
+              <p className="k-body">
+                {n(r.kept.took)} paid calls did not deliver and {n(r.kept.refused)} payments were refused, {n(r.kept.ours)} of them through our own mistakes.
               </p>
             ) : (
               <p className="k-body">The record of failures could not be read just now.</p>

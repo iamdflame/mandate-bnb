@@ -72,6 +72,12 @@
 /* A long name stays on two lines: a 42-character name wrapped to three at 68 px (13 Dec). */
 .mk-agent-name[data-long] { font-size: clamp(1.875rem, 1.25rem + 2.4vw, 3.25rem); line-height: 1.04; }
 .mk-agent-what { max-width: 54ch; }
+/*
+  The agent's own words, and reasons that quote its server, break anywhere rather than widen the page:
+  an unbroken wallet address in a description made a phone page 449 px wide, and the fixed Hire bar
+  stretched with it (13 Dec). Tables keep their cells whole and scroll in .k-table-wrap instead.
+*/
+.mk-agent-what, .mk-agent-why, .mk-said li, .mk-more > .k-body, .mk-tags li, .mk-panel__name, .mk-panel > .k-body { overflow-wrap: anywhere; }
 .mk-agent-buy { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 24px; padding-top: 6px; }
 .mk-agent-live { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: 0.875rem; color: var(--c-text-3); }
 .mk-agent-live svg { vertical-align: -2px; color: var(--c-accent-hi); }
@@ -200,6 +206,8 @@
   .mk-bar-phone__t { display: flex; flex-direction: column; min-width: 0; flex: 1; }
   .mk-bar-phone__t strong { font-size: 0.9375rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mk-agent-body { padding-bottom: 120px; }
+  /* The bar (64 px and the safe area) sat over the footer's last links: the page ends that far below them. */
+  .k-app:has(.mk-bar-phone) .k-foot__base { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) { .mk-agent-stage .k-char { animation: none; } }
 

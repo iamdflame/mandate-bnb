@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { showInRail } from "@/components/k/rail";
 
 /**
  * The nine rooms of Trust, under every page head in the place, so the pages
@@ -25,11 +26,11 @@ export default function TrustNav() {
   const path = usePathname() ?? "";
   const here = TRUST_ROOMS.find((r) => r.match.some((m) => path === m || path.startsWith(`${m}/`)))?.href;
   const rail = useRef<HTMLDivElement>(null);
-  // On a phone the rail scrolls; bring the room you are in to its middle without moving the page.
+  // On a phone the rail scrolls; bring the room you are in into view without moving the page, resting on a room's start.
   useEffect(() => {
     const el = rail.current;
     const on = el?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (el && on && el.scrollWidth > el.clientWidth) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
+    if (el && on) showInRail(el, on);
   }, [here]);
   return (
     <nav className="k-subnav tr-subnav" aria-label="Trust">

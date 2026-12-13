@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { showInRail } from "@/components/k/rail";
 
 /**
  * Keeps the current tab of a horizontally scrolling sub-navigation in view on
@@ -11,8 +12,8 @@ export default function ShowCurrent() {
   useEffect(() => {
     const row = ref.current?.parentElement;
     const on = row?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!row || !on || row.scrollWidth <= row.clientWidth) return;
-    row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
+    if (!row || !on) return;
+    showInRail(row, on);
   }, []);
   return <span ref={ref} hidden />;
 }

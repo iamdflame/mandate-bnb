@@ -1,4 +1,5 @@
 import type { Drawn as DrawnShape, DrawnGrid, DrawnHealth, DrawnPick, DrawnPreview, DrawnRanges, DrawnRanking } from "@/lib/view/answer";
+import Clamp from "@/components/k/Clamp";
 
 /**
  * An answer, drawn. Each figure lays out values the agent sent (lib/view/
@@ -66,7 +67,12 @@ function Health({ d }: { d: DrawnHealth }) {
           </div>
         ) : null}
       </dl>
-      {d.verdict ? <figcaption className="k-draw__note">In its words: &ldquo;{d.verdict}&rdquo;</figcaption> : null}
+      {/* Its words whole, clamped by lines with Read all: never cut mid-word (13 Dec). */}
+      {d.verdict ? (
+        <figcaption className="k-draw__note">
+          <Clamp text={`In its words: “${d.verdict}”`} />
+        </figcaption>
+      ) : null}
     </figure>
   );
 }
@@ -134,7 +140,7 @@ function Ranges({ d }: { d: DrawnRanges }) {
                 <span className="k-ranges__band" style={{ left: `${at(r.lower)}%`, width: `${Math.max(0.8, at(r.upper) - at(r.lower))}%` }} />
                 <span className="k-ranges__now" style={{ left: `${at(r.now)}%` }} />
               </div>
-              {r.note ? <p className="k-ranges__note">{r.note}</p> : null}
+              {r.note ? <Clamp text={r.note} lines={2} className="k-ranges__note" /> : null}
             </li>
           );
         })}
@@ -147,15 +153,17 @@ function Preview({ d }: { d: DrawnPreview }) {
   return (
     <figure className="k-draw">
       <figcaption className="k-draw__cap">What a paid job returns, in its own words</figcaption>
-      <p className="k-draw__text">{d.returns}</p>
+      <Clamp text={d.returns} lines={4} className="k-draw__text" />
       {d.examples.length ? (
         <ul className="k-draw__ex">
           {d.examples.map((e) => (
-            <li key={e}>{e}</li>
+            <li key={e}>
+              <Clamp text={e} lines={2} />
+            </li>
           ))}
         </ul>
       ) : null}
-      {d.note ? <p className="k-draw__note">{d.note}</p> : null}
+      {d.note ? <Clamp text={d.note} className="k-draw__note" /> : null}
     </figure>
   );
 }
@@ -173,7 +181,11 @@ function Pick({ d }: { d: DrawnPick }) {
       <p className="k-draw__text">
         Its pick: <strong>{d.venue}</strong>
       </p>
-      {d.declined ? <figcaption className="k-draw__note">In its words: &ldquo;{d.declined}&rdquo;</figcaption> : null}
+      {d.declined ? (
+        <figcaption className="k-draw__note">
+          <Clamp text={`In its words: “${d.declined}”`} />
+        </figcaption>
+      ) : null}
     </figure>
   );
 }

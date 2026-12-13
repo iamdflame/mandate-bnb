@@ -21,6 +21,7 @@ import { outsideBuyers, outsideByWeek, type WeekRow } from "@/lib/market/weekly"
 import { registeredCount } from "@/lib/registry/count";
 import { testnetListings } from "@/lib/testnet/sellers";
 import { viewGraveCounts } from "@/lib/view/trust";
+import { isTeam } from "@/lib/team";
 
 export interface StateReport {
   at: string;
@@ -30,7 +31,13 @@ export interface StateReport {
   answering: number;
   hireable: Record<Category, number>;
   hireableTotal: number;
-  /** Distinct owners of the agents that can be hired now. */
+  /**
+   * Distinct owner wallets of the agents that can be hired now, ours left out. Not a count of builders:
+   * one operator can register agents from several wallets (Marque's references did), and nothing we read
+   * ties those wallets together (13 Dec), so the page says owner wallets.
+   */
+  ownerWallets: number;
+  /** The old name of `ownerWallets`, kept for readers of /api/v1/report. */
   builders: number;
   testnetHireable: number;
   /** Why agents that answered in the last day cannot be hired, most common first. */
@@ -40,7 +47,8 @@ export interface StateReport {
   totals: { jobs: number; delivered: number; buyers: number } | null;
   /** The middle of the reply records of agents hireable now, from twenty calls or more. */
   replies: { agents: number; medianPct: number | null; medianMs: number | null };
-  kept: { took: number; refused: number; ours: number } | null;
+  /** The record of failures: totals with ours inside them, and the sellers' own apart (`theirs`), so figures beside `ours` never overlap. */
+  kept: { took: number; refused: number; ours: number; theirs: { took: number; refused: number } | null } | null;
 }
 
 const median = (xs: number[]): number | null => {
@@ -74,7 +82,8 @@ export async function stateReport(): Promise<StateReport> {
     const v = hirePath(l);
     if (v.ok) {
       hireable[l.category] += 1;
-      if (l.owner) owners.add(l.owner.toLowerCase());
+      // Our own agents are listed and counted as hireable, never as somebody else's wallet.
+      if (l.owner && !v.ours && !isTeam(l.owner)) owners.add(l.owner.toLowerCase());
       // The rate and the time from the same agents: those with twenty calls or more on record.
       const r = replyRate(stats[l.tokenId]);
       if (r) {
@@ -99,12 +108,13 @@ export async function stateReport(): Promise<StateReport> {
     answering: hot.size,
     hireable,
     hireableTotal: Object.values(hireable).reduce((a, b) => a + b, 0),
+    ownerWallets: owners.size,
     builders: owners.size,
     testnetHireable: testnetListings().filter((a) => a.hireable).length,
     why: [...why.entries()].map(([reason, agents]) => ({ reason, agents })).sort((a, b) => b.agents - a.agents),
     weeks: weeks ? weeks.slice(0, 12) : null,
     totals,
     replies: { agents: rates.length, medianPct: median(rates), medianMs: median(times) },
-    kept: graves ? { took: graves.took, refused: graves.refused, ours: graves.ours } : null,
+    kept: graves ? { took: graves.took, refused: graves.refused, ours: graves.ours, theirs: graves.theirs } : null,
   };
 }

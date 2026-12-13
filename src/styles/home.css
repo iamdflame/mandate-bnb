@@ -11,11 +11,11 @@
 .h-hero__h { max-width: 15ch; font-size: clamp(3rem, 6vw, 5.75rem); }
 .h-hero__lede { max-width: 50ch; }
 .h-hero__note { margin-top: -6px; }
-.h-live { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; align-self: flex-start; margin: 0; padding: 8px 14px 8px 12px; border-radius: 999px; font-size: 0.875rem; color: var(--c-text-2); background: rgba(19, 185, 138, 0.08); box-shadow: inset 0 0 0 1px rgba(19, 185, 138, 0.22); }
-.h-live a { color: var(--c-text); text-decoration: underline; text-decoration-color: var(--c-accent-line); text-underline-offset: 3px; }
+/* The count in a pill, its age beside it outside: when the row is too narrow the age drops under the pill, with no divider to lead a line. */
+.h-live { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; align-self: flex-start; }
+.h-live__pill { display: inline-flex; align-items: center; gap: 12px; margin: 0; padding: 8px 16px 8px 12px; border-radius: 999px; font-size: 0.875rem; color: var(--c-text-2); background: rgba(19, 185, 138, 0.08); box-shadow: inset 0 0 0 1px rgba(19, 185, 138, 0.22); }
 .h-live strong { color: var(--c-text); font-weight: 600; }
-.h-live__age { color: var(--c-text-3); }
-.h-live__age::before { content: ""; display: inline-block; width: 1px; height: 12px; margin-right: 12px; vertical-align: -1px; background: var(--k-hair-strong); }
+.h-live__age { white-space: nowrap; }
 
 .h-ask { display: flex; flex-direction: column; gap: 14px; max-width: 620px; }
 .h-ask__field { padding-left: 18px; }
@@ -36,8 +36,14 @@
 
 /* --- the stage -------------------------------------------------------- */
 .h-stage { position: relative; }
-.h-stage__box { position: relative; width: 100%; aspect-ratio: 640 / 560; max-width: 100%; }
-.h-stage__cast { position: absolute; inset: 0; }
+/*
+  The card in flow and the cast under it, so they never overlap whatever the card holds. The cast's top
+  band is empty on the card's side (the highest agent there, Grid-1, stands at 228 of 560), so it slides
+  27% of the width under the card and the stage stays about as tall as before.
+*/
+.h-stage__box { position: relative; width: 100%; max-width: 100%; display: flex; flex-direction: column; align-items: flex-start; }
+.h-stage__cast { position: relative; width: 100%; aspect-ratio: 640 / 560; }
+.h-receipt + .h-stage__cast { margin-top: -27%; }
 .h-stage__floor { position: absolute; left: 4%; right: 2%; top: 46%; bottom: 0; border-radius: 50%; background: radial-gradient(50% 50% at 50% 50%, rgba(19, 185, 138, 0.14), rgba(19, 185, 138, 0.03) 55%, transparent 72%); animation: k-fade 1.2s var(--k-ease) both; }
 .h-stage__floor::before { content: ""; position: absolute; inset: 22% 10%; border-radius: 50%; background: radial-gradient(50% 50% at 50% 50%, rgba(255, 255, 255, 0.05), transparent 70%); }
 .h-founder { position: absolute; margin: 0; display: flex; flex-direction: column; align-items: center; animation: h-drop 640ms var(--k-ease) both; animation-delay: calc(40ms + var(--i) * 60ms); }
@@ -52,7 +58,7 @@
 .h-stage__leash path.h-stage__case { stroke: #06140f; stroke-width: 6; filter: none; opacity: 0.85; }
 .h-stage__leash circle { stroke: #06140f; stroke-width: 2; fill: var(--c-accent-hi); opacity: 0; animation: k-fade 180ms var(--k-ease) 700ms forwards; }
 /* Above the leash, which starts under it: drawn on top, the line ran through its text (9 Dec). */
-.h-receipt { position: absolute; left: 0; top: 2%; z-index: 6; width: min(320px, 56%); padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 10px; border-radius: 18px; animation: h-card 560ms var(--k-ease) 220ms both; }
+.h-receipt { position: relative; z-index: 6; width: min(320px, 56%); padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 10px; border-radius: 18px; animation: h-card 560ms var(--k-ease) 220ms both; }
 .h-receipt__k { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.75rem; color: var(--c-text-3); }
 .h-receipt__who { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; }
 .h-receipt__who a { font: 600 1.0625rem/1.2 var(--f-display); color: var(--c-text); text-decoration: none; letter-spacing: -0.015em; }
@@ -130,9 +136,16 @@
 /* --- how a hire works ---------------------------------------------------- */
 .h-how { background: radial-gradient(50% 60% at 15% 0%, rgba(19, 185, 138, 0.06), transparent 70%); }
 .h-flow { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
-.h-flow::before { content: ""; position: absolute; left: 28px; right: 28px; top: 27px; height: 2px; background: linear-gradient(90deg, var(--c-accent-hi), rgba(19, 185, 138, 0.2)); transform-origin: left; }
-.h-flow[data-in="0"]::before { transform: scaleX(0); }
-.h-flow[data-in="1"]::before { animation: h-grow 1400ms var(--k-ease) both; }
+/*
+  One line from the first step's circle to the last: a quiet track that is always there, and the bright
+  line drawn along it once the section is seen. It used to fade out after step 2 and run on past step 4,
+  and a capture taken while it drew showed it stopping at step 2 (13 Dec). 48px is the three 16px gaps.
+*/
+.h-flow::before, .h-flow::after { content: ""; position: absolute; left: 28px; right: calc((100% - 48px) / 4 - 28px); top: 27px; height: 2px; border-radius: 1px; }
+.h-flow::before { background: var(--c-accent-line); opacity: 0.5; }
+.h-flow::after { background: linear-gradient(90deg, var(--c-accent-hi), var(--c-accent)); transform-origin: left; }
+.h-flow[data-in="0"]::after { transform: scaleX(0); }
+.h-flow[data-in="1"]::after { animation: h-grow 1400ms var(--k-ease) both; }
 .h-flow__step { position: relative; display: flex; flex-direction: column; gap: 10px; }
 .h-flow__n { position: relative; z-index: 1; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; font: 600 1.125rem/1 var(--f-display); color: var(--c-accent-hi); background: var(--c-bg); box-shadow: inset 0 0 0 2px var(--c-accent-line), 0 0 0 8px var(--c-bg); }
 .h-flow[data-in="1"] .h-flow__n { animation: h-ping-in 700ms var(--k-ease) both; animation-delay: calc(var(--i) * 300ms); }
@@ -176,24 +189,27 @@
   .h-hero__grid, .h-build__in { grid-template-columns: minmax(0, 1fr); }
   .h-stage { max-width: 640px; margin-inline: auto; width: 100%; }
   .h-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
-  .h-flow::before { display: none; }
+  .h-flow::before, .h-flow::after { display: none; }
   .h-kept__in { grid-template-columns: minmax(0, 1fr); }
   .h-kept__go { flex-direction: row; flex-wrap: wrap; }
 }
 @media (max-width: 640px) {
   .h-hero { padding-top: 20px; }
   /* The pill's dot sat alone on its own line, the pill 111 px tall (13 Dec): a grid keeps it beside the first line. */
-  .h-live { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 2px; border-radius: 16px; padding: 10px 14px; }
-  .h-live > .k-dot { align-self: start; margin-top: 6px; }
-  .h-live__age { grid-column: 2; padding-left: 0; }
-  .h-live__age::before { display: none; }
+  .h-live__pill { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; border-radius: 16px; padding: 10px 14px; }
+  .h-live__pill > .k-dot { align-self: start; margin-top: 6px; }
+  .h-live__age { padding-left: 15px; }
   .h-cast { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0 0; padding: 0; list-style: none; }
   .h-cast li { flex: 1; min-width: 0; }
   .h-cast__a { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; font: 600 0.8125rem/1.2 var(--f-display); color: var(--c-text-2); text-decoration: none; }
   .h-cast__a .k-char { transition: transform 320ms var(--k-ease); }
   .h-cast__a:active .k-char { transform: scale(0.94); }
-  .h-stage__cast { display: none; }
-  .h-stage__box { aspect-ratio: auto; }
+  /*
+    The big cast steps aside for the row above, but never with display: none: that restarted the
+    agents' entrance whenever the width crossed 640 px, and a full-page capture, which does, drew the
+    stage at 1440 with no agents on it (13 Dec).
+  */
+  .h-stage__cast, .h-receipt + .h-stage__cast { position: absolute; top: 0; left: 0; width: 1px; height: 1px; margin: 0; overflow: hidden; visibility: hidden; aspect-ratio: auto; }
   /* On a phone the input is its own field and the button sits under it, full width: squeezed into one box, they collided (9 Dec). */
   .h-ask__field { flex-direction: column; align-items: stretch; gap: 10px; padding: 0; min-height: 0; background: none; box-shadow: none; }
   .h-ask__field:focus-within { box-shadow: none; }
@@ -208,7 +224,8 @@
   .h-jobtile__t { font-size: 1.0625rem; }
   .h-jobtile__d { display: none; }
   .h-jobtile__f { flex-direction: column; gap: 2px; padding-top: 6px; }
-  .h-cards { grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: 78%; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(var(--w-gutter) * -1); padding: 4px var(--w-gutter) 18px; scrollbar-width: none; }
+  /* scroll-padding: each card snaps to the gutter, not to the screen's edge (the first sat flush against it, 13 Dec). */
+  .h-cards { grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: 78%; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--w-gutter); margin-inline: calc(var(--w-gutter) * -1); padding: 4px var(--w-gutter) 18px; scrollbar-width: none; }
   .h-cards::-webkit-scrollbar { display: none; }
   .h-cards > li { scroll-snap-align: start; }
   .h-flow { gap: 22px; }
@@ -216,15 +233,8 @@
   .h-hero__h { max-width: none; font-size: clamp(2.5rem, 11.5vw, 3rem); }
   .h-ask__jobs { grid-template-columns: minmax(0, 1fr); }
   .h-jobs, .h-cards, .h-flow { grid-template-columns: minmax(0, 1fr); }
-  /*
-    The receipt sat on top of the cast at this width, over Grid-1's head and
-    with the leash across its hash. It now leads the stage at full width, and
-    the cast's empty top slides under it, so the leash still starts at its edge.
-  */
-  .h-stage__box { aspect-ratio: auto; display: flex; flex-direction: column; }
-  .h-receipt { position: static; order: -1; width: 100%; padding: 12px 14px; gap: 8px; z-index: 4; }
-  .h-stage__cast { position: relative; inset: auto; width: 100%; aspect-ratio: 640 / 560; margin-top: -27%; }
-  .h-founder__state { display: none; }
+  /* The card leads the stage at full width; the agents stand in the row at the top of the hero. */
+  .h-receipt { width: 100%; padding: 12px 14px; gap: 8px; }
   .h-step { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px 0; }
   .h-step__n { text-align: left; }
   .h-step__t, .h-step__crowd { grid-column: 1; }
@@ -239,9 +249,18 @@
   .h-stage__leash circle { animation: none; opacity: 1; }
   .h-steps[data-in] .h-step__bar span { animation: none; transform: none; }
   .h-steps[data-in] .h-step__crowd .k-char { opacity: 1; transform: none; }
-  .h-flow[data-in]::before, .h-flow[data-in] .h-flow__n { animation: none; transform: none; }
+  .h-flow[data-in]::after, .h-flow[data-in] .h-flow__n { animation: none; transform: none; }
 }
 
 /* A leash an outside wallet granted, the agent acted through, and the owner revoked: its transactions, in a sentence. */
 .h-leash__receipt { margin: 0; max-width: 60ch; font-size: 0.9375rem; line-height: 1.55; color: var(--c-text-2); }
 .h-leash__receipt a { color: var(--c-text); text-underline-offset: 3px; }
+
+/* The guide, under the hero's note: a small play mark and its length, like a film's. */
+.h-hero__guide { display: inline-flex; align-items: center; gap: 10px; margin-top: 14px; min-height: 44px; color: var(--c-text, #fafaf8); font-weight: 500; font-size: 0.9375rem; text-decoration: none; }
+.h-hero__play { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--c-text, #fafaf8); box-shadow: inset 0 0 0 1px var(--k-hair-strong, rgba(255, 255, 255, 0.14)); transition: transform var(--k-d-micro, 130ms) var(--k-ease, ease), box-shadow var(--k-d-micro, 130ms) var(--k-ease, ease); }
+.h-hero__play svg { margin-left: 2px; }
+.h-hero__guide:hover .h-hero__play { transform: scale(1.06); box-shadow: inset 0 0 0 1px var(--c-accent, #13b98a); }
+.h-hero__guide:focus-visible { outline: 2px solid var(--c-accent, #13b98a); outline-offset: 3px; border-radius: 8px; }
+.h-hero__len { color: var(--c-text-3, #858c95); font-size: 0.8125rem; }
+@media (prefers-reduced-motion: reduce) { .h-hero__play { transition: none; } }

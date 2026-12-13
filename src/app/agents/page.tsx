@@ -22,6 +22,8 @@ import {
   RECOMMENDED_RULE,
   SORTS,
   topProtocols,
+  underPrice,
+  withoutFilters,
   EMPTY,
   VIEWS,
   type Query,
@@ -90,7 +92,8 @@ export default async function AgentsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await Promise.all([live(), warm(["testnet-sellers"]).catch(() => undefined)]);
+  // It shows the market's counts: never from the crawl committed with the build (lib/data/live).
+  await Promise.all([live([], { market: true }), warm(["testnet-sellers"]).catch(() => undefined)]);
   // Other networks' agents are their own tokens, hired where they sell: this tab goes to the quest's list of them.
   const testnetReady = testnetListings().filter((a) => a.hireable).length;
   const sp = await searchParams;
@@ -99,7 +102,6 @@ export default async function AgentsPage({
   const all = listings(hc.byTokenId, hc.settled, hc.delivery);
   let census = censusAge();
   const { shown, intent, intentUsed } = applyQuery(all, q);
-  const protocols = topProtocols(all);
 
   // The cards: the public card shape, from the same listings the filters run on.
   // With design fixtures on (dev only) and no local market, a captured market stands in.
@@ -132,10 +134,10 @@ export default async function AgentsPage({
     ...(q.capable ? [{ label: "Capability checked", href: hrefFor(q, { capable: false }) }] : []),
     ...(q.assayed ? [{ label: "Passes most checks", href: hrefFor(q, { assayed: false }) }] : []),
     ...(q.reviewed ? [{ label: "Has reputation", href: hrefFor(q, { reviewed: false }) }] : []),
-    ...(q.settled ? [{ label: "Has settled history", href: hrefFor(q, { settled: false }) }] : []),
-    ...(q.priced ? [{ label: "Price published", href: hrefFor(q, { priced: false }) }] : []),
+    ...(q.settled ? [{ label: "Delivered for outside buyers", href: hrefFor(q, { settled: false }) }] : []),
+    ...(q.priced ? [{ label: "Has a price we can pay", href: hrefFor(q, { priced: false }) }] : []),
     ...(q.max !== null ? [{ label: `Under $${q.max.toFixed(2)}`, href: hrefFor(q, { max: null }) }] : []),
-    ...(q.rail ? [{ label: q.rail === "x402" ? "Pay per answer" : "Escrowed job", href: hrefFor(q, { rail: null }) }] : []),
+    ...(q.rail ? [{ label: q.rail === "x402" ? "Pay per answer" : q.rail === "escrow" ? "Escrowed job" : "A job with your capital", href: hrefFor(q, { rail: null }) }] : []),
     ...(q.proto ? [{ label: q.proto, href: hrefFor(q, { proto: null }) }] : []),
   ];
 
@@ -144,6 +146,15 @@ export default async function AgentsPage({
   const scope = q.category ? all.filter((l) => l.category === q.category) : all;
   const count = (pred: (l: (typeof all)[number]) => boolean) => scope.filter(pred).length;
   const tabCount: Record<View, number> = { ready: count(PRED.hireable), free: count(PRED.tryFree), checked: count(PRED.checked), all: scope.length };
+  /*
+    The Filters panel counts the cards in view (this tab, job and search), by
+    the predicates its filters apply, so each number is the cards that filter
+    keeps. It counted every listed agent whatever the tab, and three of its
+    counts measured something other than what the cards say (13 Dec).
+  */
+  const inView = applyQuery(all, withoutFilters(q)).shown;
+  const facet = (pred: (l: (typeof all)[number]) => boolean) => inView.filter(pred).length;
+  const protocols = topProtocols(inView);
   // One question to every agent that answers this job free (/ask asks eight at most).
   const askN = (c: Category) => Math.min(8, all.filter((l) => l.category === c && PRED.askable(l)).length);
 
@@ -174,29 +185,33 @@ export default async function AgentsPage({
     <div className="mk-groups">
       <fieldset className="mk-group">
         <legend>Availability</legend>
-        <Toggle k="live" label="Answers as an agent" n={count(PRED.live)} />
-        <Toggle k="fresh" label="Checked in the last day" n={count(PRED.fresh)} />
-        <Toggle k="unique" label="One per product" n={count(PRED.unique)} />
+        <Toggle k="live" label="Answers as an agent" n={facet(PRED.live)} />
+        <Toggle k="fresh" label="Checked in the last day" n={facet(PRED.fresh)} />
+        <Toggle k="unique" label="One per product" n={facet(PRED.unique)} />
       </fieldset>
       <fieldset className="mk-group">
         <legend>Trust</legend>
-        <Toggle k="checked" label="Passed MANDATE checks" n={count(PRED.checked)} />
-        <Toggle k="capable" label="Capability checked" n={count(PRED.capable)} />
-        <Toggle k="assayed" label="Passes most checks" n={count(PRED.assayed)} />
-        <Toggle k="reviewed" label="Has reputation" n={count(PRED.reviewed)} />
-        <Toggle k="settled" label="Has settled history" n={count(PRED.settled)} />
+        <Toggle k="checked" label="Passed MANDATE checks" n={facet(PRED.checked)} />
+        <Toggle k="capable" label="Capability checked" n={facet(PRED.capable)} />
+        <Toggle k="assayed" label="Passes most checks" n={facet(PRED.assayed)} />
+        <Toggle k="reviewed" label="Has reputation" n={facet(PRED.reviewed)} />
+        <Toggle k="settled" label="Delivered for outside buyers" n={facet(PRED.settled)} />
       </fieldset>
       <fieldset className="mk-group">
         <legend>Price</legend>
-        <Toggle k="priced" label="Price published" n={count(PRED.priced)} />
+        <Toggle k="priced" label="Has a price we can pay" n={facet(PRED.payable)} />
         {[0.05, 0.1].map((m) => (
-          <Radio key={m} on={q.max === m} href={hrefFor(q, { max: q.max === m ? null : m, n: EMPTY.n })} label={`Under $${m.toFixed(2)} a call`} n={scope.filter((l) => l.usdPrice !== null && l.usdPrice <= m).length} />
+          <Radio key={m} on={q.max === m} href={hrefFor(q, { max: q.max === m ? null : m, n: EMPTY.n })} label={`Under $${m.toFixed(2)}`} n={facet((l) => underPrice(l, m))} />
         ))}
       </fieldset>
       <fieldset className="mk-group">
         <legend>How you pay</legend>
-        <Radio on={q.rail === "x402"} href={hrefFor(q, { rail: q.rail === "x402" ? null : "x402", n: EMPTY.n })} label="Per answer (x402)" n={count(PRED.x402)} />
-        <Radio on={q.rail === "job"} href={hrefFor(q, { rail: q.rail === "job" ? null : "job", n: EMPTY.n })} label="Escrowed job (ERC-8183)" n={count(PRED.job)} />
+        <Radio on={q.rail === "x402"} href={hrefFor(q, { rail: q.rail === "x402" ? null : "x402", n: EMPTY.n })} label="Per answer (x402)" n={facet(PRED.x402)} />
+        <Radio on={q.rail === "escrow"} href={hrefFor(q, { rail: q.rail === "escrow" ? null : "escrow", n: EMPTY.n })} label="Escrowed job (ERC-8183)" n={facet(PRED.escrowed)} />
+        {/* A job with capital here (/jobs): offered only while the market settles them, so shown only when one is. */}
+        {facet(PRED.job) || q.rail === "job" ? (
+          <Radio on={q.rail === "job"} href={hrefFor(q, { rail: q.rail === "job" ? null : "job", n: EMPTY.n })} label="A job with your capital" n={facet(PRED.job)} />
+        ) : null}
       </fieldset>
       {protocols.length ? (
         <fieldset className="mk-group">
@@ -359,9 +374,7 @@ export default async function AgentsPage({
               "Our census has not run on this server yet"
             )}
             {testnetReady ? (
-              <Link rel="nofollow" prefetch={false} href="/quest#testnet" className="k-link mk-summary__test">
-                {testnetReady} more free on BNB Chain testnet
-              </Link>
+              <span className="mk-summary__test">{testnetReady} more free on BNB Chain testnet</span>
             ) : null}
           </p>
         </div>

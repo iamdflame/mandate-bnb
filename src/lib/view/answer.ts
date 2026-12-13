@@ -64,6 +64,19 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
 const str = (v: unknown, max = 240): string | null => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+/**
+ * An agent's own sentence, kept whole: the page clamps it by lines, with Read all (components/k/Clamp).
+ * It was cut at 200 to 400 characters, mid-word and unmarked, inside "In its words" (13 Dec). Only an
+ * absurd length is cut, at a word, and marked; the exact bytes stay under the drawing either way.
+ */
+const PROSE_MAX = 4000;
+const prose = (v: unknown): string | null => {
+  if (typeof v !== "string" || !v.trim()) return null;
+  const t = v.trim();
+  if (t.length <= PROSE_MAX) return t;
+  const cut = t.slice(0, PROSE_MAX);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), PROSE_MAX - 40)).trimEnd()}…`;
+};
 
 /** The first value under any of these keys, in the order given. */
 function pick(o: Obj, keys: string[]): unknown {
@@ -122,7 +135,7 @@ function health(answer: unknown): DrawnHealth | null {
       liquidationPriceUsd: num(pick(o, ["primaryLiquidationPriceUsd", "liquidationPriceUsd", "liquidation_price_usd"])),
       target: num(pick(o, ["targetHealthFactor", "target_health_factor", "trigger"])),
       account: str(pick(o, ["wallet", "account", "address"]), 42),
-      verdict: str(pick(o, ["verdict", "recommendation"])),
+      verdict: prose(pick(o, ["verdict", "recommendation"])),
     };
     const facts = [d.collateralUsd, d.debtUsd, d.liquidationPriceUsd, d.target, d.verdict].filter((x) => x !== null).length;
     if (facts > bestFacts) {
@@ -235,7 +248,7 @@ function ranges(answer: unknown): DrawnRanges | null {
           inRange,
           closed: p.closed === true,
           offPct,
-          note: str(pick(p, ["verdict", "note"]), 200),
+          note: prose(pick(p, ["verdict", "note"])),
         };
       })
       .filter((r): r is DrawnRanges["rows"][number] => r !== null && r.id !== "");
@@ -246,10 +259,10 @@ function ranges(answer: unknown): DrawnRanges | null {
 
 function preview(answer: unknown): DrawnPreview | null {
   if (!isObj(answer) || answer.preview !== true) return null;
-  const returns = str(answer.returns, 400);
+  const returns = prose(answer.returns);
   if (!returns) return null;
-  const examples = Array.isArray(answer.examples) ? answer.examples.map((e) => str(e, 160)).filter((e): e is string => Boolean(e)).slice(0, 4) : [];
-  return { kind: "preview", returns, examples, note: str(answer.note, 240) };
+  const examples = Array.isArray(answer.examples) ? answer.examples.map((e) => prose(e)).filter((e): e is string => Boolean(e)).slice(0, 4) : [];
+  return { kind: "preview", returns, examples, note: prose(answer.note) };
 }
 
 /** A pick's rate keys, the net figure first: what the money would earn after the cost of moving it. */
@@ -284,7 +297,7 @@ function pickOf(answer: unknown): DrawnPick | null {
       pct: num(o[rk[0]])!,
       basis: rk[1],
       sizeUsd: num(pick(o, ["sizeUsd", "size_usd", "amountUsd", "amount_usd"])),
-      declined: str(pick(o, ["declineReason", "decline_reason"]), 200),
+      declined: prose(pick(o, ["declineReason", "decline_reason"])),
     };
   }
   return null;

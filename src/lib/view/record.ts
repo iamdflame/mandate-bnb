@@ -37,6 +37,16 @@ export function recordLine(r: KernelRecord): string {
   if (r.decided === 0) {
     return r.tests.decided ? `No outside buyer yet; it delivered ${r.tests.delivered} of our ${r.tests.decided} paid ${r.tests.decided === 1 ? "test" : "tests"}${since}` : `No paid job on record${since}`;
   }
+  /*
+    Jobs taken and none delivered, said as that: "Delivered 0 of 1 jobs for 0 outside buyers" was
+    Bound's card (13 Dec), because `buyers` counts the buyers it delivered to. A rejected job may have
+    had a submission, so "nothing" is said only when every one of them ran out.
+  */
+  if (r.delivered === 0) {
+    const jobs = `${r.decided} ${r.decided === 1 ? "job" : "jobs"}`;
+    if (!r.rejected) return `Took ${jobs}${since} and delivered ${r.decided === 1 ? "nothing" : "none of them"}`;
+    return `Took ${jobs}${since}: ${[r.expired ? `${r.expired} let expire` : null, `${r.rejected} rejected`].filter(Boolean).join(", ")}`;
+  }
   const who = `${r.buyers} outside ${r.buyers === 1 ? "buyer" : "buyers"}`;
   const head = r.delivered === r.decided ? (r.decided === 1 ? "Delivered its 1 job" : `Delivered all ${r.decided} jobs`) : `Delivered ${r.delivered} of ${r.decided} jobs`;
   return `${head} for ${who}${since}`;

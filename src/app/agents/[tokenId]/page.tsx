@@ -138,7 +138,8 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
     .sort((a, b) => a - b);
   const deliveredIn = took.length ? { seconds: Math.max(1, Math.round(took[Math.floor(took.length / 2)]!)), jobs: took.length } : null;
   const conf = ((await withTimeout(latestConformance().catch(() => new Map<string, Latest>()), 6_000)) ?? new Map<string, Latest>()).get(tokenId) ?? null;
-  await live();
+  // Whether it is ready to hire is the market's reading: never the crawl committed with the build (lib/data/live).
+  await live([], { market: true });
   /*
     Every agent on the registry has a page, including one minted a minute ago
     that the tail has not reached yet: it is read from the chain now, indexed,
@@ -723,7 +724,8 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
                     <span className="mk-tl__main">
                       <span className="mk-tl__t">{c.delivered ? "Answered a paid call" : c.paid ? "Took payment and returned an error" : "Refused a payment"}</span>
                       <span className="mk-tl__d">
-                        {c.sponsored ? "Mandate paid" : "A buyer paid"}
+                        {/* A payment from one of our wallets is our own test, never a buyer (Guard-1's read "A buyer paid" for one of ours to ours, 13 Dec); a sponsored call is a visitor's free try that we paid for. */}
+                        {c.sponsored && !verdict.ours ? "Mandate paid" : isTeam(c.payer) || c.sponsored ? "Our test payment" : "A buyer paid"}
                         {c.fault === "ours" ? ". Our mistake, not the seller's" : ""}
                         {c.tx ? (
                           <>

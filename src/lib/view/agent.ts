@@ -149,7 +149,8 @@ export function workView(input: { kernel?: KernelRecord | null; work?: WorkHere 
   const own = kernel && kernel.agents <= 1 && kernel.decided > 0 ? kernel : null;
 
   if (own) {
-    const extra = answers && answers.paid > 0 ? `, and ${answers.delivered} of ${plural(answers.paid, "paid answer", "paid answers")} here` : "";
+    // After "Took 1 job ... and delivered nothing", the answers it did deliver here are their own clause.
+    const extra = answers && answers.paid > 0 ? (own.delivered === 0 ? `; here it delivered ${answers.delivered} of ${plural(answers.paid, "paid answer", "paid answers")}` : `, and ${answers.delivered} of ${plural(answers.paid, "paid answer", "paid answers")} here`) : "";
     const delivered = own.delivered + (answers?.delivered ?? 0);
     return {
       line: `${recordLine(own)}${extra}`,

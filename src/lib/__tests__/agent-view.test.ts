@@ -78,6 +78,17 @@ describe("its paid work, in one sentence wherever it is shown", () => {
     expect(v.scope).toBe("Bought on Mandate by wallets we do not operate");
   });
 
+  it("says an agent took a job and delivered nothing, as the card's line and as failing (Bound on /agents, 13 Dec)", () => {
+    const v = workView({ kernel: kernel({ decided: 1, delivered: 0, expired: 1 }), work: here({}) });
+    expect(v.line).toBe("Took 1 job since 26 Sept and delivered nothing");
+    expect(v.state).toBe("failing");
+    expect(v.delivered).toBe(0);
+    // Its paid answers here are their own clause, so the line never reads "delivered nothing, and 2 of 3".
+    const w = workView({ kernel: kernel({ decided: 1, delivered: 0, expired: 1 }), work: here({ answers: { paid: 3, delivered: 2, failed: 1 }, buyers: 2 }) });
+    expect(w.line).toBe("Took 1 job since 26 Sept and delivered nothing; here it delivered 2 of 3 paid answers");
+    expect(w.state).toBe("proven");
+  });
+
   it("says a shared wallet's record is the operator's, not this agent's", () => {
     const v = workView({ kernel: kernel({ decided: 40, delivered: 38, buyers: 9, agents: 3 }), work: here({}) });
     expect(v.line).toBe("Its operator's wallet: delivered 38 of 40 jobs for 9 outside buyers since 26 Sept");

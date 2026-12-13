@@ -50,11 +50,11 @@ const COLUMNS: { h: string; links: { href: string; label: string; ext?: boolean 
   },
 ];
 
+// /adopt (running Mandate) is for whoever takes it over, not a visitor: it still answers, linked from /record and /status.
 const LEGAL = [
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },
   { href: "/risk", label: "Risk" },
-  { href: "/adopt", label: "Running MANDATE" },
   { href: "/changelog", label: "Changelog" },
 ];
 

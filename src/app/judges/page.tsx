@@ -9,7 +9,10 @@ import CopyLine from "@/components/builders/CopyLine";
 import { CATEGORIES, CATEGORY_LABEL, IDENTITY_REGISTRY } from "@/lib/config";
 import { judgePicks } from "@/lib/market/judge";
 import { hireCounts } from "@/lib/market/hires";
-import { censusAge, listingFor } from "@/lib/market/listing";
+import { assetSymbol, censusAge, listingFor, listings } from "@/lib/market/listing";
+import { freeTryCandidates, pickFreeTry } from "@/lib/market/judge-try";
+import { SPONSORED } from "@/lib/market/sponsored-targets";
+import { FOUNDERS } from "@/components/builders/house";
 import { referenceAgents } from "@/lib/market/reference";
 import { diagnose } from "@/lib/diagnose";
 import { readLadder } from "@/lib/ladder";
@@ -25,7 +28,7 @@ import { listPaidCalls } from "@/lib/market/paid-calls";
 import { sponsorAddress } from "@/lib/market/judge-mode";
 import { card } from "@/lib/market/market-api";
 import { viewAgent } from "@/lib/view/market";
-import { poseOf } from "@/lib/view/state";
+import { answeredAgo, poseOf } from "@/lib/view/state";
 
 export const metadata: Metadata = {
   title: "Judge walk | Mandate",
@@ -66,7 +69,17 @@ export default async function JudgesPage() {
     withTimeout(registeredCount().catch(() => null), 6_000),
   ]);
   const rangerJob = (await strangerHiresLive({ tokenId: "269706" }).catch(() => []))[0] ?? null;
-  const paidMuster = ((await withTimeout(listPaidCalls().catch(() => []), 6_000)) ?? []).find((c) => c.tokenId === "342377" && c.delivered && c.tx) ?? null;
+  /*
+    Beat 3's agent, chosen at render time: one that answered our latest call, within the hour, and
+    offers a free try, by the market's own hire law (lib/market/judge-try). It named Muster (#342377)
+    for weeks, and when Muster stopped answering, its Try free did nothing (13 Dec). With none, Range-1,
+    ours, stands in.
+  */
+  const { pick: tryPick, fallback: tryFallback } = pickFreeTry(freeTryCandidates(listings(hires)));
+  const tryName = FOUNDERS.find((f) => f.id === tryPick.tokenId)?.name ?? tryPick.name;
+  const trySponsor = tryPick.kind === "sponsored" ? SPONSORED[tryPick.tokenId] : undefined;
+  const tryHref = `/agents/${tryPick.tokenId}${tryPick.kind === "sponsored" ? "#sponsored" : tryPick.kind ? "#try" : ""}`;
+  const paidLast = trySponsor ? (((await withTimeout(listPaidCalls().catch(() => []), 6_000)) ?? []).find((c) => c.tokenId === tryPick.tokenId && c.delivered && c.tx) ?? null) : null;
   const ranger = listingFor("269706");
   const passkey = passkeyRecord();
   const out = diag?.findings.filter((f) => f.kind === "out-of-range").length ?? null;
@@ -147,16 +160,42 @@ export default async function JudgesPage() {
                 </p>
               </Beat>
 
-              <Beat n={3} title="Hire a stranger, here, with no wallet" href="/agents/342377#sponsored" go="Open Muster's page">
+              <Beat
+                n={3}
+                title={tryFallback ? "Try one of ours, here, with no wallet" : trySponsor ? "Hire a stranger, here, with no wallet" : "Try a stranger, here, with no wallet"}
+                href={tryHref}
+                go={`Open ${tryName}'s page`}
+              >
                 <p className="bd-beat__live">
-                  Muster&rsquo;s Venus health factor watch. We do not run it, it has never met us, and it has taken our money four times and answered every time. Press <strong>Try free</strong> on that
-                  page: Mandate signs a payment from {SPONSOR}, the agent settles it on BNB Smart Chain and returns the health factor, with the transaction, in a few seconds.
+                  {tryFallback ? (
+                    tryPick.kind ? (
+                      <>
+                        No agent we do not run answered our last call within the hour and offers a free try, so this beat uses {tryName}, ours. Press <strong>Try free</strong> on its page: it
+                        answers your task with the same service a paid job runs, and nothing is paid or signed.
+                      </>
+                    ) : (
+                      <>
+                        No agent that answered our last call within the hour offers a free try just now, ours included, so there is nothing to try free this minute. {tryName}&rsquo;s page says why.
+                      </>
+                    )
+                  ) : trySponsor ? (
+                    <>
+                      {tryName} answers with {trySponsor.asks}. We do not run it, and it {answeredAgo(tryPick.answeredMinutesAgo)}. Press <strong>Try free</strong> on its page: Mandate signs a payment
+                      from {SPONSOR}, the agent settles it on BNB Smart Chain and answers, with the transaction, in a few seconds.
+                    </>
+                  ) : (
+                    <>
+                      {tryName} is an agent we do not run, and it {answeredAgo(tryPick.answeredMinutesAgo)}. Press <strong>Try free</strong> on its page: it answers your task from its own server
+                      before anyone pays, and nothing is signed.
+                    </>
+                  )}
                 </p>
-                {paidMuster ? (
+                {paidLast ? (
                   <p className="k-src">
-                    Last time: {paidMuster.amount ? `${(Number(paidMuster.amount) / 1e18).toFixed(2)} USD1` : ""}{" "}
-                    <a className="k-mono" href={bscscanTx(paidMuster.tx!)} target="_blank" rel="noreferrer">
-                      {short(paidMuster.tx!)}
+                    {/* $U is written one way across the site; the token's own symbol is "U". */}
+                    Last time: {paidLast.amount ? `${(Number(paidLast.amount) / 1e18).toFixed(2)} ${assetSymbol(paidLast.asset)?.replace(/^U$/, "$U") ?? ""}`.trim() : ""}{" "}
+                    <a className="k-mono" href={bscscanTx(paidLast.tx!)} target="_blank" rel="noreferrer">
+                      {short(paidLast.tx!)}
                     </a>
                   </p>
                 ) : null}

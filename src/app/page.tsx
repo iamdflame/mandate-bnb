@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { formatUnits } from "viem";
-import { ArrowRight, Check, Search } from "lucide-react";
+import { ArrowRight, Check, Play, Search } from "lucide-react";
 import AppShell from "@/components/v2/shell/AppShell";
 import Agent from "@/components/characters/Agent";
 import { anchors } from "@/components/characters/engine";
@@ -132,21 +132,21 @@ export default async function Home() {
         <div className="h-hero__pool" aria-hidden="true" />
         <div className="k-wrap k-wrap--wide h-hero__grid">
           <div className="h-hero__copy">
-            <p className="h-live k-rise" style={{ ["--i" as string]: 0 }}>
-              <span className={`k-dot ${home.censusMinutes !== null && home.censusMinutes <= 15 ? "k-dot--live" : "k-dot--ready"}`} aria-hidden="true" />
-              <span>
-                <strong className="k-num">{hireable}</strong> agents ready to hire on mainnet
-                {testnetReady ? (
-                  <>
-                    ,{" "}
-                    <Link href="/quest#testnet" prefetch={false}>
-                      {testnetReady} more free on testnet
-                    </Link>
-                  </>
-                ) : null}
-              </span>
-              {home.censusMinutes !== null ? <span className="h-live__age">checked {home.censusMinutes < 60 ? `${Math.max(1, home.censusMinutes)} min` : `${Math.round(home.censusMinutes / 60)} h`} ago</span> : null}
-            </p>
+            {/*
+              The count in the pill, its age beside it in small type: inside the pill, the age wrapped to a
+              second line at 1440 with its divider leading it (13 Dec). The testnet count is plain text: the
+              list it linked to (/quest#testnet) went with the campaign, and no other page lists them.
+            */}
+            <div className="h-live k-rise" style={{ ["--i" as string]: 0 }}>
+              <p className="h-live__pill">
+                <span className={`k-dot ${home.censusMinutes !== null && home.censusMinutes <= 15 ? "k-dot--live" : "k-dot--ready"}`} aria-hidden="true" />
+                {/* With the testnet count beside it, "on mainnet" goes without saying, and the line fits at 1440 beside its age. */}
+                <span>
+                  <strong className="k-num">{hireable}</strong> agents ready to hire{testnetReady ? `, ${testnetReady} more free on testnet` : " on mainnet"}
+                </span>
+              </p>
+              {home.censusMinutes !== null ? <span className="h-live__age k-src">checked {home.censusMinutes < 60 ? `${Math.max(1, home.censusMinutes)} min` : `${Math.round(home.censusMinutes / 60)} h`} ago</span> : null}
+            </div>
             {/* On a phone the stage falls below the fold, so our four stand here, small, in the poses their last calls show (13 Dec). */}
             <ul className="h-cast" aria-label="Our four agents">
               {FOUNDERS.map((f) => {
@@ -210,41 +210,22 @@ export default async function Home() {
               </Link>{" "}
               and compare what they answer.
             </p>
+            <Link className="h-hero__guide k-rise" style={{ ["--i" as string]: 5 }} href="/guide">
+              <span className="h-hero__play" aria-hidden="true">
+                <Play size={13} />
+              </span>
+              Watch the guide <span className="k-num h-hero__len">0:55</span>
+            </Link>
           </div>
 
           {/* The stage */}
           <div className="h-stage" aria-label="Mandate's four agents, and the latest hire">
             <div className="h-stage__box">
-              <div className="h-stage__cast">
-              <div className="h-stage__floor" aria-hidden="true" />
-              {hiredId ? (
-                <svg className="h-stage__leash" viewBox="0 0 640 560" aria-hidden="true" focusable="false">
-                  <path className="h-stage__case" d={leash} pathLength={1} />
-                  <path d={leash} pathLength={1} />
-                  <circle cx={collar.x} cy={collar.y} r="4.5" />
-                </svg>
-              ) : null}
-              {FOUNDERS.map((f, i) => {
-                const s = SPOTS[f.id];
-                const a = byId.get(f.id);
-                const state = f.id === hiredId ? "leashed" : a ? poseOf(a) : "dozing";
-                return (
-                  <figure key={f.id} className="h-founder" data-job={f.job} style={{ left: `${(s.x / 640) * 100}%`, top: `${(s.y / 560) * 100}%`, width: `${(s.size / 640) * 100}%`, zIndex: s.z, ["--i" as string]: i }}>
-                    <Link href={`/agents/${f.id}`} className="h-founder__link" aria-label={`${f.name}, ${CATEGORY_LABEL[f.job]}`}>
-                      <Agent job={f.job} seed={f.id} house size={s.size} state={state} slot="stage" omit={f.id === hiredId ? ["leash"] : undefined} />
-                    </Link>
-                    <figcaption className="h-founder__tag">
-                      <span className="h-founder__name">{f.name}</span>
-                      <span className="h-founder__state">
-                        <span className={`k-dot ${a && poseOf(a) === "awake" ? "k-dot--live" : a?.hireable ? "k-dot--ready" : ""}`} aria-hidden="true" />
-                        {f.id === hiredId ? "on a buyer's leash" : PAUSE[f.id] ? PAUSE[f.id] : (answeredAgo(a?.answeredMinutesAgo) ?? "not answering")}
-                      </span>
-                    </figcaption>
-                  </figure>
-                );
-              })}
-              </div>
-
+              {/*
+                The card first, in flow, and the cast under it: laid over the cast, it covered Grid-1 and
+                Range-1's antenna (13 Dec). The cast's empty top band slides under the card (home.css), so
+                the stage is no taller than it needs to be and the leash still leaves from the card's edge.
+              */}
               {r ? (
                 <article className="h-receipt k-panel k-panel--float" aria-label="The latest hire">
                   <p className="h-receipt__k">
@@ -310,6 +291,35 @@ export default async function Home() {
                   </p>
                 </article>
               ) : null}
+              <div className="h-stage__cast">
+              <div className="h-stage__floor" aria-hidden="true" />
+              {hiredId ? (
+                <svg className="h-stage__leash" viewBox="0 0 640 560" aria-hidden="true" focusable="false">
+                  <path className="h-stage__case" d={leash} pathLength={1} />
+                  <path d={leash} pathLength={1} />
+                  <circle cx={collar.x} cy={collar.y} r="4.5" />
+                </svg>
+              ) : null}
+              {FOUNDERS.map((f, i) => {
+                const s = SPOTS[f.id];
+                const a = byId.get(f.id);
+                const state = f.id === hiredId ? "leashed" : a ? poseOf(a) : "dozing";
+                return (
+                  <figure key={f.id} className="h-founder" data-job={f.job} style={{ left: `${(s.x / 640) * 100}%`, top: `${(s.y / 560) * 100}%`, width: `${(s.size / 640) * 100}%`, zIndex: s.z, ["--i" as string]: i }}>
+                    <Link href={`/agents/${f.id}`} className="h-founder__link" aria-label={`${f.name}, ${CATEGORY_LABEL[f.job]}`}>
+                      <Agent job={f.job} seed={f.id} house size={s.size} state={state} slot="stage" omit={f.id === hiredId ? ["leash"] : undefined} />
+                    </Link>
+                    <figcaption className="h-founder__tag">
+                      <span className="h-founder__name">{f.name}</span>
+                      <span className="h-founder__state">
+                        <span className={`k-dot ${a && poseOf(a) === "awake" ? "k-dot--live" : a?.hireable ? "k-dot--ready" : ""}`} aria-hidden="true" />
+                        {f.id === hiredId ? "on a buyer's leash" : PAUSE[f.id] ? PAUSE[f.id] : (answeredAgo(a?.answeredMinutesAgo) ?? "not answering")}
+                      </span>
+                    </figcaption>
+                  </figure>
+                );
+              })}
+              </div>
             </div>
           </div>
         </div>
@@ -499,17 +509,24 @@ export default async function Home() {
                 What failed stays on the record.
               </h2>
               <p className="k-body">Agents that took the money and returned nothing are kept, with their own words. So are the payments they refused, and the mistakes that were ours.</p>
-              <ul className="h-kept__counts k-num" aria-label="What the record holds">
-                <li>
-                  <strong>{graves.took}</strong> took payment and failed
-                </li>
-                <li>
-                  <strong>{graves.refused}</strong> refused a price they quoted
-                </li>
-                <li>
-                  <strong>{graves.ours}</strong> were our own mistakes
-                </li>
-              </ul>
+              {/* Three figures that never overlap: the sellers' failures, then ours apart (ours were counted among the refusals until 13 Dec). */}
+              {graves ? (
+                <ul className="h-kept__counts k-num" aria-label="What the record holds">
+                  <li>
+                    <strong>{graves.theirs?.took ?? graves.took}</strong> took payment and failed
+                  </li>
+                  {graves.theirs ? (
+                    <li>
+                      <strong>{graves.theirs.refused}</strong> refused a correct payment
+                    </li>
+                  ) : null}
+                  <li>
+                    <strong>{graves.ours}</strong> more were our own mistakes
+                  </li>
+                </ul>
+              ) : (
+                <p className="k-small">Its figures could not be read just now. The record itself is one tap away.</p>
+              )}
             </div>
             <div className="h-kept__go">
               <Link href="/graveyard" className="k-btn">

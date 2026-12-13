@@ -136,6 +136,8 @@ const config: NextConfig = {
       { source: "/demo", destination: "/judges", permanent: false },
       // The ladder became a page that checks a token; the old explainer's URL points at it.
       { source: "/list-your-agent", destination: "/list", permanent: false },
+      // The nav's "Builders" is /build; the plural is what people type.
+      { source: "/builders", destination: "/build", permanent: false },
     ];
   },
   serverExternalPackages: [

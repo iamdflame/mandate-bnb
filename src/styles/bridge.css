@@ -145,6 +145,13 @@
 .k-answer__text { margin: 0; padding: 12px 14px; border-radius: 14px; background: rgba(19, 185, 138, 0.04); box-shadow: inset 0 0 0 1px var(--c-accent-line); color: var(--c-text); font-size: 0.9375rem; white-space: pre-wrap; }
 .k-answer__raw > summary { cursor: pointer; font-size: 0.8125rem; color: var(--c-text-3); padding: 4px 0; }
 .k-answer__raw[open] > summary { margin-bottom: 8px; }
+/* An agent's words, clamped by lines with an ellipsis, and Read all (components/k/Clamp). The words are whole in the page. */
+.k-clamp { display: block; }
+.k-clamp__t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 3); line-clamp: var(--lines, 3); overflow: hidden; overflow-wrap: anywhere; }
+.k-clamp__t[data-open] { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
+.k-clamp__more { display: inline-flex; align-items: center; min-height: 32px; margin-top: 2px; padding: 0; border: 0; background: none; color: var(--c-text); font: 600 0.8125rem/1.2 var(--f-sans); text-decoration: underline; text-decoration-color: var(--c-accent-line); text-underline-offset: 3px; cursor: pointer; }
+.k-clamp__more:hover { text-decoration-color: currentColor; }
+@media (pointer: coarse) { .k-clamp__more { min-height: 44px; } }
 /* --- answers, drawn (components/k/answer/Drawn): values the agent sent, laid out --------- */
 .k-draw { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 16px; border-radius: 16px; background: rgba(255, 255, 255, 0.025); box-shadow: inset 0 0 0 1px var(--k-hair); }
 .k-draw__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
