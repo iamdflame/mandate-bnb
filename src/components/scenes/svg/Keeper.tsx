@@ -218,7 +218,9 @@ export default function Keeper({ agent, state, inputs, play, moving, reduced, si
     marbleShade.current?.setAttribute("transform", css(tr(m[0] + 1, (drop > 0.5 || fall > 0.5 ? FLOOR : beamPt[1] + R + 1.2) + 0.4)));
     marbleShade.current?.setAttribute("opacity", known ? "1" : "0");
     const nudge = off ? 0 : Math.abs(m[0] - (footX - HALF / REACH)) < 14 ? 9 : Math.abs(m[0] - (footX + HALF / REACH)) < 14 ? -9 : 0;
-    tag.current?.setAttribute("transform", css(tr(m[0] + nudge, m[1] - R - 6.5)));
+    // On the beam the price rides above the posts' tops, so a range's bracket never runs through it (13 Dec jury).
+    const tagY = drop > 0 || fall > 0 ? m[1] - R - 6.5 : Math.min(m[1] - R - 6.5, BEAM_Y - 2.5 - POST_H - 5);
+    tag.current?.setAttribute("transform", css(tr(m[0] + nudge, tagY)));
 
     // A limit stops it: a slip on a pole planted in the beam, up over the posts.
     const top = apply(B, [footX, BEAM_Y - 2.5 - POST_H - 3]);

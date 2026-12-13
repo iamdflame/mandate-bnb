@@ -301,6 +301,34 @@ export function PermissionsSection() {
   );
 }
 
+/** The sessions at a glance: how many are live, which ends next, and whether the KeyStore agrees with each. */
+function SessionSummary({ agents, now }: { agents: AgentSession[]; now: number | null }) {
+  const live = agents.filter((s) => s.state === "live" && (now === null || (s.expiry ?? 0) * 1000 > now));
+  const next = [...live].filter((s) => s.expiry).sort((a, b) => (a.expiry ?? 0) - (b.expiry ?? 0))[0];
+  const agree = agents.filter((s) => s.keystore === "matches").length;
+  const read = agents.filter((s) => s.keystore && s.keystore !== "unreadable").length;
+  return (
+    <dl className="ap-sumstrip">
+      <div>
+        <dt>Live sessions</dt>
+        <dd className="k-num">
+          {live.length} <span>of {agents.length}</span>
+        </dd>
+      </div>
+      <div>
+        <dt>Next to end</dt>
+        <dd>{next ? `${next.name}, ${new Date((next.expiry ?? 0) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}` : "None live"}</dd>
+      </div>
+      <div>
+        <dt>KeyStore agrees</dt>
+        <dd className="k-num">
+          {agree} <span>of {read} read</span>
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
 /** What the KeyStore says of a session now, in words. */
 const VERDICT: Record<string, { word: string; tone: "ok" | "warn" | "err" }> = {
   matches: { word: "KeyStore agrees", tone: "ok" },
@@ -327,9 +355,8 @@ function DemoSessionsBlock({ read, now, onRetry }: { read: NonNullable<ReturnTyp
           Sessions our agents act through
         </h2>
       </div>
-      <p className="ap-src">
-        Each of our agents holds a session this account granted in Altana&rsquo;s KeyStore: the calls it may make, how much it may move a day, and until when. The KeyStore is read now, beside each one.
-      </p>
+      <p className="ap-src">Each agent acts through a session this account granted in Altana&rsquo;s KeyStore, read now beside each one.</p>
+      {read.state === "ok" ? <SessionSummary agents={read.data.agents} now={now} /> : null}
       {read.state === "loading" ? (
         <span className="ap-skel" style={{ height: 160 }} aria-label="Reading the sessions" />
       ) : read.state === "unread" ? (
@@ -367,7 +394,14 @@ function DemoSessionsBlock({ read, now, onRetry }: { read: NonNullable<ReturnTyp
                       {s.expiry ? `${ended ? "Ended" : "Until"} ${whenUtc(new Date(s.expiry * 1000).toISOString())}.` : "No end on record."} {s.calls ? `${s.calls === 1 ? "One call" : `${s.calls} calls`} allowed, each named.` : null}
                     </p>
                   </div>
-                  {s.registrationTx ? <TxLink tx={s.registrationTx} label="Granted" /> : null}
+                  <div className="ap-perm__act">
+                    {!ended ? (
+                      <button type="button" className="k-btn k-btn--sm" aria-disabled="true" title="Only this account's owner can revoke: a transaction its wallet signs." onClick={(e) => e.preventDefault()}>
+                        Revoke
+                      </button>
+                    ) : null}
+                    {s.registrationTx ? <TxLink tx={s.registrationTx} label="Granted" /> : null}
+                  </div>
                 </li>
               );
             })}

@@ -64,6 +64,8 @@ export interface StageProps<K extends SceneKind = SceneKind> {
   live?: boolean;
   /** The run's own recorded reason, in a bubble by its head. */
   say?: StageSay | null;
+  /** A past turn on the stage, not now: said on the stage itself ("Replay, 23 Sept"), so the scene is never read as the present. */
+  replay?: string | null;
   className?: string;
 }
 
@@ -149,6 +151,7 @@ export default function Stage<K extends SceneKind>(props: StageProps<K>) {
         role="img"
         aria-label={label}
         data-state={moment.state}
+        data-replay={props.replay ? "" : undefined}
         data-moving={moving ? "" : undefined}
         data-play={moment.play ? "" : undefined}
       >
@@ -158,10 +161,15 @@ export default function Stage<K extends SceneKind>(props: StageProps<K>) {
         <p className="sc-tag" aria-hidden="true">
           <span className="sc-tag__name">{props.agent.name}</span>
           {props.agent.ours ? <span className="sc-tag__ours">Ours</span> : null}
-          <span className="sc-tag__state" data-tone={props.live && tone === "plain" ? "live" : tone}>
-            {word}
+          <span className="sc-tag__state" data-tone={props.replay ? "replay" : props.live && tone === "plain" ? "live" : tone}>
+            {props.replay ? `Replay, ${props.replay}` : word}
           </span>
         </p>
+        {props.replay ? (
+          <p className="sc-replay-mark" aria-hidden="true">
+            Replay, {props.replay}
+          </p>
+        ) : null}
       </div>
       {props.say ? (
         <div className="sc-say">

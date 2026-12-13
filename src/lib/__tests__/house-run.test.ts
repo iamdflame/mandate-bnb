@@ -79,7 +79,7 @@ describe("Yield-1's rule", () => {
   it("keeps the reserve Guard-1 repays from, and ignores dust", () => {
     const d = decideYield({ ...base, usdt: e("0.105") });
     expect(d.act).toBe(false);
-    expect(d.reason).toMatch(/Only 0\.005 USDT is idle above the 0\.1/);
+    expect(d.reason).toMatch(/^Nothing to supply: 0\.005 USDT spare beyond the 0\.1 kept/);
   });
 
   it("moves at most once a day", () => {

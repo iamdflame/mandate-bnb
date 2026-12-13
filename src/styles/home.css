@@ -264,3 +264,16 @@
 .h-hero__guide:focus-visible { outline: 2px solid var(--c-accent, #13b98a); outline-offset: 3px; border-radius: 8px; }
 .h-hero__len { color: var(--c-text-3, #858c95); font-size: 0.8125rem; }
 @media (prefers-reduced-motion: reduce) { .h-hero__play { transition: none; } }
+
+/* The hero's stage when no hire is news: one of our agents at a time, large, replaying its last real action. */
+.h-stage--scene { align-self: center; }
+.h-hstage { margin: 0; display: grid; gap: 12px; width: 100%; }
+.h-hstage__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.h-hstage__pick { display: inline-flex; gap: 6px; padding: 4px; border-radius: 999px; background: rgba(236, 238, 237, 0.05); box-shadow: inset 0 0 0 1px var(--k-hair, rgba(255, 255, 255, 0.08)); }
+.h-hstage__dot { min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--c-text-2, #a2a8af); font: 500 0.8125rem/1 var(--f-sans, Inter, system-ui, sans-serif); cursor: pointer; transition: background-color var(--k-d-micro, 130ms) var(--k-ease, ease), color var(--k-d-micro, 130ms) var(--k-ease, ease); }
+.h-hstage__dot:hover { color: var(--c-text, #fafaf8); }
+.h-hstage__dot[aria-pressed="true"] { background: rgba(236, 238, 237, 0.1); color: var(--c-text, #fafaf8); }
+.h-hstage__dot:focus-visible { outline: 2px solid var(--c-accent, #13b98a); outline-offset: 2px; }
+.h-hstage__live { display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; }
+@media (pointer: coarse) { .h-hstage__dot { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .h-hstage__dot { transition: none; } }

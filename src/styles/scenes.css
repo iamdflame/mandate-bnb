@@ -158,37 +158,39 @@
 
 /* ---------------------------------------------------------------- the bubble */
 
+/* What the agent said, as a caption docked under its scene: it never covers the scene's own figures. */
 .sc-say {
-  position: absolute;
-  z-index: 3;
-  top: 12px;
-  left: 14px;
-  width: min(54%, 340px);
+  position: static;
+  width: auto;
   pointer-events: auto;
 }
 .sc-bubble {
   position: relative;
   margin: 0;
-  padding: 9px 12px 10px;
-  border-radius: 14px 14px 14px 5px;
-  background: var(--sc-bone);
-  color: var(--sc-ink);
-  font: 500 0.8125rem/1.4 var(--f-sans, Inter, system-ui, sans-serif);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 10px 24px -12px rgba(0, 0, 0, 0.55), 0 2px 4px rgba(0, 0, 0, 0.18);
-  transform-origin: 12% 100%;
+  padding: 9px 12px 10px 14px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--sc-ground) 55%, #050807);
+  color: var(--sc-bone);
+  font: 500 0.875rem/1.45 var(--f-sans, Inter, system-ui, sans-serif);
+  box-shadow: inset 3px 0 0 var(--sc-seal), inset 0 0 0 1px color-mix(in oklab, var(--sc-bone) 9%, transparent);
+  transform-origin: 50% 0%;
 }
 .sc-bubble__text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; text-wrap: pretty; }
-.sc-bubble[data-tone="err"] { box-shadow: inset 3px 0 0 var(--sc-err), 0 10px 24px -12px rgba(0, 0, 0, 0.55); }
-.sc-bubble[data-tone="warn"] { box-shadow: inset 3px 0 0 var(--sc-warn), 0 10px 24px -12px rgba(0, 0, 0, 0.55); }
-.sc-bubble__at { display: block; margin-bottom: 2px; color: color-mix(in oklab, var(--sc-ink) 58%, var(--sc-bone)); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sc-bubble[data-tone="err"] { box-shadow: inset 3px 0 0 var(--sc-err), inset 0 0 0 1px color-mix(in oklab, var(--sc-bone) 9%, transparent); }
+.sc-bubble[data-tone="warn"] { box-shadow: inset 3px 0 0 var(--sc-warn), inset 0 0 0 1px color-mix(in oklab, var(--sc-bone) 9%, transparent); }
+.sc-bubble__at { display: block; margin-bottom: 2px; color: var(--sc-bone-2); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* A past turn on the stage: marked in the scene's corner and in its tag, so a replayed price is never read as now. */
+.sc-replay-mark { position: absolute; z-index: 2; top: 10px; right: 12px; margin: 0; padding: 4px 9px; border-radius: 999px; font: 600 0.75rem/1 var(--f-sans, Inter, system-ui, sans-serif); color: var(--sc-ink); background: var(--sc-bone); font-variant-numeric: tabular-nums; }
+.sc-scene[data-replay] { box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--sc-bone) 55%, transparent); }
+.sc-tag__state[data-tone="replay"] { color: var(--sc-bone); }
 .sc-bubble[data-fresh] { animation: sc-bubble-in 240ms var(--sc-ease) both; }
 @keyframes sc-bubble-in { from { opacity: 0; transform: translateY(4px) scale(0.96); } to { opacity: 1; transform: none; } }
 
 /* On a narrow stage the bubble steps out under the scene instead of covering it. */
 @container sc-stage (max-width: 459px) {
   .sc-say { position: static; width: auto; }
-  .sc-bubble { border-radius: 5px 14px 14px 14px; }
   .sc-bubble__text { -webkit-line-clamp: 4; }
+  .sc-replay-mark { top: 8px; right: 8px; font-size: 0.6875rem; }
   .sc-tag { left: 10px; bottom: 9px; gap: 6px; }
   .sc-tag__name { font-size: 0.875rem; }
   /* The courier keeps the idle cash it carries at the floor on the left, where the tag sits: on a narrow stage the tag goes up top. */

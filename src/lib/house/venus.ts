@@ -100,7 +100,8 @@ export function decideYield(r: YieldReadings, rule: { dailyCap: bigint; reserve:
     return {
       act: false,
       outcome: "nothing",
-      reason: `Only ${usdt(idle)} USDT is idle above the ${usdt(rule.reserve)} it keeps for Guard-1's repayments, under its ${usdt(rule.minimum)} minimum move.`,
+      // The outcome first, then the rule behind it (13 Dec: the old order read as a log line).
+      reason: `Nothing to supply: ${usdt(idle)} USDT spare beyond the ${usdt(rule.reserve)} kept for Guard-1's repayments, and it moves ${usdt(rule.minimum)} or more.`,
     };
   }
   const aave = r.aaveApr !== null && r.aaveApr > r.venusApr ? ` Aave pays ${pct(r.aaveApr)}, but its supply names the address to credit, which no session here may call.` : "";

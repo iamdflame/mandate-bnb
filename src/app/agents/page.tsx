@@ -310,7 +310,13 @@ export default async function AgentsPage({
             <nav className="k-tabs" aria-label="Which agents">
               {VIEWS.map((v) => (
                 <Link key={v.id} rel="nofollow" prefetch={false} href={hrefFor(q, { view: v.id, n: EMPTY.n })} className="k-tab" aria-current={q.view === v.id ? "page" : undefined} scroll={false}>
-                  {v.short}
+                  {v.id === "ready" ? (
+                    <>
+                      Ready<span className="k-tab__long"> to hire</span>
+                    </>
+                  ) : (
+                    v.short
+                  )}
                   <span className="k-tab__n">{(fixtureDir() ? (v.id === q.view ? total : "") : tabCount[v.id]).toLocaleString("en-US")}</span>
                 </Link>
               ))}
@@ -369,7 +375,7 @@ export default async function AgentsPage({
           <p className="k-src mk-summary__src">
             <span className={`k-dot ${census.stale ? "" : census.minutes !== null && census.minutes <= 15 ? "k-dot--live" : "k-dot--ready"}`} aria-hidden="true" />
             {census.at ? (
-              <Ago iso={census.at} prefix={census.hot ? `We call the ${census.hot} agents that answered in the last day every ${HOT_EVERY_MINUTES} min, the rest in turn. Last call` : "Last call to an agent"} />
+              <Ago iso={census.at} prefix={census.hot ? `The ${census.hot} agents that answered in the last day are called every ${HOT_EVERY_MINUTES} min, the rest in turn. Last call` : "Last call to an agent"} />
             ) : (
               "Our census has not run on this server yet"
             )}

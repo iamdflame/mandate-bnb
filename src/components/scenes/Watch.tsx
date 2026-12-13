@@ -142,6 +142,7 @@ export default function Watch({
           pose={replaying ? then : pose}
           beat={replaying ? (replayBeat && run ? { beat: replayBeat, id: `replay${run.id}` } : null) : beat}
           need={need}
+          replay={intro ? dayOf(intro.at) : sel !== null && run ? ago(run.at, now).toLowerCase() : null}
           size={narrow ? "sm" : size}
           paused={paused || holdStill}
           live={live && !replaying}

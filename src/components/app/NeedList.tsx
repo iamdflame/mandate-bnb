@@ -12,11 +12,12 @@ const ICON = { danger: CircleAlert, warn: AlertTriangle, info: Clock } as const;
  * item says what is wrong in one line, why under it, and the one thing to do.
  * Decisions only; updates live in Activity.
  */
-export default function NeedList({ items, limit }: { items: NeedItem[]; limit?: number }) {
+/** `compact`: on a phone, the desk shows each need as its title and its action; its page has the rest. */
+export default function NeedList({ items, limit, compact = false }: { items: NeedItem[]; limit?: number; compact?: boolean }) {
   const shown = limit ? items.slice(0, limit) : items;
   const mask = useMask();
   return (
-    <ul className="ap-needs" role="list">
+    <ul className="ap-needs" role="list" data-compact={compact ? "" : undefined}>
       {shown.map((n) => {
         const Icon = ICON[n.tone];
         return (

@@ -54,13 +54,27 @@ export function axesOf(ranges: (RangeInPrices | null)[]): Map<string, PriceAxis>
  * it: inside the band is in range. Without prices (a token that would not
  * give its decimals) it falls back to the range and tick alone.
  */
-export function RangeBar({ p, r, axis }: { p: Position; r?: RangeInPrices | null; axis?: PriceAxis | null }) {
+export function RangeBar({ p, r, axis, labels = false }: { p: Position; r?: RangeInPrices | null; axis?: PriceAxis | null; labels?: boolean }) {
   if (r && axis && axis.max > axis.min) {
     const at = (v: number) => `${Math.min(100, Math.max(0, ((v - axis.min) / (axis.max - axis.min)) * 100))}%`;
     return (
-      <span className="ap-range" data-in={p.inRange === null ? "unknown" : p.inRange ? "1" : "0"} aria-hidden="true">
+      <span className={`ap-range${labels ? " ap-range--labelled" : ""}`} data-in={p.inRange === null ? "unknown" : p.inRange ? "1" : "0"} aria-hidden="true">
         <span className="ap-range__band" style={{ left: at(r.low), right: `calc(100% - ${at(r.high)})` }} />
         <span className="ap-range__tick" style={{ left: at(r.now) }} />
+        {labels ? (
+          <>
+            {/* The price over its marker, the range's ends under the band: the bar reads without its sentence. */}
+            <span className="ap-range__lab ap-range__lab--now k-num" style={{ left: at(r.now) }}>
+              {showPrice(r.now)}
+            </span>
+            <span className="ap-range__lab ap-range__lab--lo k-num" style={{ left: at(r.low) }}>
+              {showPrice(r.low)}
+            </span>
+            <span className="ap-range__lab ap-range__lab--hi k-num" style={{ left: at(r.high) }}>
+              {showPrice(r.high)}
+            </span>
+          </>
+        ) : null}
       </span>
     );
   }
@@ -169,7 +183,7 @@ export default function Funds({ check, now, onRetry, full = false }: { check: Re
                 return (
                   <li key={p.tokenId} title={r ? rangeWords(r) : undefined}>
                     <span className="ap-fund__pair">{pair(p)}</span>
-                    <RangeBar p={p} r={r} axis={axisFor(r)} />
+                    <RangeBar p={p} r={r} axis={axisFor(r)} labels={full} />
                     <span className="ap-fund__state" data-in={p.inRange === null ? "unknown" : p.inRange ? "1" : "0"}>
                       {p.inRange === null ? "Not read" : p.inRange ? "In range" : "Out of range"}
                     </span>

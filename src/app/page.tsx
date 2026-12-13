@@ -21,6 +21,7 @@ import { recentLeashes } from "@/lib/leash/store";
 import { isTeam } from "@/lib/team";
 import { answeredAgo, poseOf } from "@/lib/view/state";
 import { houseActivity, type HouseRun } from "@/lib/house/runs";
+import HeroStage, { type HeroAct } from "@/components/home/HeroStage";
 import { usdText } from "@/lib/view/agent";
 
 export const metadata: Metadata = {
@@ -105,6 +106,18 @@ export default async function Home() {
     .filter((b): b is { slug: string; id: string; run: HouseRun } => Boolean(b.id && b.run && b.run.mode === "live" && b.run.outcome !== "skipped"))
     .sort((a, b) => Date.parse(b.run.at) - Date.parse(a.run.at))
     .slice(0, 3);
+  /*
+    The stage, when no hire is news: our agents one at a time, each replaying
+    its last real action from its own record, dated. Grid-1 is paused by us and
+    is not put on the stage. The judges of 13 Dec all asked for one staged scene
+    in place of a log card over a loose cluster of characters.
+  */
+  const STAGE_ORDER = ["guard-1", "range-1", "yield-1"] as const;
+  const acts: HeroAct[] = STAGE_ORDER.flatMap((slug) => {
+    const run = activity?.[slug]?.action ?? null;
+    const f = FOUNDERS.find((x) => x.id === SLUG_ID[slug]);
+    return run && f ? [{ slug, id: f.id, name: f.name, job: f.job, run }] : [];
+  }).sort((x, y) => Date.parse(y.run.at) - Date.parse(x.run.at));
   // Someone is on a leash only while a hire is news; otherwise every founder stands in its own pose.
   const hiredId = r?.tokenId ?? null;
 
@@ -219,6 +232,11 @@ export default async function Home() {
           </div>
 
           {/* The stage */}
+          {!r && acts.length ? (
+            <div className="h-stage h-stage--scene">
+              <HeroStage acts={acts} priceRun={activity?.["range-1"]?.last ?? null} />
+            </div>
+          ) : (
           <div className="h-stage" aria-label="Mandate's four agents, and the latest hire">
             <div className="h-stage__box">
               {/*
@@ -322,6 +340,7 @@ export default async function Home() {
               </div>
             </div>
           </div>
+          )}
         </div>
       </section>
 

@@ -52,14 +52,14 @@ function ViewOnly() {
       {id.kind === "watch" ? <Eye size={16} aria-hidden="true" /> : <Lock size={16} aria-hidden="true" />}
       <span>
         {demo
-          ? "Watching our demo account: our four agents act on it through sessions its owner granted. Connect your wallet to see your own."
+          ? "Our demo account: our agents at work on our own wallet."
           : id.kind === "watch"
             ? "View only: you are watching this wallet. To act for it, connect it."
             : "View only until you unlock your passkey wallet; you are asked for it when you act."}
       </span>
       {id.kind === "watch" && id.wallet?.available ? (
         <button type="button" className="k-btn k-btn--sm" onClick={() => void id.wallet.connect().catch(() => undefined)}>
-          Connect
+          {demo ? "Connect yours" : "Connect"}
         </button>
       ) : null}
     </p>
@@ -206,9 +206,6 @@ export default function Desk() {
       </header>
       <ViewOnly />
 
-      {/* On our demo account a visitor came to watch the agents work: their floor leads, and what needs its owner follows. */}
-      {data.demo ? floor : null}
-
       {data.needs.length ? (
         <section aria-labelledby="ap-needs-h" className="ap-sec">
           <div className="ap-sec__head">
@@ -222,11 +219,11 @@ export default function Desk() {
               </Link>
             ) : null}
           </div>
-          <NeedList items={data.needs} limit={3} />
+          <NeedList items={data.needs} limit={3} compact />
         </section>
       ) : null}
 
-      {data.demo ? null : floor}
+      {floor}
       {data.leashes.state === "unread" ? <Unread what="Your leashes" why={data.leashes.why} onRetry={data.refresh} /> : null}
       {data.hires.state === "unread" ? <Unread what="Your hires" why={data.hires.why} onRetry={data.refresh} /> : null}
       {data.house?.state === "unread" ? <Unread what="Our agents' record" why={data.house.why} onRetry={data.refresh} /> : null}

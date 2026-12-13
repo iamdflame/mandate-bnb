@@ -86,6 +86,7 @@ export function AgentScene({ agent: a, kind, size, delay = 0 }: { agent: YourAge
       pose={a.group === "stopped" ? "asleep" : playing ? "on-duty" : (a.state?.pose ?? null)}
       beat={beat ? { beat: beat.beat, id: beat.id } : playing ? { beat: "celebrating", id: `last${playing.at}` } : null}
       need={need}
+      replay={playing ? dayOf(playing.at) : null}
       size={size}
       paused={motion.paused}
       live={live === "live" && a.group !== "stopped" && !playing}
@@ -159,7 +160,8 @@ export function Station({ agent: a, now, slot, size = 112, i = 0 }: { agent: You
           </div>
         ) : null}
       </dl>
-      {actedRun ? <p className="ap-station__did">{mask(actedRun.reason)}</p> : null}
+      {/* A scene says its last action itself when it replays it: the line is for a hired agent's plain station. */}
+      {actedRun && !kind ? <p className="ap-station__did">{mask(actedRun.reason)}</p> : null}
     </li>
   );
 }
@@ -189,7 +191,7 @@ export default function Office({ agents, now, limit, children }: { agents: YourA
           <h2 id="ap-office-h" className={demo ? "k-sr" : "ap-office__h"}>
             {demo ? "Our agents at work on it" : watching ? "Its agents at work" : "Your agents at work"}
           </h2>
-          <p className="ap-office__sub">Each drawn as its own record stands. They move when they act, and only then.</p>
+          <p className="ap-office__sub">Drawn from their own records. They move only when they act.</p>
           {leashed && LIVE_WORD[live] ? (
             <p className="ap-live" data-status={live}>
               {LIVE_WORD[live]}

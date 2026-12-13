@@ -89,6 +89,7 @@
 .ap-chip__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sg-8); }
 .ap-chip__dot[data-kind="wallet"], .ap-chip__dot[data-kind="passkey"] { background: var(--c-accent); box-shadow: 0 0 0 3px var(--c-accent-soft); }
 .ap-chip__dot[data-kind="watch"] { background: var(--t-bone-2); }
+.ap-chip__dot[data-kind="demo"] { background: var(--c-warn); box-shadow: 0 0 0 3px color-mix(in oklab, var(--c-warn) 22%, transparent); }
 .ap-chip__panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; width: min(340px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; background: var(--sg-2); box-shadow: var(--k-top-light), 0 0 0 1px var(--k-hair-strong), var(--k-lift-2); }
 .ap-chip__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.875rem; color: var(--c-text-2); }
 .ap-chip__addr { margin: 0; font-size: 0.8125rem; color: var(--c-text); }
@@ -132,6 +133,8 @@
   .ap-top__search-t, .ap-top__kbd, .ap-top__hire-t { display: none; }
   .ap-main { padding: 18px 16px 128px; }
   .ap-phonebar { position: fixed; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: 64px; padding: 6px; border-radius: 22px; background: #171918; -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); box-shadow: 0 0 0 1px var(--k-hair-strong), 0 18px 40px -12px rgba(0, 0, 0, 0.7); }
+  /* What scrolls under the floating bar fades out above it instead of showing through beside it. */
+  .ap-phonebar::before { content: ""; position: absolute; left: -12px; right: -12px; bottom: calc(100% - 10px); height: 44px; background: linear-gradient(to top, var(--c-bg, #111312) 30%, transparent); pointer-events: none; z-index: -1; }
   .ap-tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 16px; color: var(--c-text-3); font-size: 0.75rem; font-weight: 500; text-decoration: none; }
   .ap-tab[aria-current="page"] { color: var(--c-text); background: rgba(236, 238, 237, 0.07); }
   .ap-tab .ap-badge { position: absolute; top: 4px; right: calc(50% - 22px); min-width: 18px; height: 18px; font-size: 0.6875rem; }
@@ -197,7 +200,10 @@
 .ap-welcome__guide:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; border-radius: 6px; }
 .ap-viewonly span { flex: 1; min-width: 14rem; }
 /* On a phone a need's detail is a preview: its page has the whole sentence. */
-@media (max-width: 640px) { .ap-need__d { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } }
+@media (max-width: 640px) {
+  .ap-need__d { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .ap-needs[data-compact] .ap-need__d { display: none; }
+}
 .ap-unread { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; background: var(--c-warn-soft); box-shadow: inset 0 0 0 1px rgba(232, 163, 58, 0.3); }
 .ap-unread p { margin: 0; color: var(--c-text); font-size: 0.875rem; line-height: 1.45; }
 .ap-calm { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 40px 20px; border-radius: 18px; background: var(--sg-2); box-shadow: var(--k-top-light), 0 0 0 1px var(--k-hair); color: var(--c-text-2); }
@@ -301,8 +307,15 @@
 .ap-fund__list li { display: grid; grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr) auto; align-items: center; gap: 12px; font-size: 0.875rem; }
 .ap-fund__pair { color: var(--c-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ap-fund__state { font-size: 0.8125rem; color: var(--c-text-2); white-space: nowrap; }
-.ap-fund__state[data-in="0"] { color: var(--c-warn); }
+.ap-fund__state[data-in="0"] { color: var(--c-warn); padding: 3px 9px; border-radius: 999px; background: color-mix(in oklab, var(--c-warn) 14%, transparent); }
 .ap-fund__where { grid-column: 2 / -1; margin-top: -6px; font-size: 0.75rem; color: var(--c-text-3); }
+.ap-range--labelled { margin: 20px 0 18px; }
+.ap-range__lab { position: absolute; transform: translateX(-50%); font-size: 0.6875rem; line-height: 1; color: var(--c-text-3); white-space: nowrap; }
+.ap-range__lab--now { bottom: calc(100% + 6px); color: var(--c-text); font-weight: 600; }
+.ap-range[data-in="0"] .ap-range__lab--now { color: var(--c-warn); }
+.ap-range__lab--lo, .ap-range__lab--hi { top: calc(100% + 6px); }
+.ap-range__lab--lo { transform: translateX(-100%); }
+.ap-range__lab--hi { transform: none; }
 .ap-fund__chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .ap-fund__chips li { padding: 4px 10px; border-radius: 999px; font-size: 0.8125rem; color: var(--c-text-2); background: rgba(236, 238, 237, 0.05); box-shadow: inset 0 0 0 1px var(--k-hair); }
 .ap-fund__chips li > span:first-child { color: var(--c-text); font-weight: 500; }
@@ -366,8 +379,16 @@
 .ap-verdict--ok .ap-pose__dot { background: var(--c-accent); }
 .ap-verdict--warn .ap-pose__dot { background: var(--c-warn); }
 .ap-verdict--err .ap-pose__dot { background: var(--c-err); }
+.ap-sumstrip { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; border-radius: 16px; overflow: hidden; background: var(--k-hair); box-shadow: 0 0 0 1px var(--k-hair); }
+.ap-sumstrip > div { padding: 14px 16px; background: var(--sg-2); }
+.ap-sumstrip dt { font-size: 0.8125rem; color: var(--c-text-3); }
+.ap-sumstrip dd { margin: 4px 0 0; font: 600 1.375rem/1.15 var(--f-display); letter-spacing: -0.02em; color: var(--c-text); }
+.ap-sumstrip dd span { font: 500 0.875rem/1 var(--f-sans); letter-spacing: 0; color: var(--c-text-2); }
+.ap-perm__act { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.ap-perm__act .k-btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+@media (max-width: 640px) { .ap-sumstrip { grid-template-columns: 1fr; } .ap-perm__act { grid-column: 2; flex-direction: row; align-items: center; justify-content: flex-start; } }
 .ap-caps { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.ap-cap { padding: 3px 9px; border-radius: 8px; font-size: 0.8125rem; color: var(--c-text); background: rgba(19, 185, 138, 0.09); box-shadow: inset 0 0 0 1px rgba(19, 185, 138, 0.22); }
+.ap-cap { padding: 4px 10px; border-radius: 8px; font-size: 0.875rem; color: var(--c-text); background: rgba(236, 238, 237, 0.06); box-shadow: inset 0 0 0 1px var(--k-hair-strong); }
 .ap-row-card { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
 .ap-row-card .ap-src { margin: 0; max-width: 62ch; }
 .ap-settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
@@ -454,7 +475,9 @@
 :root[data-motion="off"] .ap-live[data-status="live"]::before { box-shadow: 0 0 0 3px rgba(19, 185, 138, 0.25); }
 
 /* --- scenes in the app: an agent on your leash at work (components/scenes) --- */
-.ap-station--scene { padding: 10px 10px 16px; gap: 12px; }
+/* A scene is its own stage: no card around it, so the floor holds four stages, not boxes in boxes. */
+.ap-station--scene { padding: 0 0 6px; gap: 10px; background: none; box-shadow: none; }
+.ap-station--scene:hover { transform: none; box-shadow: none; }
 .ap-station__scene { display: block; border-radius: 14px; }
 .ap-station__scene:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 3px; }
 .ap-station--scene .ap-station__why, .ap-station--scene .ap-station__facts, .ap-station--scene .ap-station__did { margin-inline: 6px; }

@@ -10,6 +10,7 @@ import { marketChain } from "@/lib/chain/market";
 import { bnbText } from "@/lib/view/desk";
 import WaysIn from "./WaysIn";
 import { Addr } from "./parts";
+import { DEMO_ADDRESS } from "@/lib/demo-address";
 
 const KIND_WORD = { wallet: "Connected", passkey: "Passkey wallet", watch: "Watching", none: "" } as const;
 
@@ -67,17 +68,19 @@ export default function WalletChip() {
       /* the address stays selectable in the panel */
     }
   };
+  const demo = address.toLowerCase() === DEMO_ADDRESS.toLowerCase();
   const wrongChain = id.kind !== "watch" && id.wallet?.address && id.wallet.chainId !== null && id.wallet.chainId !== marketChain.id;
 
   return (
     <details className="ap-chip" ref={ref}>
-      <summary aria-label={`${KIND_WORD[id.kind]} ${address}`}>
-        <span className="ap-chip__dot" data-kind={id.kind} aria-hidden="true" />
-        <span className="k-mono">{shortAddress(address)}</span>
+      <summary aria-label={demo ? `Watching our demo account, ${address}` : `${KIND_WORD[id.kind]} ${address}`}>
+        <span className="ap-chip__dot" data-kind={demo ? "demo" : id.kind} aria-hidden="true" />
+        {/* Our demo account is one unmistakable state: named, never shown as if it were the visitor's own wallet. */}
+        {demo ? <span>Demo account</span> : <span className="k-mono">{shortAddress(address)}</span>}
       </summary>
       <div className="ap-chip__panel" role="dialog" aria-label="Your wallet">
         <p className="ap-chip__row">
-          <span>{KIND_WORD[id.kind]}</span>
+          <span>{demo ? "Our demo account, view only" : KIND_WORD[id.kind]}</span>
           <span>{marketChain.name}</span>
         </p>
         <p className="ap-chip__addr">
