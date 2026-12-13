@@ -29,7 +29,7 @@ import { getSession, providerFor } from "@/lib/chain/session";
 import { recordExecution } from "@/lib/chain/session-store";
 import { DEMO_ADDRESS } from "@/lib/demo";
 import { pauseForSlug } from "@/lib/market/paused";
-import { actionsSince, lastState, recordRun, runsOf, withAgentLease, type HouseRun, type HouseSlug, type RunMode, type RunOutcome } from "@/lib/house/runs";
+import { actionsSince, attemptsOf, lastState, latestRun, recordRun, withAgentLease, type HouseRun, type HouseSlug, type RunMode, type RunOutcome } from "@/lib/house/runs";
 import { rangeTurn } from "@/lib/house/range";
 import { guardTurn, yieldTurn } from "@/lib/house/venus";
 import type { Call, Sent, TurnContext, TurnResult } from "@/lib/house/types";
@@ -45,6 +45,8 @@ const STEP_WINDOW_MS = 8_000;
 const EXPIRY_MARGIN_MS = 5 * 60_000;
 const FAILURE_STOP = 3;
 const FAILURE_COOLDOWN_MS = 6 * 3_600_000;
+/** A skipped turn that says what the last row already says is written again only after this long. */
+const SKIP_REPEAT_MS = 6 * 3_600_000;
 
 export interface HouseDeps {
   session: (id: string) => Promise<{ expiry: number; revokedAt?: string | null } | null>;
@@ -52,7 +54,10 @@ export interface HouseDeps {
   record: (run: Omit<HouseRun, "id" | "at">) => Promise<void>;
   last: (slug: HouseSlug) => Promise<HouseRun | null>;
   today: (slug: HouseSlug) => Promise<HouseRun[]>;
+  /** Its latest live attempts, skipped turns left out: what the stop counts. */
   recent: (slug: HouseSlug) => Promise<HouseRun[]>;
+  /** Its newest run of any kind, to write a skipped turn only when it is news. */
+  latest: (slug: HouseSlug) => Promise<HouseRun | null>;
   lease: <T>(slug: HouseSlug, fn: () => Promise<T>) => Promise<T | null>;
   turns: Partial<Record<HouseSlug, (ctx: TurnContext) => Promise<TurnResult>>>;
 }
@@ -82,7 +87,8 @@ export const DEFAULT_DEPS: HouseDeps = {
   record: recordRun,
   last: lastState,
   today: (slug) => actionsSince(slug, 24 * 3_600_000),
-  recent: (slug) => runsOf(slug, FAILURE_STOP),
+  recent: (slug) => attemptsOf(slug, FAILURE_STOP),
+  latest: latestRun,
   lease: withAgentLease,
   turns: { "range-1": rangeTurn, "guard-1": guardTurn, "yield-1": yieldTurn },
 };
@@ -102,10 +108,24 @@ export async function runHouse(slug: HouseSlug, opts: { live?: boolean; now?: nu
   const now = opts.now ?? Date.now();
   const done = (outcome: RunOutcome, reason: string, txs: { step: string; tx: string }[] = []): HouseTurn => ({ slug, mode, outcome, reason, txs });
 
+  /*
+    A turn that does not run is recorded, so the record shows a paused or
+    stopped agent as that rather than as silence, but only when it says
+    something the last row does not: a lapsed leash wrote the same row every
+    ten minutes. The stop above counts live attempts only, so these rows
+    can never reset it (13 Dec).
+  */
+  const skip = async (reason: string): Promise<HouseTurn> => {
+    const latest = await deps.latest(slug).catch(() => null);
+    const same = latest && latest.outcome === "skipped" && latest.mode === mode && latest.reason === reason && now - Date.parse(latest.at) < SKIP_REPEAT_MS;
+    if (!same) await deps.record({ slug, mode, outcome: "skipped", reason, readings: {}, txs: [] }).catch(() => undefined);
+    return done("skipped", reason);
+  };
+
   const turn = deps.turns[slug];
   if (!turn) return done("skipped", `${slug} has no turn to run.`);
   const pause = pauseForSlug(slug);
-  if (pause) return done("skipped", pause.reason);
+  if (pause) return skip(pause.reason);
 
   const ran = await deps.lease(slug, async (): Promise<HouseTurn> => {
     const write = async (row: TurnResult | Omit<TurnResult, "recorded">) => {
@@ -122,8 +142,7 @@ export async function runHouse(slug: HouseSlug, opts: { live?: boolean; now?: nu
         : session.revokedAt
           ? "Its session was revoked, so it cannot act."
           : `Its leash ${session.expiry * 1000 > now ? "expires within minutes" : `lapsed on ${new Date(session.expiry * 1000).toISOString().slice(0, 10)}`}, so it cannot act. Renewal is the leases job's, not the agent's.`;
-      await write({ outcome: "skipped", reason, readings: {}, txs: [] });
-      return done("skipped", reason);
+      return skip(reason);
     }
 
     if (live) {
@@ -131,7 +150,7 @@ export async function runHouse(slug: HouseSlug, opts: { live?: boolean; now?: nu
       const stuck = recent.length >= FAILURE_STOP && recent.slice(0, FAILURE_STOP).every((r) => r.outcome === "failed" && r.mode === "live");
       if (stuck && now - Date.parse(recent[0].at) < FAILURE_COOLDOWN_MS) {
         const reason = `Stopped after ${FAILURE_STOP} failed attempts in a row, so a failing transaction is not paid for every run. It tries again six hours after the last one: ${recent[0].reason}`;
-        return done("skipped", reason);
+        return skip(reason);
       }
     }
 

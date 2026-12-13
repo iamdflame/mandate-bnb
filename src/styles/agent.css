@@ -151,8 +151,8 @@
 .mk-tl__row[data-tone="err"] .mk-tl__dot { background: var(--c-err); box-shadow: 0 0 0 3px rgba(246, 70, 93, 0.16); }
 .mk-tl__row[data-tone="job"] .mk-tl__dot { background: var(--c-info); }
 .mk-tl__main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.mk-tl__t { color: var(--c-text); font-weight: 500; font-size: 0.9375rem; }
-.mk-tl__d { color: var(--c-text-3); font-size: 0.8125rem; }
+.mk-tl__t { color: var(--c-text); font-weight: 500; font-size: 1rem; }
+.mk-tl__d { color: var(--c-text-2); font-size: 0.9375rem; line-height: 1.45; }
 .mk-tl__fig { color: var(--c-text); font-size: 0.875rem; white-space: nowrap; }
 .mk-tl__at { color: var(--c-text-3); font-size: 0.8125rem; white-space: nowrap; }
 .mk-onchain > summary { padding-block: 0; }
@@ -261,7 +261,7 @@
 .tt__state { font-size: 0.75rem; color: var(--c-text-3); }
 .tt__step[data-st="proven"] .tt__state { color: var(--c-accent-hi); }
 .tt__step[data-st="failed"] .tt__state { color: #ff8a99; }
-.tt__d { grid-column: 1 / -1; font-size: 0.8125rem; line-height: 1.45; color: var(--c-text-2); }
+.tt__d { grid-column: 1 / -1; font-size: 0.9375rem; line-height: 1.5; color: var(--c-text-2); }
 @media (max-width: 1023px) {
   .tt { grid-template-columns: minmax(0, 1fr); }
   .tt__step { border-right: 0; border-bottom: 1px solid var(--k-hair); grid-template-rows: auto auto auto; }

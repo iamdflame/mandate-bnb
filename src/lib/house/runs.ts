@@ -95,6 +95,27 @@ export async function runsOf(slug: HouseSlug, limit = 20): Promise<HouseRun[]> {
   return rows.map(fromRow);
 }
 
+/**
+ * Its latest live attempts, skipped turns left out: what the stop after three
+ * failures in a row counts. A skipped turn between two failures (a pause, a
+ * lapsed leash, a read that did not finish) is not a success, and read as one
+ * it would let a failing transaction be paid for again before the cooldown.
+ */
+export async function attemptsOf(slug: HouseSlug, limit = 3): Promise<HouseRun[]> {
+  if (!pg || !(await ensureTables())) return [];
+  const rows = (await pg`
+    select * from house_runs where slug = ${slug} and mode = 'live' and outcome <> 'skipped'
+    order by at desc limit ${limit}
+  `) as Row[];
+  return rows.map(fromRow);
+}
+
+/** Its newest run of any kind: a skipped turn is only written when it says something new. */
+export async function latestRun(slug: HouseSlug): Promise<HouseRun | null> {
+  const [r] = await runsOf(slug, 1);
+  return r ?? null;
+}
+
 /** The newest run in which it sent something, live. */
 export async function lastAction(slug: HouseSlug): Promise<HouseRun | null> {
   if (!pg || !(await ensureTables())) return null;

@@ -186,6 +186,7 @@ const fakeDeps = (over: Record<string, unknown> = {}) => {
       last: vi.fn(async () => null),
       today: vi.fn(async () => []),
       recent: vi.fn(async () => []),
+      latest: vi.fn(async () => null),
       lease: async <T,>(_s: string, fn: () => Promise<T>) => fn(),
       ...over,
     },
@@ -193,7 +194,7 @@ const fakeDeps = (over: Record<string, unknown> = {}) => {
 };
 
 describe("the house agents' harness", () => {
-  it("never runs a paused agent", async () => {
+  it("never runs a paused agent, and records the pause once rather than every turn", async () => {
     const turn = vi.fn();
     const { deps, rows } = fakeDeps({ turns: { "grid-1": turn } });
     const r = await runHouse("grid-1", { now: NOW, deps: deps as never });
@@ -201,7 +202,13 @@ describe("the house agents' harness", () => {
     // Grid-1 is paused: it never acts on the account, and since 9 Dec nothing of it is on sale.
     expect(r.reason).toMatch(/^Paused by us:/);
     expect(turn).not.toHaveBeenCalled();
-    expect(rows).toHaveLength(0);
+    // The record says it is paused, instead of falling silent (13 Dec).
+    expect(rows).toEqual([expect.objectContaining({ slug: "grid-1", outcome: "skipped", reason: r.reason })]);
+
+    // The next turn, with that row the newest, writes nothing new.
+    const again = fakeDeps({ turns: { "grid-1": turn }, latest: vi.fn(async () => ({ ...(rows[0] as object), at: new Date(NOW - 600_000).toISOString() })) });
+    await runHouse("grid-1", { now: NOW, deps: again.deps as never });
+    expect(again.rows).toHaveLength(0);
   });
 
   it("records a lapsed leash and stops, without ever granting itself a session", async () => {
@@ -213,6 +220,15 @@ describe("the house agents' harness", () => {
     expect(turn).not.toHaveBeenCalled();
     expect(sender).not.toHaveBeenCalled();
     expect(rows).toHaveLength(1);
+
+    // Ten minutes later the same lapse is not written again; six hours later it is.
+    const latest = { ...(rows[0] as object), at: new Date(NOW - 600_000).toISOString() };
+    const soon = fakeDeps({ session: vi.fn(async () => ({ expiry: Math.floor(NOW / 1000) - 60 })), turns: { "guard-1": turn }, latest: vi.fn(async () => latest) });
+    await runHouse("guard-1", { now: NOW, live: true, deps: soon.deps as never });
+    expect(soon.rows).toHaveLength(0);
+    const later = fakeDeps({ session: vi.fn(async () => ({ expiry: Math.floor(NOW / 1000) - 60 })), turns: { "guard-1": turn }, latest: vi.fn(async () => ({ ...latest, at: new Date(NOW - 7 * 3_600_000).toISOString() })) });
+    await runHouse("guard-1", { now: NOW, live: true, deps: later.deps as never });
+    expect(later.rows).toHaveLength(1);
   });
 
   it("sends nothing in a dry run, and never loads a signer", async () => {
@@ -273,6 +289,14 @@ describe("the house agents' harness", () => {
     const r = await runHouse("guard-1", { now: NOW, live: true, deps: deps as never });
     expect(r.reason).toMatch(/Stopped after 3 failed attempts/);
     expect(turn).not.toHaveBeenCalled();
+  });
+
+  it("reads only live attempts for the stop, so a recorded skip between failures cannot reset it", async () => {
+    // The stop asks for attempts (lib/house/runs attemptsOf: live, not skipped); a skipped row is never among them.
+    const { DEFAULT_DEPS } = await import("../house/run");
+    const runs = await import("../house/runs");
+    expect(DEFAULT_DEPS.recent.toString()).toMatch(/attemptsOf/);
+    expect(typeof runs.attemptsOf).toBe("function");
   });
 
   it("runs one turn per agent at a time", async () => {

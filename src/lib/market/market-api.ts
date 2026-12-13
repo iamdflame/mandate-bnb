@@ -60,7 +60,7 @@ export interface MarketCard {
    * with the exact token beside it (lib/view/agent). `price` and `priceUsd`
    * above are the lead's, kept for programs that read them.
    */
-  offers?: PayOption[];
+  offers?: (PayOption & { url: string })[];
   /** Its paid work in one sentence, with where it was counted: the line every surface shows (lib/view/agent). */
   work?: WorkView;
   page: string;
@@ -103,7 +103,8 @@ export function card(l: Listing, v: HireVerdict = hirePath(l)): MarketCard {
     })(),
     rating: paidRatingOf(l.tokenId),
     record: l.kernel ?? kernelRecordFor(l.tokenId, l.escrowQuote?.provider),
-    offers: payOptions(l.tokenId, v.rails, perCallUsd(l)),
+    // `href` for this site's own links, `url` in full for a program reading the API.
+    offers: payOptions(l.tokenId, v.rails, perCallUsd(l)).map((o) => ({ ...o, url: `${SITE}${o.href}` })),
     work: workView({ kernel: l.kernel ?? kernelRecordFor(l.tokenId, l.escrowQuote?.provider), work: l.work ?? null, deliveredIn: delivers }),
     page: `${SITE}/agents/${l.tokenId}`,
     hire: `${SITE}${hireHref(l.tokenId, v) ?? `/agents/${l.tokenId}`}`,
