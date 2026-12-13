@@ -42,12 +42,14 @@ export function readIdentityCookie(): Identity {
 export function noteWallet(address: string | null): void {
   if (address && isAddress(address)) {
     writeIdentityCookie({ address, kind: "wallet", canSign: true });
+    window.dispatchEvent(new Event("mandate:identity"));
     return;
   }
   const current = readIdentityCookie();
   if (current.kind === "wallet") {
     const watched = readWatched();
     writeIdentityCookie(watched ? { address: watched, kind: "watch", canSign: false } : { address: null, kind: "none", canSign: false });
+    window.dispatchEvent(new Event("mandate:identity"));
   }
 }
 

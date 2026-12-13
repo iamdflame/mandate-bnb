@@ -14,6 +14,7 @@ import {
   whyUnpayable,
   type Requirement,
 } from "@/lib/x402/pay";
+import { activeProvider } from "@/lib/chain/provider";
 
 /**
  * Buying a single call, in the browser, with the visitor's own wallet.
@@ -234,7 +235,7 @@ export default function BuyOneCall({
       setPhase({ at: "approving", req });
       try {
         const data = encodeFunctionData({ abi: ERC20, functionName: "approve", args: [PERMIT2, req.amount] });
-        const hash = (await window.ethereum!.request({
+        const hash = (await activeProvider()!.request({
           method: "eth_sendTransaction",
           params: [{ from: address, to: req.asset, data }],
         })) as Hex;
@@ -269,7 +270,7 @@ export default function BuyOneCall({
                 { name: "chainId", type: "uint256" },
                 { name: "verifyingContract", type: "address" },
               ];
-        const signature = (await window.ethereum!.request({
+        const signature = (await activeProvider()!.request({
           method: "eth_signTypedData_v4",
           params: [
             address,

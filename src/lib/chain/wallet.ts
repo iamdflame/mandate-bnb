@@ -24,6 +24,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { marketChain, marketClient, MARKET_ADDRESS } from "./market";
 import { noteWallet } from "@/lib/identity/browser";
+import { activeProvider, hasChosenProvider, PROVIDER_EVENT, setActiveProvider } from "./provider";
 import { MANDATE_MARKET_V2_ABI } from "./abiV2";
 
 declare global {
@@ -122,6 +123,27 @@ function forgetConnected(): void {
   }
 }
 
+/** The connect kit (Binance Wallet, WalletConnect and the extensions, components/wallet/pick) is offered when our thirdweb client id is set. */
+const KIT = Boolean(process.env.NEXT_PUBLIC_THIRDWEB_CLIENT_ID);
+
+/** Which wallet the kit connected last, so a later visit brings that one back rather than whatever extension is injected. */
+const VIA_KEY = "mandate:wallet-via";
+function readVia(): string | null {
+  try {
+    return window.localStorage.getItem(VIA_KEY);
+  } catch {
+    return null;
+  }
+}
+function writeVia(v: string | null): void {
+  try {
+    if (v) window.localStorage.setItem(VIA_KEY, v);
+    else window.localStorage.removeItem(VIA_KEY);
+  } catch {
+    /* The convenience is optional. */
+  }
+}
+
 /**
  * Fired when this tab disconnects, so every component holding a `useWallet`
  * drops the account at once. Other tabs hear the same thing through the
@@ -133,13 +155,14 @@ export function useWallet() {
   const [state, setState] = useState<WalletState>({
     address: null,
     chainId: null,
-    available: false,
+    // With the kit, a wallet can always be connected (a phone wallet by QR code), extension or not.
+    available: KIT,
     ready: false,
     balanceWei: null,
   });
 
   const refresh = useCallback(async (address: Address | null) => {
-    const provider = window.ethereum;
+    const provider = activeProvider();
     if (!provider || !address) {
       setState((s) => ({ ...s, address: null, ready: false, balanceWei: null }));
       return;
@@ -240,8 +263,12 @@ export function useWallet() {
       switch network or change account.
     */
     let detach: (() => void) | null = null;
+    let attachedTo: unknown = null;
+    // Listens to one wallet at a time: the one this tab talks to (lib/chain/provider), moved when another is chosen.
     const attach = (provider: NonNullable<typeof window.ethereum>) => {
-      if (detach) return;
+      if (attachedTo === provider) return;
+      detach?.();
+      attachedTo = provider;
       const onAccounts = (accounts: unknown) => {
         const list = accounts as Address[];
         // After a disconnect, a wallet that cannot give up its permission may
@@ -265,26 +292,52 @@ export function useWallet() {
       detach = () => {
         p.removeListener?.("accountsChanged", onAccounts);
         p.removeListener?.("chainChanged", onChain);
+        detach = null;
+        attachedTo = null;
       };
     };
     const onLater = () => {
-      const provider = window.ethereum;
+      const provider = activeProvider();
       if (!provider || cancelled) return;
       markAvailable();
       attach(provider);
     };
     window.addEventListener("eip6963:announceProvider", onLater);
     window.addEventListener("mandate:passkey-opened", onLater);
+    window.addEventListener(PROVIDER_EVENT, onLater);
+    const cleanup = () => {
+      cleanupDetect();
+      window.removeEventListener("eip6963:announceProvider", onLater);
+      window.removeEventListener("mandate:passkey-opened", onLater);
+      window.removeEventListener(PROVIDER_EVENT, onLater);
+      detach?.();
+    };
 
-    const provider = window.ethereum;
+    /*
+      A wallet the kit connected on an earlier visit (a WalletConnect session
+      on a phone, or an extension picked from the list) is brought back
+      quietly, and becomes the wallet this tab talks to; the injected
+      extension is not asked anything.
+    */
+    const via = hasConnectedBefore() ? readVia() : null;
+    if (via && KIT) {
+      void import("@/components/wallet/pick")
+        .then(({ restore }) => restore())
+        .then(async (r) => {
+          if (cancelled || !r) return;
+          setActiveProvider(r.provider);
+          attach(r.provider);
+          const list = (await r.provider.request({ method: "eth_accounts" })) as Address[];
+          if (list?.length) void refresh(list[0]);
+        })
+        .catch(() => undefined);
+      return cleanup;
+    }
+
+    const provider = activeProvider();
     if (!provider) {
-      setState((s) => ({ ...s, available: false }));
-      return () => {
-        cleanupDetect();
-        window.removeEventListener("eip6963:announceProvider", onLater);
-        window.removeEventListener("mandate:passkey-opened", onLater);
-        detach?.();
-      };
+      setState((s) => ({ ...s, available: KIT }));
+      return cleanup;
     }
     setState((s) => ({ ...s, available: true }));
     if (hasConnectedBefore()) {
@@ -297,12 +350,7 @@ export function useWallet() {
         .catch(() => undefined);
     }
     attach(provider);
-    return () => {
-      cleanupDetect();
-      window.removeEventListener("eip6963:announceProvider", onLater);
-      window.removeEventListener("mandate:passkey-opened", onLater);
-      detach?.();
-    };
+    return cleanup;
   }, [refresh]);
 
   // Why the last press of Connect failed, for the button that was pressed to say so.
@@ -310,7 +358,22 @@ export function useWallet() {
   const connect = useCallback(async () => {
     setConnectError(null);
     try {
-      const provider = window.ethereum;
+      /*
+        A wallet already chosen in this tab (the passkey wallet just opened,
+        or one picked earlier) is used as it is. Otherwise the list opens:
+        Binance Wallet, the extensions, and WalletConnect for any phone wallet.
+      */
+      let provider = hasChosenProvider() ? activeProvider() : undefined;
+      const injected = window.ethereum as (NonNullable<typeof window.ethereum> & { isMandatePasskey?: boolean }) | undefined;
+      if (!provider && injected?.isMandatePasskey) provider = injected;
+      if (!provider && KIT) {
+        const { pick } = await import("@/components/wallet/pick");
+        const chosen = await pick();
+        setActiveProvider(chosen.provider);
+        writeVia(chosen.walletId);
+        provider = chosen.provider;
+      }
+      provider ??= window.ethereum;
       if (!provider) throw new Error("No wallet found in this browser.");
       const accounts = (await provider.request({
         method: "eth_requestAccounts",
@@ -328,7 +391,7 @@ export function useWallet() {
 
   /** Asks the wallet to move to the market's chain, adding it if unknown. */
   const switchChain = useCallback(async () => {
-    const provider = window.ethereum;
+    const provider = activeProvider();
     if (!provider) return;
     try {
       await provider.request({
@@ -367,17 +430,23 @@ export function useWallet() {
    * touches funds or anything already signed.
    */
   const disconnect = useCallback(async () => {
+    const provider = activeProvider();
+    const via = readVia();
     forgetConnected();
     noteWallet(null);
+    writeVia(null);
     window.dispatchEvent(new Event(DISCONNECT_EVENT));
     try {
-      await window.ethereum?.request({
+      await provider?.request({
         method: "wallet_revokePermissions",
         params: [{ eth_accounts: {} }],
       } as never);
     } catch {
       /* Not supported by this wallet; the local disconnect stands on its own. */
     }
+    // A wallet the kit connected is let go too: a WalletConnect session ends on the phone as well.
+    if (via && KIT) await import("@/components/wallet/pick").then(({ release }) => release()).catch(() => undefined);
+    setActiveProvider(null);
   }, []);
 
   return { ...state, connect, connectError, switchChain, refresh, disconnect };
@@ -432,7 +501,7 @@ export async function sendMarketTx(
   onPhase?: (s: TxState) => void,
   target: WriteTarget = CANONICAL_TARGET,
 ): Promise<Hash> {
-  const provider = window.ethereum;
+  const provider = activeProvider();
   if (!provider) throw new Error("No wallet found.");
 
   const wallet = createWalletClient({

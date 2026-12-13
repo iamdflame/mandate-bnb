@@ -11,13 +11,14 @@ import { track } from "@/lib/ops/funnel-client";
 import OpenInWallet from "./OpenInWallet";
 import { PasskeyStart } from "./Passkey";
 import { FAUCET, toTestnet } from "./TestnetPack";
+import { activeProvider } from "@/lib/chain/provider";
 
 const GAS = 1_000_000_000_000_000n;
 const EXPLORER = "https://testnet.bscscan.com";
 
 type Phase = "idle" | "quoting" | "signing" | "confirming" | "recording" | "done" | "failed";
 type Eth = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> };
-const eth = (): Eth | null => (typeof window === "undefined" ? null : ((window.ethereum as unknown as Eth | undefined) ?? null));
+const eth = (): Eth | null => (typeof window === "undefined" ? null : ((activeProvider() as unknown as Eth | undefined) ?? null));
 
 /**
  * Hires one other builder's agent on BNB Smart Chain testnet, from its card.

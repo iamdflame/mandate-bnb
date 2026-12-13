@@ -14,6 +14,7 @@ import YourHires from "@/components/x/YourHires";
 import YourLeashes from "@/components/x/YourLeashes";
 import DeskConnect from "./DeskConnect";
 import { DeskWalletProvider, useDeskWallet } from "./DeskWallet";
+import { activeProvider } from "@/lib/chain/provider";
 
 /*
   Which of the visitor's states the desk is in.
@@ -75,8 +76,10 @@ export default function DeskYours({ epochsFrom, team, ours }: { epochsFrom: numb
     };
     const cap = window.setTimeout(done, 8000);
     void (async () => {
-      for (let i = 0; i < 7 && !window.ethereum; i++) await new Promise((r) => window.setTimeout(r, 400));
-      const provider = window.ethereum;
+      // A wallet the connect kit brings back (WalletConnect, or one picked from the list) is useWallet's to restore; the injected extension is not asked.
+      if (window.localStorage.getItem("mandate:wallet-via")) return;
+      for (let i = 0; i < 7 && !activeProvider(); i++) await new Promise((r) => window.setTimeout(r, 400));
+      const provider = activeProvider();
       if (!provider) return done();
       const accounts = (await provider.request({ method: "eth_accounts" }).catch(() => [])) as string[];
       if (!accounts?.length) done();

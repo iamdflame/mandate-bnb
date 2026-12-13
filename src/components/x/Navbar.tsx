@@ -8,6 +8,7 @@ import { Menu, Search, X } from "lucide-react";
 import Brand from "./Brand";
 import WalletButton from "@/components/x/WalletSlot";
 import NetworkBadge from "./NetworkBadge";
+import DeskLink from "./DeskLink";
 
 /*
   Six places, named the way a visitor thinks of them. Every older address
@@ -108,10 +109,8 @@ export default function Navbar() {
             <span className="k-nav__search-t">Search</span>
             <kbd className="k-kbd">{mac ? "⌘K" : "Ctrl K"}</kbd>
           </button>
-          {/* Your own agents, money and permissions live in the app now (/app, its own frame), 13 Dec. */}
-          <Link href="/app" className="k-nav__desk">
-            Open the app
-          </Link>
+          {/* Your own agents, money and permissions, in the app (/app): offered once you are signed in, never to a visitor who is not. */}
+          <DeskLink className="k-nav__desk">Your desk</DeskLink>
           <span className="k-nav__wallet">
             <WalletButton />
           </span>
@@ -157,11 +156,11 @@ export default function Navbar() {
                   </Link>
                 </m.div>
               ))}
-              {/* Your own desk, as a place: the app, with its own frame (13 Dec). */}
-              <Link href="/app" className="k-sheet__place">
-                <span className="k-sheet__t">Open the app</span>
+              {/* Your own desk, as a place: the app, once you are signed in. */}
+              <DeskLink className="k-sheet__place">
+                <span className="k-sheet__t">Your desk</span>
                 <span className="k-sheet__n">Your agents at work, what needs you, your money and permissions</span>
-              </Link>
+              </DeskLink>
             </nav>
             <div className="k-sheet__wallet">
               <WalletButton />

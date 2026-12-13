@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSignedIn } from "@/components/x/DeskLink";
 
 interface Row {
   kind: "route" | "agent" | "mandate" | "command";
@@ -47,6 +48,7 @@ const COMMANDS: Row[] = [
  * worth; routes and commands are local and answer instantly.
  */
 export default function Palette() {
+  const signedIn = useSignedIn();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -135,8 +137,10 @@ export default function Palette() {
         ]
       : [];
 
-    return [...numeric, ...agents, ...ROUTES.filter(matches), ...COMMANDS.filter(matches)];
-  }, [q, agents]);
+    // The app's own places are offered once you are signed in, as the navigation offers them.
+    const routes = ROUTES.filter((r) => signedIn || !r.href?.startsWith("/app"));
+    return [...numeric, ...agents, ...routes.filter(matches), ...COMMANDS.filter(matches)];
+  }, [q, agents, signedIn]);
 
   useEffect(() => setActive(0), [rows.length]);
 

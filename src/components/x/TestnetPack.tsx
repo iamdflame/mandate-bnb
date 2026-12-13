@@ -12,6 +12,7 @@ import { readableError } from "@/lib/chain/wallet";
 import { track } from "@/lib/ops/funnel-client";
 import OpenInWallet from "./OpenInWallet";
 import { PasskeyStart } from "./Passkey";
+import { activeProvider } from "@/lib/chain/provider";
 
 export interface TestnetPackAgent {
   slug: string;
@@ -40,7 +41,7 @@ const EXPLORER = "https://testnet.bscscan.com";
 
 type Phase = "idle" | "planning" | "signing" | "confirming" | "recording" | "done" | "failed";
 type Eth = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> };
-const eth = (): Eth | null => (typeof window === "undefined" ? null : ((window.ethereum as unknown as Eth | undefined) ?? null));
+const eth = (): Eth | null => (typeof window === "undefined" ? null : ((activeProvider() as unknown as Eth | undefined) ?? null));
 
 /** Asks the wallet for BNB Smart Chain testnet, adding it first when the wallet does not know it. */
 export async function toTestnet(): Promise<void> {

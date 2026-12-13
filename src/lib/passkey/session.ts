@@ -12,6 +12,7 @@
 import type { Hex } from "viem";
 import type { Described } from "./describe";
 import { passkeyProvider, type PasskeyProvider } from "./provider";
+import { activeProvider, setActiveProvider } from "@/lib/chain/provider";
 
 export interface Pending {
   id: number;
@@ -67,6 +68,8 @@ export function install(key: Hex): PasskeyProvider {
       /* A wallet extension fixed window.ethereum; the passkey wallet is not needed there. */
     }
   }
+  // The wallet this tab talks to now, even where an extension holds window.ethereum (lib/chain/provider).
+  setActiveProvider(provider as unknown as Parameters<typeof setActiveProvider>[0]);
   window.dispatchEvent(
     new CustomEvent("eip6963:announceProvider", {
       detail: { info: { uuid: crypto.randomUUID(), name: "MANDATE passkey wallet", icon: "/icon.svg", rdns: "com.mandatemarkets.passkey" }, provider },
@@ -80,6 +83,7 @@ export function install(key: Hex): PasskeyProvider {
 /** Locks the wallet: the key is forgotten, and every approval still waiting is refused. */
 export function lock(): void {
   open?.lock();
+  if (open && activeProvider() === (open as unknown)) setActiveProvider(null);
   open = null;
   for (const q of queue) q.resolve(false);
   queue = [];

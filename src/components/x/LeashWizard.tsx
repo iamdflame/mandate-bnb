@@ -10,6 +10,7 @@ import { useWallet } from "@/lib/chain/wallet";
 import { limitProblem } from "@/lib/view/leash";
 import OpenInWallet from "./OpenInWallet";
 import NeedHelp from "./NeedHelp";
+import { activeProvider } from "@/lib/chain/provider";
 
 // The same addresses the server's leash policy names; a test holds them equal.
 export const USDT: Address = "0x55d398326f99059fF775485246999027B3197955";
@@ -196,7 +197,7 @@ export default function LeashWizard({
       remember(w.address);
     });
 
-  const eoa = () => createWalletClient({ account: owner as Address, chain: marketChain, transport: custom(window.ethereum as never) });
+  const eoa = () => createWalletClient({ account: owner as Address, chain: marketChain, transport: custom(activeProvider() as never) });
   const fundBnb = () =>
     run("bnb", async () => {
       const need = bal && bal.bnb < BNB_NEEDED ? BNB_NEEDED - bal.bnb : BNB_NEEDED;

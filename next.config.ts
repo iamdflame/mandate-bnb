@@ -1,7 +1,23 @@
 import type { NextConfig } from "next";
+import { createHash } from "node:crypto";
+
+/*
+  The connect kit's public client id. thirdweb derives it from the secret key
+  (the first 32 hex characters of its SHA-256), so a deployment that holds only
+  THIRDWEB_SECRET_KEY still gets it; the secret itself is never put in a bundle.
+*/
+function thirdwebClientId(): string {
+  const named = process.env.NEXT_PUBLIC_THIRDWEB_CLIENT_ID || process.env.thirdweb_client_id;
+  if (named) return named;
+  const secret = process.env.THIRDWEB_SECRET_KEY || process.env.thirdweb_secret;
+  return secret ? createHash("sha256").update(secret).digest("hex").slice(0, 32) : "";
+}
 
 const config: NextConfig = {
   reactStrictMode: true,
+  // The connect kit's client id is public (it names our app to thirdweb's relay; the secret never leaves the server).
+  // Read under either name, so the founder's .env (thirdweb_client_id) and Vercel's settings both work.
+  env: { NEXT_PUBLIC_THIRDWEB_CLIENT_ID: thirdwebClientId() },
   // The home directory above this project is itself a git repo with its own
   // lockfile; without this, Next infers the wrong workspace root.
   outputFileTracingRoot: __dirname,

@@ -17,10 +17,11 @@
 
 import type { Address, Hash, Hex } from "viem";
 import { readableError } from "@/lib/chain/wallet";
+import { activeProvider } from "@/lib/chain/provider";
 
 type Request = (a: { method: string; params?: unknown[] }) => Promise<unknown>;
 const request = (): Request | null => {
-  const eth = typeof window === "undefined" ? undefined : window.ethereum;
+  const eth = typeof window === "undefined" ? undefined : activeProvider();
   return eth ? ((eth as unknown as { request: Request }).request.bind(eth) as Request) : null;
 };
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Wallet } from "lucide-react";
 import { connectWords, useWallet } from "@/lib/chain/wallet";
+import { activeProvider } from "@/lib/chain/provider";
 
 /**
  * "Use my wallet" on /check: most builders know the wallet they registered
@@ -23,14 +24,15 @@ export default function CheckMine() {
       router.push(`/check?q=${address}`);
       return;
     }
-    if (!window.ethereum) {
+    const provider = activeProvider();
+    if (!provider) {
       setError("No wallet in this browser. Paste the wallet address you registered from instead.");
       return;
     }
     setBusy(true);
     try {
       await connect();
-      const [first] = ((await window.ethereum.request({ method: "eth_accounts" })) as string[] | undefined) ?? [];
+      const [first] = ((await provider.request({ method: "eth_accounts" })) as string[] | undefined) ?? [];
       if (first) router.push(`/check?q=${first}`);
       else setError("The wallet did not share an address. Paste it instead.");
     } catch (e) {
