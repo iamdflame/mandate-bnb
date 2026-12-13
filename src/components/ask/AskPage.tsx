@@ -4,7 +4,8 @@ import { CATEGORIES, CATEGORY_LABEL, type Category } from "@/lib/config";
 import { FOUNDERS } from "@/components/builders/house";
 import { live } from "@/lib/data/live";
 import { warm } from "@/lib/data/snapshots";
-import { askableByJob } from "@/lib/market/ask";
+import { ASK_MAX, askLineup } from "@/lib/market/ask";
+import { freeLine } from "@/lib/market/ask-terms";
 import { DEMO_ADDRESS } from "@/lib/demo";
 
 const SEEDS = Object.fromEntries(FOUNDERS.map((f) => [f.job, f.id])) as Record<Category, string>;
@@ -18,7 +19,8 @@ const SEEDS = Object.fromEntries(FOUNDERS.map((f) => [f.job, f.id])) as Record<C
 export default async function AskPage({ job }: { job: Category }) {
   await live();
   await warm(["probe", "escrow-quotes"]);
-  const by = await askableByJob();
+  // The lineup and both counts from one reading, so the count here and /agents' Try free tab never disagree unexplained.
+  const { asked: by, counts } = await askLineup();
   const jobs = Object.fromEntries(
     CATEGORIES.map((c) => [
       c,
@@ -39,10 +41,9 @@ export default async function AskPage({ job }: { job: Category }) {
       ),
     ]),
   ) as Record<Category, AskAgent[]>;
-  const total = CATEGORIES.reduce((n, c) => n + jobs[c].length, 0);
   return (
     <AppShell>
-      <AskBoard jobs={jobs} labels={CATEGORY_LABEL} initial={job} demo={DEMO_ADDRESS} seeds={SEEDS} total={total} />
+      <AskBoard jobs={jobs} labels={CATEGORY_LABEL} initial={job} demo={DEMO_ADDRESS} seeds={SEEDS} free={freeLine(counts, ASK_MAX)} />
     </AppShell>
   );
 }

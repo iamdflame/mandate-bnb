@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bell, Send } from "lucide-react";
 import { useWallet } from "@/lib/chain/wallet";
 import Agent from "@/components/characters/Agent";
@@ -11,9 +11,15 @@ import Agent from "@/components/characters/Agent";
  *
  * Nothing is signed. The wallet's Venus position is public; the form shows it
  * as it stands now, so a person can see what they are asking us to watch.
+ *
+ * The wallet comes from the link that brought you (?wallet=, as the wallet
+ * check sends it), else from a connected wallet, and stays in the address bar
+ * once it is a wallet, so coming back from Telegram, or reloading, finds it
+ * still filled (13 Dec: the field opened empty and lost what was typed).
  */
 const LEVELS = [1.5, 1.3, 1.2, 1.1] as const;
 const isAddress = (s: string) => /^0x[0-9a-fA-F]{40}$/.test(s.trim());
+const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 type Now = { words: string; state: string } | null;
 
@@ -26,6 +32,7 @@ export default function AlertSignup() {
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const prefilled = useRef(false);
 
   useEffect(() => {
     fetch("/api/alerts", { cache: "no-store" })
@@ -34,10 +41,32 @@ export default function AlertSignup() {
       .catch(() => setOn({ on: false, bot: null }));
   }, []);
 
-  // The connected wallet is the usual answer to "which wallet?".
+  /*
+    Which wallet: the one the link named, else the connected one, which is
+    the usual answer to "which wallet?". Filled once only, and never over
+    what was typed, so a field somebody cleared stays clear.
+  */
   useEffect(() => {
-    if (address && !wallet) setWallet(address);
-  }, [address, wallet]);
+    if (prefilled.current) return;
+    const named = new URLSearchParams(window.location.search).get("wallet")?.trim() ?? "";
+    if (isAddress(named)) {
+      prefilled.current = true;
+      setWallet(named);
+    } else if (address) {
+      prefilled.current = true;
+      setWallet((w) => w || address);
+    }
+  }, [address]);
+
+  // The wallet rides in the address bar, so it survives the trip to Telegram and back.
+  useEffect(() => {
+    const w = wallet.trim();
+    if (!isAddress(w)) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("wallet") === w) return;
+    url.searchParams.set("wallet", w);
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  }, [wallet]);
 
   // What that wallet's loan looks like right now.
   useEffect(() => {
@@ -57,6 +86,9 @@ export default function AlertSignup() {
     };
   }, [wallet]);
 
+  // A link carries the level it was made for: a new level needs a new link.
+  useEffect(() => setLink(null), [level]);
+
   const start = async () => {
     setBusy(true);
     setError(null);
@@ -73,14 +105,16 @@ export default function AlertSignup() {
     }
   };
 
+  const valid = isAddress(wallet);
+
   if (on && !on.on) {
     return (
       <div className="k-panel k-panel--raised ac-al__card ac-al__card--off">
         <Agent job="health-factor" seed="alerts-off" size={96} state="dozing" slot="aloff" />
         <p className="k-h3">Alerts are being switched on.</p>
         <p className="k-small">Check back shortly. Until then you can read any wallet&apos;s Venus loan on the wallet check.</p>
-        <a className="k-btn k-btn--sm" href="/diagnose">
-          Check a wallet
+        <a className="k-btn k-btn--sm" href={valid ? `/diagnose?wallet=${wallet.trim()}` : "/diagnose"}>
+          Check {valid ? "this" : "a"} wallet
         </a>
       </div>
     );
@@ -95,10 +129,10 @@ export default function AlertSignup() {
       <label className="ac-al__field">
         <span className="k-label">Wallet to watch</span>
         <span className="k-field ac-al__input">
-          <input className="k-mono" value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder="0x…" autoComplete="off" spellCheck={false} inputMode="text" />
+          <input className="k-mono" name="wallet" value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder="0x…" autoComplete="off" spellCheck={false} inputMode="text" />
         </span>
       </label>
-      {isAddress(wallet) ? (
+      {valid ? (
         <p className={`ac-al__now${low ? " ac-al__now--warn" : ""}`} role="status">
           <span className={`k-dot ${now ? (low ? "k-dot--warn" : "k-dot--ready") : "k-dot--live"}`} aria-hidden="true" />
           {now ? `Right now: ${now.words}.` : "Reading its Venus position…"}
@@ -124,24 +158,28 @@ export default function AlertSignup() {
         <p className="k-small">Below 1.0 Venus can liquidate the loan. 1.3 leaves time to act; 1.1 is a last call.</p>
       </fieldset>
 
-      <button type="button" className={`k-btn k-btn--primary k-btn--block k-btn--lg${busy ? " k-btn--busy" : ""}`} onClick={() => void start()} disabled={!isAddress(wallet) || busy || !on}>
-        <Send size={16} aria-hidden="true" /> {busy ? "Making your link…" : "Get alerts on Telegram"}
-      </button>
       {link ? (
-        <p className="k-note k-note--ok ac-al__done" role="status">
-          <Bell size={16} aria-hidden="true" />
-          <span>
-            Telegram should have opened. Press <strong>Start</strong> there to finish.{" "}
-            <a className="k-link" href={link} target="_blank" rel="noreferrer">
-              Open it again
-            </a>
-          </span>
-        </p>
-      ) : null}
+        <>
+          {/* The link is the next step: a real link to press, in case the browser kept Telegram from opening on its own. */}
+          <a className="k-btn k-btn--primary k-btn--block k-btn--lg" href={link} target="_blank" rel="noreferrer">
+            <Send size={16} aria-hidden="true" /> Open Telegram and press Start
+          </a>
+          <p className="k-note k-note--ok ac-al__done" role="status">
+            <Bell size={16} aria-hidden="true" />
+            <span>
+              Your link watches <span className="k-mono">{short(wallet.trim())}</span> and wakes you below <span className="k-num">{level.toFixed(1)}</span>. Press <strong>Start</strong> in Telegram to finish; the link works for a day.
+            </span>
+          </p>
+        </>
+      ) : (
+        <button type="button" className={`k-btn k-btn--primary k-btn--block k-btn--lg${busy ? " k-btn--busy" : ""}`} onClick={() => void start()} disabled={!valid || busy || !on}>
+          <Send size={16} aria-hidden="true" /> {busy ? "Making your link…" : "Get alerts on Telegram"}
+        </button>
+      )}
       {error ? <p className="k-note k-note--err">{error}</p> : null}
       {on?.bot ? (
-        <p className="k-small">
-          Already in Telegram? Send <span className="k-mono">/watch 0x… 1.3</span> to{" "}
+        <p className="k-small ac-al__cmd">
+          Already in Telegram? Send <span className="k-mono">/watch {valid ? wallet.trim() : "0x…"} {level.toFixed(1)}</span> to{" "}
           <a className="k-link" href={`https://t.me/${on.bot}`} target="_blank" rel="noreferrer">
             @{on.bot}
           </a>

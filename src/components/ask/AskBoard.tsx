@@ -87,15 +87,15 @@ export default function AskBoard({
   initial,
   demo,
   seeds,
-  total,
+  free,
 }: {
   jobs: Record<Category, AskAgent[]>;
   labels: Record<Category, string>;
   initial: Category;
   demo: string;
   seeds: Record<Category, string>;
-  /** How many agents answer free across the four jobs. */
-  total: number;
+  /** How many agents an ask puts its question to across the four jobs, and why /agents' Try free counts more when it does (lib/market/ask-terms freeLine). */
+  free: { claim: string; why: string | null };
 }) {
   const [job, setJob] = useState<Category>(initial);
   const [wallet, setWallet] = useState("");
@@ -281,7 +281,8 @@ export default function AskBoard({
               One question, put free to every agent that does the job. Compare what they actually answer, then hire the one you trust.
             </p>
             <p className="ak-head__src k-rise" style={{ ["--i" as string]: 2 }}>
-              {total} agents answer free across the four jobs, from our calls in the last day.
+              {free.claim}
+              {free.why ? <span className="ak-head__why"> {free.why}</span> : null}
             </p>
           </div>
           <div className="ak-head__art" aria-hidden="true">
@@ -495,11 +496,12 @@ export default function AskBoard({
                       <span className="k-skel" />
                     </div>
                   ) : r?.kind === "answer" ? (
-                    <AnswerView answer={r.answer} title="Its answer" limit={4000} />
+                    // One fold per answer: the exact answer, with what it was asked (13 Dec: three toggles each).
+                    <AnswerView answer={r.answer} title="Its answer" limit={4000} single asked={r.task || null} />
                   ) : said ? (
                     <p className="ak-card__why">{said}</p>
                   ) : null}
-                  {r && "task" in r && r.task ? (
+                  {r?.kind === "paid-only" && r.task ? (
                     <details className="k-answer__raw ak-card__task">
                       <summary>What it was asked</summary>
                       <p>{r.task}</p>

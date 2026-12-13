@@ -830,11 +830,25 @@ details.tr-said[open] .tr-said__clip, details.tr-said[open] .tr-said__more { dis
 .tr-rec section { display: grid; gap: 16px; min-width: 0; }
 .tr-rec__sub { display: block; margin-top: 2px; }
 .tr-rec__team td:first-child { overflow-wrap: anywhere; }
+/* /record: a job's receipt leads its row; its funding transaction sits under it, quieter (13 Dec). */
+.tr-rec__job { font-weight: 600; }
+.tr-rec__tx { display: inline-flex; margin-top: 2px; text-decoration: underline; text-decoration-color: rgba(133, 140, 149, 0.45); text-underline-offset: 2px; }
+.tr-rec__tx:hover { color: var(--c-text-2); }
+/* "Show all": only on a phone, which shows the latest ten (PHONE_ROWS in app/record/page.tsx) until it is opened. */
+.tr-rec__fold { display: none; }
+.tr-rec__fold > summary { list-style: none; justify-self: start; }
+.tr-rec__fold > summary::-webkit-details-marker { display: none; }
+.tr-rec__fold[open] .tr-rec__fold-closed, .tr-rec__fold:not([open]) .tr-rec__fold-open { display: none; }
 @media (max-width: 560px) {
   .tr-rec__jobs td, .tr-rec__jobs th, .tr-rec__team td { padding: 12px 10px; }
   .tr-rec__jobs .k-table__main { overflow-wrap: anywhere; }
   .tr-rec__team td { display: block; border-bottom: 0; }
   .tr-rec__team tr { display: block; border-bottom: 1px solid var(--k-hair); padding-block: 4px; }
+  .tr-rec__fold { display: block; }
+  .tr-rec section:has(> .tr-rec__fold:not([open])) .tr-rec__every tbody tr:nth-child(n + 11) { display: none; }
+  /* Every link in the record's tables is a 44 px target under a thumb. */
+  .tr-rec .k-table a { display: inline-flex; align-items: center; min-height: 44px; }
+  .tr-rec .k-table .tr-rec__sub { margin-top: 0; }
 }
 
 /* Running Mandate: weeks, keys, what is not true yet. */

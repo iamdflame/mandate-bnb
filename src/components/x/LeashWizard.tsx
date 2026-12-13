@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createWalletClient, custom, encodeFunctionData, formatEther, formatUnits, parseAbi, parseEther, parseUnits, type Address, type Hex } from "viem";
-import { Check, Fingerprint, Loader2, ShieldOff } from "lucide-react";
+import { AlertTriangle, Check, Copy, Fingerprint, Loader2, ShieldOff } from "lucide-react";
 import Agent from "@/components/characters/Agent";
 import { anchors } from "@/components/characters/engine";
 import { marketChain, marketClient } from "@/lib/chain/market";
 import { useWallet } from "@/lib/chain/wallet";
+import { limitProblem } from "@/lib/view/leash";
 import OpenInWallet from "./OpenInWallet";
 import NeedHelp from "./NeedHelp";
 
@@ -93,8 +94,9 @@ export default function LeashWizard({
   /** The words of each agent's call list and its daily relay allowance, from the server's leash policy, for the label. */
   policy?: Record<Slug, { touch: string[]; relay: string }>;
 }) {
-  const { address: owner, available, connect, ready, switchChain } = useWallet();
+  const { address: owner, available, connect, connectError, ready, switchChain } = useWallet();
   const [slug, setSlug] = useState<Slug>(initial);
+  const [copied, setCopied] = useState(false);
   const [pk, setPk] = useState<{ address: Address; signer: unknown } | null>(null);
   const [known, setKnown] = useState<Address | null>(null);
   const [bal, setBal] = useState<{ bnb: bigint; usdt: bigint; vusdt: bigint } | null>(null);
@@ -159,6 +161,18 @@ export default function LeashWizard({
       setError(/NotAllowedError|cancel/i.test(m) ? "The passkey prompt was closed, so nothing was signed." : m.split("\n")[0].slice(0, 220));
     } finally {
       setBusy(null);
+    }
+  };
+
+  // The wallet's address, for funding it from anywhere: no extension needed.
+  const copyAddress = async () => {
+    if (!wallet) return;
+    try {
+      await navigator.clipboard.writeText(wallet);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1400);
+    } catch {
+      /* Clipboard refused: the address is selectable text beside the button. */
     }
   };
 
@@ -243,16 +257,19 @@ export default function LeashWizard({
     });
 
   const live = leashes.filter((l) => !l.revokedAt && l.expiry * 1000 > Date.now());
+  /*
+    What stops the grant, in two kinds: a limit typed wrong, said beside its
+    field at body size (13 Dec: one grey 13 px line for all three), and what
+    the wallet still needs, said beside the grant. The grant waits on both,
+    exactly as it did on the one sentence before.
+  */
+  const limit = useMemo(() => limitProblem(budget, daily, days), [budget, daily, days]);
   const ready2 = useMemo(() => {
-    const b = Number(budget);
-    const d = Number(daily);
-    const n = Number(days);
-    if (!(b > 0 && d >= 0.01 && d <= 100 && n >= 1 && n <= 30)) return "Set a budget, a daily cap between 0.01 and 100 USDT, and 1 to 30 days.";
-    if (d > b) return "The daily cap cannot be more than the budget.";
+    if (limit) return limit.words;
     if (!bal || bal.bnb < parseEther("0.0012")) return "Add about 0.002 BNB first: it pays the relay and the registry's fee.";
     if (bal.usdt < parseUnits(budget, 18)) return `Add ${budget} USDT to the wallet first.`;
     return null;
-  }, [budget, daily, days, bal, slug]);
+  }, [limit, budget, bal]);
 
   const latest = leashes.find((l) => l.slug === slug) ?? null;
   const held = live.find((l) => l.slug === slug) ?? null;
@@ -369,33 +386,34 @@ export default function LeashWizard({
     </div>
   );
 
-  if (!available) {
-    return (
-      <div className="ac-wiz">
-        <div className="ac-wiz__show">
-          {scene}
-          {label}
-        </div>
-        <div className="ac-wiz__do">
-          {picker}
-          <div className="ac-wiz__gate">
-            <OpenInWallet />
-          </div>
-        </div>
-      </div>
-    );
-  }
+  /*
+    No wallet extension in this browser is not a dead end (13 Dec: the steps
+    were replaced by "open this page in your wallet app"). The passkey wallet,
+    the grant and a revoke need only the passkey; only sending from a wallet
+    here, and withdrawing to one, need an extension, and those say so where
+    they are, with what to do instead.
+  */
+  const fundFromHere = available && Boolean(owner) && ready;
+  // Why the withdraw button cannot be pressed yet, beside it.
+  const withdrawWhy = !pk
+    ? "Unlock the wallet with its passkey first, at step 3: the withdrawal is signed with it."
+    : !available
+      ? "It sends to a wallet connected here, and this browser has none: open this page in your wallet app."
+      : !owner
+        ? "It sends to your connected wallet, and none is connected."
+        : null;
 
   return (
     <div className="ac-wiz">
+      {/* The picker first: on a phone it comes before the drawing, which changes with it (13 Dec). */}
+      <div className="ac-wiz__pick">{picker}</div>
+
       <div className="ac-wiz__show">
         {scene}
         {label}
       </div>
 
       <div className="ac-wiz__do">
-        {picker}
-
         <ol className="ac-steps2">
           <li className="ac-step" data-state={stepState(1, step1)}>
             <span className="ac-step__n k-num" aria-hidden="true">
@@ -403,11 +421,22 @@ export default function LeashWizard({
             </span>
             <div className="ac-step__body">
               <p className="ac-step__t">A wallet only you control</p>
-              <p className="ac-step__d">A passkey wallet: your fingerprint or face unlocks it, with no seed phrase. The agent will act on this wallet and nothing else.</p>
-              {pk ? (
-                <p className="ac-step__ok">
-                  <Check size={14} aria-hidden="true" /> Unlocked <span className="k-mono">{pk.address}</span>
-                </p>
+              <p className="ac-step__d">A passkey wallet: your fingerprint or face unlocks it, with no seed phrase. The agent will act on this wallet and nothing else. No wallet extension is needed for it.</p>
+              {wallet ? (
+                /* Done is shown as done, and the next step holds the primary (13 Dec: this step kept it while marked done). */
+                <>
+                  <p className="ac-step__ok">
+                    <Check size={14} aria-hidden="true" /> {pk ? "Unlocked" : "Made, and remembered in this browser"} <span className="k-mono">{wallet}</span>
+                  </p>
+                  {!pk ? (
+                    <div className="ac-step__row">
+                      <p className="k-small ac-step__full">It stays locked until a step needs your passkey: granting, revoking or withdrawing.</p>
+                      <button type="button" className={`k-btn k-btn--ghost k-btn--sm${busy === "create" ? " ac-btn--wait" : ""}`} onClick={create} disabled={busy !== null}>
+                        {busy === "create" ? "Waiting for your passkey…" : "Make a new one instead"}
+                      </button>
+                    </div>
+                  ) : null}
+                </>
               ) : passkeys === "none" ? (
                 <p className="k-note k-note--warn">
                   <span>
@@ -418,19 +447,12 @@ export default function LeashWizard({
               ) : (
                 <div className="ac-step__row">
                   {passkeys === "roaming" ? <p className="k-small ac-step__full">This device has no fingerprint or face unlock of its own, so the passkey will live on your phone or a security key when you are asked.</p> : null}
-                  {known ? (
-                    <button type="button" className={`k-btn k-btn--primary${busy === "unlock" ? " ac-btn--wait" : ""}`} onClick={unlock} disabled={busy !== null}>
-                      <Fingerprint size={16} aria-hidden="true" /> {busy === "unlock" ? "Waiting for your passkey…" : `Unlock ${known.slice(0, 6)}…${known.slice(-4)}`}
-                    </button>
-                  ) : null}
-                  <button type="button" className={`k-btn${known ? "" : " k-btn--primary"}${busy === "create" ? " ac-btn--wait" : ""}`} onClick={create} disabled={busy !== null}>
+                  <button type="button" className={`k-btn k-btn--primary${busy === "create" ? " ac-btn--wait" : ""}`} onClick={create} disabled={busy !== null}>
                     <Fingerprint size={16} aria-hidden="true" /> {busy === "create" ? "Waiting for your passkey…" : "Create a passkey wallet"}
                   </button>
-                  {!known ? (
-                    <button type="button" className="k-btn k-btn--ghost" onClick={unlock} disabled={busy !== null}>
-                      I already have one
-                    </button>
-                  ) : null}
+                  <button type="button" className={`k-btn k-btn--ghost${busy === "unlock" ? " ac-btn--wait" : ""}`} onClick={unlock} disabled={busy !== null}>
+                    {busy === "unlock" ? "Waiting for your passkey…" : "I already have one"}
+                  </button>
                 </div>
               )}
             </div>
@@ -449,17 +471,23 @@ export default function LeashWizard({
                     Holds {bal ? `${Number(formatEther(bal.bnb)).toFixed(5)} BNB, ${Number(formatUnits(bal.usdt, 18)).toFixed(2)} USDT` : "…"}
                     {bal && bal.vusdt > 0n ? " and a Venus supply" : ""}
                   </p>
-                  {!owner ? (
-                    <button type="button" className="k-btn" onClick={connect}>
+                  {!available ? (
+                    // Sending from here needs a wallet in the browser; sending to it does not.
+                    <div className="ac-step__ext">
+                      <p className="ac-step__need">Sending from this page needs a wallet in this browser, and it has none. Send to the address below from any wallet or exchange, on BNB Smart Chain only, or open this page in your wallet app.</p>
+                      <OpenInWallet label="Open this page in your wallet app" />
+                    </div>
+                  ) : !owner ? (
+                    <button type="button" className={`k-btn${current === 2 ? " k-btn--primary" : ""}`} onClick={() => void connect().catch(() => undefined)}>
                       Connect the wallet to fund it from
                     </button>
                   ) : !ready ? (
-                    <button type="button" className="k-btn" onClick={switchChain}>
+                    <button type="button" className={`k-btn${current === 2 ? " k-btn--primary" : ""}`} onClick={() => void switchChain().catch(() => undefined)}>
                       Switch to BNB Smart Chain
                     </button>
                   ) : (
                     <div className="ac-step__row">
-                      <button type="button" className="k-btn" onClick={fundBnb} disabled={busy !== null}>
+                      <button type="button" className={`k-btn${current === 2 ? " k-btn--primary" : ""}`} onClick={fundBnb} disabled={busy !== null}>
                         {busy === "bnb" ? "Sending…" : "Send 0.002 BNB"}
                       </button>
                       <label className="ac-in">
@@ -472,11 +500,19 @@ export default function LeashWizard({
                       {tx(done.bnb)} {tx(done.usdt)}
                     </div>
                   )}
-                  <p className="k-small">
-                    Or send to <span className="k-mono ac-break">{wallet}</span> from anywhere, on BNB Smart Chain only.
-                  </p>
+                  {connectError && available && !owner ? <p className="ac-step__need">{connectError}</p> : null}
+                  <div className="ac-step__addr">
+                    <p className="k-small">
+                      {fundFromHere ? "Or send" : "Send"} to <span className="k-mono ac-break">{wallet}</span> from anywhere, on BNB Smart Chain only.
+                    </p>
+                    <button type="button" className="k-btn k-btn--ghost k-btn--sm" onClick={() => void copyAddress()} aria-label={`Copy the address ${wallet}`}>
+                      {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />} {copied ? "Copied" : "Copy address"}
+                    </button>
+                  </div>
                 </>
-              ) : null}
+              ) : (
+                <p className="k-small">Once the wallet is made, its address and what it holds show here.</p>
+              )}
             </div>
           </li>
 
@@ -486,29 +522,49 @@ export default function LeashWizard({
             </span>
             <div className="ac-step__body">
               <p className="ac-step__t">Set its limits, and grant</p>
-              <p className="ac-step__d">The label beside this is exactly what you sign. Change a limit and it changes there.</p>
+              <p className="ac-step__d">The label with the drawing is exactly what you sign. Change a limit and it changes there.</p>
               <div className="ac-limits">
-                <label className="ac-in ac-in--l">
-                  <span className="ac-in__k">Budget</span>
-                  <input value={budget} onChange={(e) => setBudget(e.target.value)} inputMode="decimal" />
-                  <span>USDT</span>
-                </label>
-                <label className="ac-in ac-in--l">
-                  <span className="ac-in__k">At most</span>
-                  <input value={daily} onChange={(e) => setDaily(e.target.value)} inputMode="decimal" />
-                  <span>USDT a day</span>
-                </label>
-                <label className="ac-in ac-in--l">
-                  <span className="ac-in__k">For</span>
-                  <input value={days} onChange={(e) => setDays(e.target.value)} inputMode="numeric" />
-                  <span>days</span>
-                </label>
+                {(
+                  [
+                    { k: "budget", head: "Budget", unit: "USDT", value: budget, set: setBudget, mode: "decimal" },
+                    { k: "daily", head: "At most", unit: "USDT a day", value: daily, set: setDaily, mode: "decimal" },
+                    { k: "days", head: "For", unit: "days", value: days, set: setDays, mode: "numeric" },
+                  ] as const
+                ).map((f) => (
+                  <label key={f.k} className="ac-in ac-in--l" data-bad={limit?.field === f.k ? "1" : undefined}>
+                    <span className="ac-in__k">{f.head}</span>
+                    <input value={f.value} onChange={(e) => f.set(e.target.value)} inputMode={f.mode} aria-invalid={limit?.field === f.k ? true : undefined} aria-describedby={limit?.field === f.k ? "ac-limit-err" : undefined} />
+                    <span>{f.unit}</span>
+                  </label>
+                ))}
               </div>
-              {ready2 ? <p className="k-small ac-step__wait">{ready2}</p> : null}
-              <button type="button" className={`k-btn k-btn--primary k-btn--lg ac-grant${busy === "grant" ? " ac-btn--wait" : ""}`} onClick={grant} disabled={!pk || busy !== null || ready2 !== null}>
-                <Fingerprint size={18} aria-hidden="true" /> {busy === "grant" ? "Two passkey prompts: approve, then grant…" : `Grant ${AGENTS[slug].name} this leash`}
-              </button>
-              {!pk && wallet ? <p className="k-small">Unlock the wallet with its passkey first.</p> : null}
+              {/* A limit typed wrong is said beside the fields, at body size in the warning colour; what the wallet still needs, beside the grant. */}
+              {limit ? (
+                <p className="ac-limit-err" id="ac-limit-err" role="alert">
+                  <AlertTriangle size={17} aria-hidden="true" />
+                  <span>{limit.words}</span>
+                </p>
+              ) : ready2 && wallet ? (
+                <p className="ac-step__need">{ready2}</p>
+              ) : null}
+              {!pk && wallet ? (
+                passkeys === "none" ? (
+                  <p className="k-note k-note--warn">
+                    <span>
+                      Granting unlocks the wallet with its passkey, and this browser cannot use one. Open <span className="k-mono">mandatemarkets.com/leash</span> in Chrome, Safari or Edge.
+                    </span>
+                  </p>
+                ) : (
+                  <button type="button" className={`k-btn${current === 3 ? " k-btn--primary" : ""} k-btn--lg ac-grant${busy === "unlock" ? " ac-btn--wait" : ""}`} onClick={unlock} disabled={busy !== null}>
+                    <Fingerprint size={18} aria-hidden="true" /> {busy === "unlock" ? "Waiting for your passkey…" : `Unlock ${wallet.slice(0, 6)}…${wallet.slice(-4)} with your passkey`}
+                  </button>
+                )
+              ) : (
+                <button type="button" className={`k-btn${current === 3 ? " k-btn--primary" : ""} k-btn--lg ac-grant${busy === "grant" ? " ac-btn--wait" : ""}`} onClick={grant} disabled={!pk || busy !== null || ready2 !== null}>
+                  <Fingerprint size={18} aria-hidden="true" /> {busy === "grant" ? "Two passkey prompts: approve, then grant…" : `Grant ${AGENTS[slug].name} this leash`}
+                </button>
+              )}
+              {!wallet ? <p className="k-small">Make the wallet at step 1 first.</p> : !pk ? <p className="k-small">Unlocking asks for your passkey; nothing is sent or granted until you press Grant.</p> : null}
               {done.approve !== undefined || done.grant !== undefined ? (
                 <p className="k-small ac-step__txs">
                   {tx(done.approve)} {tx(done.grant)}
@@ -537,9 +593,14 @@ export default function LeashWizard({
                       </span>
                       <span className="k-small k-num">at most {l.dailyUsdt} USDT a day</span>
                     </div>
-                    {active ? (
-                      <button type="button" className="k-btn k-btn--sm k-btn--danger" onClick={() => revoke(l)} disabled={busy !== null || !pk}>
+                    {active && pk ? (
+                      <button type="button" className="k-btn k-btn--sm k-btn--danger" onClick={() => revoke(l)} disabled={busy !== null}>
                         {busy === `revoke:${l.id}` ? <Loader2 size={14} className="ac-spin" aria-hidden="true" /> : <ShieldOff size={14} aria-hidden="true" />} Revoke now
+                      </button>
+                    ) : active ? (
+                      // A revoke is signed with the passkey: a locked wallet offers the unlock right here, not a dead button.
+                      <button type="button" className={`k-btn k-btn--sm${busy === "unlock" ? " ac-btn--wait" : ""}`} onClick={unlock} disabled={busy !== null || passkeys === "none"} title="A revoke is signed with the wallet's passkey">
+                        <Fingerprint size={14} aria-hidden="true" /> {busy === "unlock" ? "Waiting for your passkey…" : "Unlock to revoke"}
                       </button>
                     ) : null}
                     {tx(done[`revoke:${l.id}`])}
@@ -560,10 +621,26 @@ export default function LeashWizard({
                 </div>
               );
             })}
-            <button type="button" className="k-btn" onClick={withdraw} disabled={!pk || !owner || busy !== null}>
-              {busy === "withdraw" ? "Withdrawing…" : "Withdraw everything to my connected wallet"}
-            </button>
-            {tx(done.withdraw)}
+            <div className="ac-withdraw">
+              <button type="button" className="k-btn" onClick={withdraw} disabled={!pk || !owner || busy !== null} aria-describedby={withdrawWhy ? "ac-withdraw-why" : undefined}>
+                {busy === "withdraw" ? "Withdrawing…" : "Withdraw everything to my connected wallet"}
+              </button>
+              {/* Why it cannot be pressed yet, beside it (13 Dec: it sat disabled with no reason). */}
+              {withdrawWhy ? (
+                <p className="ac-withdraw__why" id="ac-withdraw-why">
+                  {withdrawWhy}
+                  {pk && available && !owner ? (
+                    <>
+                      {" "}
+                      <button type="button" className="k-btn k-btn--ghost k-btn--sm" onClick={() => void connect().catch(() => undefined)}>
+                        Connect a wallet
+                      </button>
+                    </>
+                  ) : null}
+                </p>
+              ) : null}
+              {tx(done.withdraw)}
+            </div>
           </section>
         ) : null}
 

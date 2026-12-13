@@ -1,16 +1,19 @@
 import "@/styles/account.css";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { AlertTriangle, ArrowRight, Bell, Search, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowRight, Bell, KeyRound, Search, Wallet } from "lucide-react";
 import AppShell from "@/components/v2/shell/AppShell";
 import Agent from "@/components/characters/Agent";
-import AgentCard from "@/components/k/AgentCard";
 import Empty from "@/components/x/Empty";
+import CheckMyWallet from "@/components/account/CheckMyWallet";
 import { CATEGORY_LABEL, type Category } from "@/lib/config";
 import { diagnose, population, type Finding } from "@/lib/diagnose";
 import { hireCounts } from "@/lib/market/hires";
 import { live } from "@/lib/data/live";
 import { viewFixers } from "@/lib/view/diagnose";
+import { allLink, atStake, cleanInput, findingMoney, fixLink, inputProblem, nothingFound, verdictWords } from "@/lib/view/check";
+import { answeredAgo, poseOf } from "@/lib/view/state";
+import { shortHex } from "@/lib/view/format";
 
 export const metadata: Metadata = {
   title: "Check a position | Mandate",
@@ -45,20 +48,18 @@ const SEVERITY: Record<Finding["severity"], { word: string; tag: string }> = {
   fine: { word: "Fine", tag: "k-tag" },
 };
 
-/** One problem, and for one that needs doing, the agent to hire for it with the wallet already filled in. */
-function FindingRow({ f, fix }: { f: Finding; fix?: { href: string; name: string; price: string | null; ours: boolean } }) {
+/** One problem. A dollar figure the check computed (a Venus loan's) leads; the agent to hire sits once beside the group, not under every row. */
+function FindingRow({ f, money }: { f: Finding; money?: { lead: string; rest: string } | null }) {
   return (
     <li className="ac-find" data-s={f.severity}>
       <span className={SEVERITY[f.severity].tag}>{SEVERITY[f.severity].word}</span>
+      {money ? (
+        <p className="ac-find__usd k-num">
+          <strong>{money.lead}</strong> {money.rest}
+        </p>
+      ) : null}
       <p className="ac-find__t">{f.title}</p>
       <p className="ac-find__d">{f.detail}</p>
-      {fix && f.severity !== "fine" ? (
-        <Link className="k-btn k-btn--sm ac-find__go" href={fix.href}>
-          Hire {fix.name}
-          {fix.ours ? " (ours)" : ""}
-          {fix.price ? ` for ${fix.price}` : ""} <ArrowRight size={14} className="k-btn__go" aria-hidden="true" />
-        </Link>
-      ) : null}
     </li>
   );
 }
@@ -70,6 +71,11 @@ function FindingRow({ f, fix }: { f: Finding; fix?: { href: string; name: string
  * result is a URL somebody can paste to a friend. The alternative was a client
  * component posting to an API, which would have made the answer invisible to
  * anyone whose script had not loaded, and unshareable for everyone else.
+ *
+ * Once a check has run, the hero folds into a bar holding what was checked, so
+ * the verdict is the first thing under the navigation (13 Dec: the first
+ * finding sat at y=857). Each job's group gets one Hire button, for the best
+ * agent, priced; the rest of the job's agents are one quiet link away.
  */
 export default async function DiagnosePage({
   searchParams,
@@ -78,18 +84,27 @@ export default async function DiagnosePage({
 }) {
   await live();
   const sp = await searchParams;
-  const q = ((Array.isArray(sp.q) ? sp.q[0] : sp.q) ?? "").trim().slice(0, 64);
+  const param = (k: string) => {
+    const v = sp[k];
+    return (Array.isArray(v) ? v[0] : v) ?? "";
+  };
+  // `q` is the form's own name; other pages link with `wallet` (13 Dec: /diagnose?wallet= was ignored). Both answer.
+  const q = cleanInput(param("q") || param("wallet"));
+  // What the check cannot read is said under the field, with what to fix, before anything is asked of the chain.
+  const problem = q ? inputProblem(q) : null;
+  const checking = Boolean(q) && !problem;
 
-  const counts = await hireCounts().catch(() => null);
-  const hires = counts?.byTokenId;
   // A thrown read is the chain failing, which is not the same answer as an input we cannot read.
   let unread = false;
-  const result = q
-    ? await diagnose(q, hires).catch(() => {
-        unread = true;
-        return null;
-      })
-    : null;
+  const [counts, result] = checking
+    ? await Promise.all([
+        hireCounts().catch(() => null),
+        diagnose(q).catch(() => {
+          unread = true;
+          return null;
+        }),
+      ])
+    : [null, null];
   const pop = population();
   const bad = result?.findings.filter((f) => f.severity !== "fine") ?? [];
   const fixers = result?.needed.length ? viewFixers(result.needed, counts) : [];
@@ -102,102 +117,139 @@ export default async function DiagnosePage({
     for (const job of [...new Set(order)]) groups.push({ job, items: result.findings.filter((f) => f.category === job), needs: result.needed.includes(job) });
   }
   const tally = { act: bad.filter((f) => f.severity === "act").length, watch: bad.filter((f) => f.severity === "watch").length, fine: (result?.findings.length ?? 0) - bad.length };
+  /*
+    The agent each group would hire: one with paid work delivered for buyers
+    outside us when the job has one (the same receipt the old row buttons
+    asked for), else the hire law's first. One primary on the page: the most
+    urgent group's.
+  */
+  const bestFor = (job: Category) => {
+    const fx = fixers.find((f) => f.category === job);
+    return fx ? (fx.hireable.find((a) => a.work?.state === "proven") ?? fx.hireable[0] ?? null) : null;
+  };
+  const primaryJob = groups.find((g) => g.needs && bestFor(g.job))?.job ?? null;
+  const stake = result ? atStake(result) : null;
+  const empty = result && result.findings.length === 0 ? nothingFound(result) : null;
 
   return (
     <AppShell>
-      <section className={`ac-dx${result ? " ac-dx--done" : ""}`} aria-labelledby="ac-dx-h">
-        <div className="ac-dx__pool" aria-hidden="true" />
-        <div className="k-wrap ac-dx__in">
-          <div className="ac-dx__copy">
-            <h1 className="k-display ac-dx__h k-rise" id="ac-dx-h" style={{ ["--i" as string]: 0 }}>
-              Is your wallet doing anything?
+      {checking ? (
+        <section className="ac-dxbar" aria-labelledby="ac-dx-h">
+          <div className="k-wrap">
+            <h1 className="k-sr" id="ac-dx-h">
+              Check a wallet
             </h1>
-            <p className="k-lede k-rise" style={{ ["--i" as string]: 1 }}>
-              Paste any BNB Chain wallet or a PancakeSwap V3 position number. We read it from the chain and show what is out of range, close to liquidation or sitting idle, and who can fix it.
-            </p>
-            <form className="ac-dx__form k-rise" style={{ ["--i" as string]: 2 }} action="/diagnose" method="get" role="search">
-              <div className="k-field ac-dx__field">
-                <Search size={20} aria-hidden="true" />
-                <input
-                  type="text"
-                  name="q"
-                  defaultValue={q}
-                  placeholder="0x… wallet, or a position number like 1857423"
-                  aria-label="Wallet address or PancakeSwap V3 position id"
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-                <button className="k-btn k-btn--primary" type="submit">
-                  Check it <ArrowRight size={16} className="k-btn__go" aria-hidden="true" />
+            <form className="ac-dxbar__form" action="/diagnose" method="get" role="search">
+              <div className="k-field ac-dxbar__field">
+                <Search size={18} aria-hidden="true" />
+                <input type="text" name="q" defaultValue={q} aria-label="Wallet address or PancakeSwap V3 position id" autoComplete="off" spellCheck={false} />
+                <CheckMyWallet current={q} />
+                <button className="k-btn ac-dxbar__go" type="submit">
+                  Check
                 </button>
               </div>
-              <p className="k-small ac-dx__hint">
-                No wallet to connect and nothing to sign: we only read what the chain shows anyone.{" "}
-                {q.toLowerCase() !== DEMO.toLowerCase() ? (
-                  <Link className="k-link" href={`/diagnose?q=${DEMO}`}>
-                    Try our demo wallet
-                  </Link>
-                ) : null}
-              </p>
             </form>
           </div>
-
-          {/* What a check looks for, and the job that fixes each */}
-          <ul className="ac-looks" aria-label="What we look for">
-            {LOOKS.map((l, i) => (
-              <li key={l.job} className="ac-look" data-job={l.job} style={{ ["--i" as string]: i }}>
-                <span className="ac-look__art" aria-hidden="true">
-                  <Agent job={l.job} seed={l.seed} house size={76} state="ready" slot="look" />
-                </span>
-                <span className="ac-look__t">{l.what}</span>
-                <span className="ac-look__d">{l.fix}</span>
-                <span className="ac-look__job">{CATEGORY_LABEL[l.job]}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {pop && !result ? (
-          <div className="k-wrap">
-            <div className="ac-dx__pop k-rise" style={{ ["--i" as string]: 4 }}>
-              <div className="k-fig">
-                <span className="k-fig__n">{pop.share.toFixed(1)}%</span>
-                <span className="k-fig__l">
-                  of live PancakeSwap V3 positions were out of range and earning nothing{pop.anchorDate ? ` on ${new Date(pop.anchorDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}` : ""}: {pop.outOfRange.toLocaleString("en-GB")} of {pop.live.toLocaleString("en-GB")}.
-                </span>
-              </div>
-              <p className="k-src">
-                A one-off measurement, not a live figure: BNB Smart Chain, block {pop.anchorBlock.toLocaleString("en-GB")}.{" "}
-                <Link href="/evidence">How that was measured</Link>
+        </section>
+      ) : (
+        <section className="ac-dx" aria-labelledby="ac-dx-h">
+          <div className="ac-dx__pool" aria-hidden="true" />
+          <div className="k-wrap ac-dx__in">
+            <div className="ac-dx__copy">
+              <h1 className="k-display ac-dx__h k-rise" id="ac-dx-h" style={{ ["--i" as string]: 0 }}>
+                Is your wallet doing anything?
+              </h1>
+              <p className="k-lede k-rise" style={{ ["--i" as string]: 1 }}>
+                Paste any BNB Chain wallet or a PancakeSwap V3 position number. We read it from the chain and show what is out of range, close to liquidation or sitting idle, and who can fix it.
               </p>
+              <form className="ac-dx__form k-rise" style={{ ["--i" as string]: 2 }} action="/diagnose" method="get" role="search">
+                <div className="k-field ac-dx__field" data-bad={problem ? "1" : undefined}>
+                  <Search size={20} aria-hidden="true" />
+                  <input
+                    type="text"
+                    name="q"
+                    defaultValue={q}
+                    placeholder="0x… wallet, or a position number like 1857423"
+                    aria-label="Wallet address or PancakeSwap V3 position id"
+                    aria-invalid={problem ? true : undefined}
+                    aria-describedby={problem ? "ac-dx-err" : undefined}
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                  <button className="k-btn k-btn--primary" type="submit">
+                    Check it <ArrowRight size={16} className="k-btn__go" aria-hidden="true" />
+                  </button>
+                </div>
+                {problem ? (
+                  <p className="ac-dx__err" id="ac-dx-err" role="alert">
+                    <AlertTriangle size={18} aria-hidden="true" />
+                    <span>{problem}</span>
+                  </p>
+                ) : null}
+                <div className="ac-dx__alt">
+                  <CheckMyWallet current={q} />
+                  {q.toLowerCase() !== DEMO.toLowerCase() ? (
+                    <Link className="k-link ac-dx__demo" href={`/diagnose?q=${DEMO}`}>
+                      Try our demo wallet
+                    </Link>
+                  ) : null}
+                </div>
+                <p className="k-small ac-dx__hint">No wallet to connect and nothing to sign: we only read what the chain shows anyone.</p>
+              </form>
             </div>
-          </div>
-        ) : null}
-      </section>
 
-      {q && !result ? (
-        <div className="k-wrap ac-sec">
-          {unread ? (
-            <Empty title="The chain did not answer this time" job="grid-trading" pose="dozing" action={<Link className="k-btn" href={`/diagnose?q=${encodeURIComponent(q)}`}>Try again</Link>}>
-              Nothing is wrong with what you typed. Our read of BNB Smart Chain timed out; it usually answers on a second try.
-            </Empty>
-          ) : (
-            <Empty title="That is not a wallet address or a position number" job="rebalancing" pose="failed">
-              A wallet is <span className="k-mono">0x</span> followed by forty characters. A PancakeSwap V3 position is a plain number, printed on the position itself.
-            </Empty>
-          )}
+            {/* What a check looks for, and the job that fixes each */}
+            <ul className="ac-looks" aria-label="What we look for">
+              {LOOKS.map((l, i) => (
+                <li key={l.job} className="ac-look" data-job={l.job} style={{ ["--i" as string]: i }}>
+                  <span className="ac-look__art" aria-hidden="true">
+                    <Agent job={l.job} seed={l.seed} house size={76} state="ready" slot="look" />
+                  </span>
+                  <span className="ac-look__t">{l.what}</span>
+                  <span className="ac-look__d">{l.fix}</span>
+                  <span className="ac-look__job">{CATEGORY_LABEL[l.job]}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {pop ? (
+            <div className="k-wrap">
+              <div className="ac-dx__pop k-rise" style={{ ["--i" as string]: 4 }}>
+                <div className="k-fig">
+                  <span className="k-fig__n">{pop.share.toFixed(1)}%</span>
+                  <span className="k-fig__l">
+                    of live PancakeSwap V3 positions were out of range and earning nothing{pop.anchorDate ? ` on ${new Date(pop.anchorDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}` : ""}: {pop.outOfRange.toLocaleString("en-GB")} of {pop.live.toLocaleString("en-GB")}.
+                  </span>
+                </div>
+                <p className="k-src">
+                  A one-off measurement, not a live figure: BNB Smart Chain, block {pop.anchorBlock.toLocaleString("en-GB")}.{" "}
+                  <Link href="/evidence">How that was measured</Link>
+                </p>
+              </div>
+            </div>
+          ) : null}
+        </section>
+      )}
+
+      {checking && !result ? (
+        <div className="k-wrap ac-sec ac-dx__result">
+          <Empty title="The chain did not answer this time" job="grid-trading" pose="dozing" action={<Link className="k-btn" href={`/diagnose?q=${encodeURIComponent(q)}`}>Try again</Link>}>
+            {unread ? "Nothing is wrong with what you typed. Our read of BNB Smart Chain timed out; it usually answers on a second try." : "Nothing is wrong with what you typed, but the check came back empty. Try again in a minute."}
+          </Empty>
         </div>
       ) : null}
 
       {result ? (
-        <div className="k-wrap ac-sec ac-dx__result">
-          <header className="ac-verdict k-rise" style={{ ["--i" as string]: 3 }}>
+        <div className="k-wrap ac-dx__result">
+          <header className="ac-verdict k-rise" style={{ ["--i" as string]: 0 }}>
             <div className="ac-verdict__copy">
               <p className="k-small ac-verdict__for">
                 {where === "wallet" ? <Wallet size={14} aria-hidden="true" /> : null}
-                <span className="k-mono">{result.kind === "wallet" ? `${result.input.slice(0, 6)}…${result.input.slice(-4)}` : `#${result.input}`}</span>
+                <span className="k-mono">{result.kind === "wallet" ? shortHex(result.input) : `#${result.input}`}</span>
               </p>
-              <h2 className="k-h2">{bad.length === 0 ? (result.unread.length ? "Nothing so far, but this is only part of it" : "Nothing needs doing") : bad.length === 1 ? "One thing needs doing" : `${bad.length} things need doing`}</h2>
+              <h2 className="k-h2">{verdictWords(result)}</h2>
+              {stake ? <p className="ac-verdict__stake k-num">{stake}</p> : null}
               <p className="k-src">Read from BNB Smart Chain at block {Number(result.blockNumber).toLocaleString("en-GB")}.</p>
             </div>
             {result.findings.length ? (
@@ -226,21 +278,23 @@ export default async function DiagnosePage({
             </div>
           ) : null}
 
-          {result.findings.length === 0 && result.unread.length ? null : result.findings.length === 0 ? (
-            <Empty title={`No PancakeSwap V3 positions and no Venus borrowing on that ${where}`} job="yield-optimisation" pose="ready" action={<Link className="k-btn" href="/agents">Browse the marketplace</Link>}>
-              That is not a failure: most addresses hold neither. If you expected positions here, they may be staked in a farm, which this page does not read yet.
-            </Empty>
+          {result.findings.length === 0 ? (
+            empty ? (
+              /* What was read, and what it holds: never a bare "nothing" that reads as healthy (13 Dec). */
+              <Empty title={`It holds ${empty.found}`} job="yield-optimisation" pose="ready" action={<Link className="k-btn" href="/agents">Browse the marketplace</Link>}>
+                {empty.complete ? "So there is nothing for an agent to do yet. Positions staked in a farm are not read here yet." : "That is everything that could be read just now. Read it again for the rest."}
+              </Empty>
+            ) : null
           ) : (
             <div className="ac-groups">
               {groups.map((g, gi) => {
                 const fx = fixers.find((f) => f.category === g.job);
-                /*
-                  The button beside a finding names an agent with a receipt from a
-                  stranger: paid work delivered for a buyer that is neither the
-                  seller nor us, read from BNB's escrow. With none in the job, no
-                  agent is put beside the finding; the agents below say why.
-                */
-                const top = fx?.hireable.find((a) => (a.record?.delivered ?? 0) > 0);
+                const best = bestFor(g.job);
+                const fix = best ? fixLink(best, result.input) : null;
+                const all = fx ? allLink(g.job, fx.total) : null;
+                const pose = best ? poseOf(best) : null;
+                const shown = g.needs ? g.items.filter((f) => f.severity !== "fine") : g.items;
+                const fine = g.needs ? g.items.filter((f) => f.severity === "fine") : [];
                 return (
                   <section key={g.job} className="ac-group" data-job={g.job} data-needs={g.needs ? "1" : undefined} aria-labelledby={`ac-g-${g.job}`} style={{ ["--i" as string]: gi }}>
                     <div className="ac-group__found">
@@ -249,59 +303,95 @@ export default async function DiagnosePage({
                         <span className="ac-group__n k-num">{g.items.length}</span>
                       </h3>
                       <ol className="ac-finds">
-                        {(g.needs ? g.items.filter((f) => f.severity !== "fine") : g.items).map((f, i) => (
-                          <FindingRow key={`${f.kind}-${f.tokenId ?? i}`} f={f} fix={top ? { href: `/agents/${top.tokenId}?about=${encodeURIComponent(result.input)}#call`, name: top.name, price: top.price, ours: top.ours } : undefined} />
+                        {shown.map((f, i) => (
+                          <FindingRow key={`${f.kind}-${f.tokenId ?? i}`} f={f} money={findingMoney(f, result)} />
                         ))}
                       </ol>
-                      {g.needs && g.items.some((f) => f.severity === "fine") ? (
+                      {fine.length ? (
                         <details className="ac-more ac-more--sm">
                           <summary>
-                            <span className="ac-more__t">{g.items.filter((f) => f.severity === "fine").length} more here, all fine</span>
+                            <span className="ac-more__t">{fine.length} more here, all fine</span>
                           </summary>
                           <ol className="ac-finds ac-more__body">
-                            {g.items
-                              .filter((f) => f.severity === "fine")
-                              .map((f, i) => (
-                                <FindingRow key={`${f.kind}-${f.tokenId ?? i}`} f={f} />
-                              ))}
+                            {fine.map((f, i) => (
+                              <FindingRow key={`${f.kind}-${f.tokenId ?? i}`} f={f} money={findingMoney(f, result)} />
+                            ))}
                           </ol>
                         </details>
                       ) : null}
                       {g.job === "health-factor" && g.needs ? (
-                        <div className="k-row ac-group__also">
-                          <Link className="k-btn k-btn--sm" href="/alerts">
-                            <Bell size={15} aria-hidden="true" /> Free alert before liquidation
-                          </Link>
-                          <Link className="k-btn k-btn--sm k-btn--ghost" href="/leash?agent=guard-1">
-                            Put Guard-1 on your wallet
-                          </Link>
-                        </div>
+                        <ul className="ac-also" aria-label="Other ways to handle it">
+                          <li>
+                            <Link href={result.kind === "wallet" ? `/alerts?wallet=${result.input}` : "/alerts"}>
+                              <Bell size={15} aria-hidden="true" /> A free alert before it can be liquidated
+                            </Link>
+                          </li>
+                          <li>
+                            <Link href="/leash?agent=guard-1">
+                              <KeyRound size={15} aria-hidden="true" /> Put Guard-1 on a wallet of your own
+                            </Link>
+                          </li>
+                        </ul>
                       ) : null}
                       {g.job === "yield-optimisation" && g.needs ? (
-                        <div className="k-row ac-group__also">
-                          <Link className="k-btn k-btn--sm k-btn--ghost" href="/leash?agent=yield-1">
-                            Put Yield-1 on your wallet
-                          </Link>
-                        </div>
+                        <ul className="ac-also" aria-label="Other ways to handle it">
+                          <li>
+                            <Link href="/leash?agent=yield-1">
+                              <KeyRound size={15} aria-hidden="true" /> Put Yield-1 on a wallet of your own
+                            </Link>
+                          </li>
+                        </ul>
                       ) : null}
                     </div>
 
                     {g.needs && fx ? (
                       <div className="ac-group__fix">
                         <p className="ac-group__who">
-                          Who can fix it <span className="k-small">{CATEGORY_LABEL[g.job]} agents you can hire now</span>
+                          Who can fix it{" "}
+                          <span className="k-small">
+                            {fx.total > 1 ? `The best of ${fx.total} ${CATEGORY_LABEL[g.job].toLowerCase()} agents you can hire now` : `${CATEGORY_LABEL[g.job]} agents you can hire now`}
+                          </span>
                         </p>
-                        {fx.hireable.length ? (
-                          <ul className="ac-fixers">
-                            {fx.hireable.map((a, i) => (
-                              <li key={a.tokenId}>
-                                <AgentCard a={a} i={i} slot={`fx${g.job.slice(0, 3)}${i}`} />
-                                <Link className="k-btn k-btn--sm k-btn--block ac-fixers__go" href={`/agents/${a.tokenId}?about=${encodeURIComponent(result.input)}${a.hireable ? "#call" : ""}`}>
-                                  Hire for this {where}
+                        {best && fix ? (
+                          <div className="ac-fix" data-job={best.job ?? g.job}>
+                            <Link href={`/agents/${best.tokenId}`} className="ac-fix__face" tabIndex={-1} aria-hidden="true">
+                              <Agent job={best.job ?? g.job} seed={best.tokenId} house={best.ours} size={80} state={pose ?? "ready"} slot={`fx${g.job.slice(0, 3)}`} />
+                            </Link>
+                            <div className="ac-fix__who">
+                              <p className="ac-fix__name">
+                                <Link href={`/agents/${best.tokenId}`}>{best.name}</Link>
+                                {best.ours ? <span className="k-tag k-tag--ours">Ours</span> : null}
+                              </p>
+                              {best.work && best.work.state !== "unread" ? (
+                                <p className="ac-fix__work" title={best.work.scope}>
+                                  {best.work.line}
+                                  {best.work.typical ? `, ${best.work.typical}` : ""}
+                                </p>
+                              ) : null}
+                              {answeredAgo(best.answeredMinutesAgo) ? (
+                                <p className="k-state ac-fix__live">
+                                  <span className={`k-dot ${pose === "awake" ? "k-dot--live" : pose === "ready" ? "k-dot--ready" : ""}`} aria-hidden="true" />
+                                  {answeredAgo(best.answeredMinutesAgo)}
+                                </p>
+                              ) : null}
+                            </div>
+                            <div className="ac-fix__act">
+                              <Link className={`k-btn${g.job === primaryJob ? " k-btn--primary" : ""} ac-fix__go`} href={fix.href}>
+                                {fix.words} <ArrowRight size={16} className="k-btn__go" aria-hidden="true" />
+                              </Link>
+                              {fix.lead?.token && fix.lead.token !== fix.lead.price ? (
+                                <p className="k-src">
+                                  {fix.lead.token}
+                                  {fix.lead.protectedPay ? ", held in escrow until it delivers" : ""}
+                                </p>
+                              ) : null}
+                              {all ? (
+                                <Link className="ac-fix__all" href={all.href}>
+                                  {all.words}
                                 </Link>
-                              </li>
-                            ))}
-                          </ul>
+                              ) : null}
+                            </div>
+                          </div>
                         ) : (
                           <div className="ac-nofix">
                             <AlertTriangle size={18} aria-hidden="true" />
@@ -318,11 +408,6 @@ export default async function DiagnosePage({
                             </div>
                           </div>
                         )}
-                        {fx.total > fx.hireable.length ? (
-                          <Link className="k-btn k-btn--ghost k-btn--sm ac-group__all" href={`/agents?category=${g.job}`}>
-                            All {fx.total} hireable {CATEGORY_LABEL[g.job].toLowerCase()} agents <ArrowRight size={15} className="k-btn__go" aria-hidden="true" />
-                          </Link>
-                        ) : null}
                         <p className="k-src">Only agents a buyer can hire right now, by the same rules as everywhere on this site.</p>
                       </div>
                     ) : null}
@@ -332,7 +417,7 @@ export default async function DiagnosePage({
             </div>
           )}
 
-          {result.findings.length ? (
+          {result.findings.some((f) => f.category === "rebalancing") ? (
             <p className="k-small ac-dx__fine">
               A range is half open: at the upper tick the position holds one side of the pair and earns no fees, so we count that as out. Positions whose pool would not answer are reported as unchecked rather than guessed at.
             </p>

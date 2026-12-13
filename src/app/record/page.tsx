@@ -15,6 +15,7 @@ import { listPaidCalls } from "@/lib/market/paid-calls";
 import { byWeek } from "@/lib/market/weekly";
 import { bscscanTx } from "@/lib/demo";
 import { isTeam, teamWallets } from "@/lib/team";
+import { whenUtc } from "@/lib/view/format";
 
 export const metadata: Metadata = {
   title: "The record | MANDATE",
@@ -27,6 +28,8 @@ export const maxDuration = 60;
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const STATE: Record<string, string> = { FUNDED: "Paid, not yet delivered", SUBMITTED: "Delivered", COMPLETED: "Settled", REJECTED: "Refunded", EXPIRED: "Refunded" };
 const done = (s: string) => s === "SUBMITTED" || s === "COMPLETED";
+/** How many of the latest jobs a phone shows before "Show all" (the rest fold away in CSS). */
+const PHONE_ROWS = 10;
 
 /**
  * The outside-hire ledger: every escrowed job opened here, read from our books
@@ -61,7 +64,7 @@ export default async function RecordPage() {
         title="The record"
         lede="Every escrowed job opened on Mandate: who paid, which agent, and what happened, each with its transaction. Wallets we operate are listed below and never counted."
         agent={{ job: "health-factor", seed: "344123", state: "ready", house: true }}
-        source="From our books of what BNB Smart Chain recorded, refreshed every five minutes. Each row links to its transaction."
+        source="From our books of what BNB Smart Chain recorded, refreshed every five minutes. Each job links to its receipt and its transaction."
       />
       <div className="k-wrap tr-rec">
         <section aria-labelledby="h-rec-figs">
@@ -168,14 +171,14 @@ export default async function RecordPage() {
             Every buyer&apos;s job
           </h2>
           <p className="k-body">
-            Check any of them: <span className="k-mono">getJob(id)</span> on{" "}
+            Each job opens its receipt: who was hired, what it delivered and where the money went. Check any of them on the chain too: <span className="k-mono">getJob(id)</span> on{" "}
             <a className="k-link" href={`https://bscscan.com/address/${ESCROW.commerce}#readProxyContract`} target="_blank" rel="noreferrer">
               BNB Chain&apos;s escrow contract
             </a>{" "}
             gives its buyer, its agent and its status.
           </p>
           <div className="k-table-wrap">
-            <table className="k-table tr-rec__jobs">
+            <table className="k-table tr-rec__jobs tr-rec__every">
               <thead>
                 <tr>
                   <th scope="col">Job</th>
@@ -189,14 +192,16 @@ export default async function RecordPage() {
                   return (
                     <tr key={j.jobId}>
                       <td>
+                        {/* The receipt first (13 Dec: rows led only to BscScan); the funding transaction stays beside it. */}
+                        <Link className="k-link k-num tr-rec__job" href={`/hires/${j.jobId}`}>
+                          #{j.jobId}
+                        </Link>
+                        <span className="k-src tr-rec__sub">{whenUtc(j.createdAt)}</span>
                         {j.fundedTx ? (
-                          <a className="k-link k-num" href={bscscanTx(j.fundedTx)} target="_blank" rel="noreferrer">
-                            #{j.jobId}
+                          <a className="k-src tr-rec__tx" href={bscscanTx(j.fundedTx)} target="_blank" rel="noreferrer" aria-label={`Job ${j.jobId}'s funding transaction on BscScan`}>
+                            On BscScan
                           </a>
-                        ) : (
-                          <span className="k-num">#{j.jobId}</span>
-                        )}
-                        <span className="k-src tr-rec__sub">{new Date(j.createdAt).toUTCString().slice(5, 16)}</span>
+                        ) : null}
                       </td>
                       <td className="k-table__main">
                         <Link className="k-link" href={`/agents/${j.tokenId}`}>
@@ -217,6 +222,19 @@ export default async function RecordPage() {
               </tbody>
             </table>
           </div>
+          {/*
+            On a phone the latest ten, and the rest one tap away (13 Dec: 99 rows,
+            8,539 px). The rows are all in the page; this only folds them, so it
+            needs no script, and a browser without :has() shows every row.
+          */}
+          {theirs.length > PHONE_ROWS ? (
+            <details className="tr-rec__fold">
+              <summary className="k-btn">
+                <span className="tr-rec__fold-closed">Show all {theirs.length}</span>
+                <span className="tr-rec__fold-open">Show the latest {PHONE_ROWS}</span>
+              </summary>
+            </details>
+          ) : null}
         </section>
 
         <section aria-labelledby="h-rec-team">

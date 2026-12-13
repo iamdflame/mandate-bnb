@@ -30,7 +30,28 @@ function show(v: unknown): string {
   return keys.length <= 3 ? keys.map((k) => `${label(k)}: ${show((v as Record<string, unknown>)[k])}`).join("; ") : `${keys.length} fields`;
 }
 
-export default function AnswerView({ answer, title = "The answer", open = true, limit = 6000 }: { answer: unknown; title?: string; open?: boolean; limit?: number }) {
+export default function AnswerView({
+  answer,
+  title = "The answer",
+  open = true,
+  limit = 6000,
+  single = false,
+  asked = null,
+}: {
+  answer: unknown;
+  title?: string;
+  open?: boolean;
+  limit?: number;
+  /**
+   * One fold for everything raw, "See the exact answer", where many answers
+   * sit side by side (/ask had three toggles under each answer, 13 Dec). The
+   * drawing or the fields stay shown; the field list is not repeated under a
+   * drawing.
+   */
+  single?: boolean;
+  /** What the agent was asked, kept in that one fold. */
+  asked?: string | null;
+}) {
   const raw = typeof answer === "string" ? answer : JSON.stringify(answer, null, 2) ?? "";
   let parsed: unknown = answer;
   if (typeof answer === "string") {
@@ -60,11 +81,13 @@ export default function AnswerView({ answer, title = "The answer", open = true, 
       ))}
       {list ? (
         drawn.length ? (
-          // Drawn above; the fields it sent stay a tap away rather than repeating the drawing.
-          <details className="k-answer__raw">
-            <summary>Every field it sent</summary>
-            {list}
-          </details>
+          single ? null : (
+            // Drawn above; the fields it sent stay a tap away rather than repeating the drawing.
+            <details className="k-answer__raw">
+              <summary>Every field it sent</summary>
+              {list}
+            </details>
+          )
         ) : (
           list
         )
@@ -72,7 +95,12 @@ export default function AnswerView({ answer, title = "The answer", open = true, 
         <p className="k-answer__text">{typeof parsed === "string" ? (parsed.length > 1200 ? `${parsed.slice(0, 1200)}…` : parsed) : show(parsed)}</p>
       )}
       <details className="k-answer__raw" open={!rows && !drawn.length && open ? false : undefined}>
-        <summary>Exactly what it sent</summary>
+        <summary>{single ? "See the exact answer" : "Exactly what it sent"}</summary>
+        {single && asked ? (
+          <p className="k-answer__asked">
+            <span>Asked</span> {asked}
+          </p>
+        ) : null}
         <pre className="k-code">{raw.slice(0, limit)}</pre>
       </details>
     </div>

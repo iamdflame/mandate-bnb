@@ -28,12 +28,50 @@ export const ASK_TIMEOUT_MS = 24_000;
 
 export const isJob = (x: unknown): x is Category => typeof x === "string" && (CATEGORIES as readonly string[]).includes(x);
 
-const asks = (a: MarketCard) => a.hireable && (a.tryFree === "house" || a.tryFree === "sdk");
+const asks = (a: Pick<MarketCard, "hireable" | "tryFree">) => a.hireable && (a.tryFree === "house" || a.tryFree === "sdk");
 
 /** The agents an ask puts the question to, for every job, in the order /agents shows them. */
 export async function askableByJob(): Promise<Record<Category, MarketCard[]>> {
+  return (await askLineup()).asked;
+}
+
+/** How many agents /agents counts under "Try free", how many an ask puts its question to, and why the two differ. */
+export interface FreeCounts {
+  /** Every agent you can try free, as the /agents "Try free" tab counts them. */
+  free: number;
+  /** The ones an ask puts its question to. */
+  asked: number;
+  /** Tried free on a call MANDATE pays for (sponsored): an ask leaves these out, so asking spends nothing. */
+  paidFor: number;
+  /** Askable, but past the ASK_MAX an ask puts to one job. */
+  overCap: number;
+}
+
+/**
+ * The lineup an ask puts its question to, and the counts beside it, from one
+ * reading of the market. /ask said 20 agents answer free where /agents said
+ * 21 (13 Dec): the two counted different sets from different reads. Both now
+ * come from the "free" view here, the one the /agents tab counts, and the
+ * page says what the difference is.
+ */
+export async function askLineup(): Promise<{ asked: Record<Category, MarketCard[]>; counts: FreeCounts }> {
   const by = await marketByJob("free");
-  return Object.fromEntries(CATEGORIES.map((c) => [c, by[c].filter(asks).slice(0, ASK_MAX)])) as Record<Category, MarketCard[]>;
+  const asked = Object.fromEntries(CATEGORIES.map((c) => [c, by[c].filter(asks).slice(0, ASK_MAX)])) as Record<Category, MarketCard[]>;
+  return { asked, counts: freeCounts(by) };
+}
+
+/** The counts from each job's try-free agents (the /agents "Try free" view). Pure, for tests. */
+export function freeCounts(by: Partial<Record<Category, Pick<MarketCard, "hireable" | "tryFree">[]>>): FreeCounts {
+  const out: FreeCounts = { free: 0, asked: 0, paidFor: 0, overCap: 0 };
+  for (const c of CATEGORIES) {
+    const all = by[c] ?? [];
+    const askable = all.filter(asks).length;
+    out.free += all.length;
+    out.asked += Math.min(askable, ASK_MAX);
+    out.overCap += Math.max(0, askable - ASK_MAX);
+    out.paidFor += all.filter((a) => a.tryFree === "sponsored").length;
+  }
+  return out;
 }
 
 /** The agents an ask puts the question to, in the order /agents shows them. */
