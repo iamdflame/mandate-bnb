@@ -136,9 +136,18 @@ export function pick(): Promise<{ provider: EIP1193Provider; walletId: string }>
  * WalletConnect session, or an extension picked from the list). Null when
  * there is none to bring back.
  */
-export async function restore(): Promise<{ provider: EIP1193Provider; walletId: string } | null> {
+export async function restore(via?: string | null): Promise<{ provider: EIP1193Provider; walletId: string } | null> {
   let found: Wallet | null = null;
-  const ok = await autoConnect({ client: clientOf(), wallets: walletsOf(), chain: chain(), appMetadata: APP, onConnect: (w) => (found = w) }).catch(() => false);
+  // The list also offers wallets beyond our six ("All wallets"): the one picked last time is brought back whatever it is (13 Dec).
+  const wallets: Wallet[] = walletsOf();
+  if (via && !wallets.some((w) => w.id === via)) {
+    try {
+      wallets.push(createWallet(via as Parameters<typeof createWallet>[0]));
+    } catch {
+      /* an id the kit no longer knows: the six stand */
+    }
+  }
+  const ok = await autoConnect({ client: clientOf(), wallets, chain: chain(), appMetadata: APP, onConnect: (w) => (found = w) }).catch(() => false);
   if (!ok || !found) return null;
   current = found;
   return { provider: providerOf(found), walletId: (found as Wallet).id };

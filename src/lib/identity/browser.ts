@@ -10,6 +10,18 @@ import { IDENTITY_COOKIE, identityCookieValue, isAddress, parseIdentityCookie, t
 
 const YEAR = 365 * 24 * 3600;
 const WATCH_KEY = "mandate:watch";
+/** The wallet this browser last connected: the desk stays its own, view only, until the wallet answers or the person disconnects. */
+const LAST_WALLET_KEY = "mandate:last-wallet";
+
+/** The wallet this browser last connected, if it has not disconnected since. */
+export function readLastWallet(): `0x${string}` | null {
+  try {
+    const v = window.localStorage.getItem(LAST_WALLET_KEY);
+    return isAddress(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Writes the hint, or clears it for nobody. Never throws: the hint is a convenience. */
 export function writeIdentityCookie(id: Identity): void {
@@ -41,9 +53,20 @@ export function readIdentityCookie(): Identity {
  */
 export function noteWallet(address: string | null): void {
   if (address && isAddress(address)) {
+    try {
+      window.localStorage.setItem(LAST_WALLET_KEY, address);
+    } catch {
+      /* private window: the cookie still carries it this visit */
+    }
     writeIdentityCookie({ address, kind: "wallet", canSign: true });
     window.dispatchEvent(new Event("mandate:identity"));
     return;
+  }
+  // A disconnect is the only thing that forgets the wallet.
+  try {
+    window.localStorage.removeItem(LAST_WALLET_KEY);
+  } catch {
+    /* nothing kept */
   }
   const current = readIdentityCookie();
   if (current.kind === "wallet") {

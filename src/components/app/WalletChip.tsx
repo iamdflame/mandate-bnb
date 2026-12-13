@@ -87,7 +87,18 @@ export default function WalletChip() {
           <Addr address={address} />
         </p>
         {id.kind !== "watch" && id.wallet?.address ? <p className="ap-chip__row"><span>Balance</span><span className="ap-val">{id.wallet.balanceWei === null ? "not read" : bnbText(id.wallet.balanceWei)}</span></p> : null}
-        {id.kind === "watch" ? <p className="ap-src">View only. To act for this wallet, connect it.</p> : !id.canSign ? <p className="ap-src">View only until you unlock it with its passkey, which you are asked for when you act.</p> : null}
+        {id.kind === "watch" ? (
+          <p className="ap-src">View only. To act for this wallet, connect it.</p>
+        ) : id.kind === "wallet" && !id.canSign ? (
+          <>
+            <p className="ap-src">Your wallet has not answered in this tab yet. Everything shows; acting asks it again.</p>
+            <button type="button" className="k-btn k-btn--primary k-btn--block" onClick={() => void id.wallet.connect().catch(() => undefined)}>
+              Reconnect
+            </button>
+          </>
+        ) : !id.canSign ? (
+          <p className="ap-src">View only until you unlock it with its passkey, which you are asked for when you act.</p>
+        ) : null}
         {wrongChain ? (
           <button type="button" className="k-btn k-btn--primary k-btn--block" onClick={() => void id.wallet.switchChain().catch(() => undefined)}>
             Switch to {marketChain.name}
@@ -112,7 +123,7 @@ export default function WalletChip() {
             <button type="button" className="k-btn k-btn--sm k-btn--ghost" onClick={forgetWatched}>
               Stop watching
             </button>
-          ) : id.wallet?.address ? (
+          ) : id.wallet?.address || id.kind === "wallet" ? (
             <button type="button" className="k-btn k-btn--sm k-btn--ghost" onClick={() => void id.wallet.disconnect()}>
               <LogOut size={15} aria-hidden="true" /> Disconnect
             </button>

@@ -5,8 +5,6 @@ import { ArrowRight, Check, Eye, Lock, Play } from "lucide-react";
 import Agent from "@/components/characters/Agent";
 import { FOUNDERS } from "@/components/builders/house";
 import { useIdentity } from "@/lib/identity/useIdentity";
-import { setWatched } from "@/lib/identity/browser";
-import { DEMO_ADDRESS } from "@/lib/demo-address";
 import { untilText } from "@/lib/view/format";
 import { foldChecks, type YourAgent } from "@/lib/view/yours";
 import { useAppData, type AppData } from "./AppData";
@@ -56,11 +54,13 @@ function ViewOnly() {
           ? "Our demo account: our agents at work on our own wallet."
           : id.kind === "watch"
             ? "View only: you are watching this wallet. To act for it, connect it."
-            : "View only until you unlock your passkey wallet; you are asked for it when you act."}
+            : id.kind === "wallet"
+              ? "Your wallet has not answered in this tab yet: everything shows, and acting asks it again."
+              : "View only until you unlock your passkey wallet; you are asked for it when you act."}
       </span>
-      {id.kind === "watch" && id.wallet?.available ? (
+      {(id.kind === "watch" || id.kind === "wallet") && id.wallet?.available ? (
         <button type="button" className="k-btn k-btn--sm" onClick={() => void id.wallet.connect().catch(() => undefined)}>
-          {demo ? "Connect yours" : "Connect"}
+          {demo ? "Connect yours" : id.kind === "wallet" ? "Reconnect" : "Connect"}
         </button>
       ) : null}
     </p>
@@ -135,15 +135,10 @@ function Welcome() {
           Your agents, at work on your wallet.
         </h1>
         <p className="ap-welcome__lede">Every agent on your wallet, what it did and what it will do next, read from the chain. Looking signs nothing.</p>
-        <div className="ap-welcome__demo">
-          <button type="button" className="k-btn k-btn--lg ap-welcome__demo-btn" onClick={() => setWatched(DEMO_ADDRESS)}>
-            <Eye size={18} aria-hidden="true" /> Watch our demo account
-          </button>
-          <p className="ap-welcome__demo-n">Our four agents at work on it, live. Nothing to connect.</p>
-          <Link href="/guide" className="ap-welcome__guide">
-            <Play size={14} aria-hidden="true" /> Or watch the 55-second guide
-          </Link>
-        </div>
+        {/* No demo entry (13 Dec): the desk is for your own wallet; the guide shows it working. */}
+        <Link href="/guide" className="ap-welcome__guide">
+          <Play size={14} aria-hidden="true" /> Watch the 55-second guide
+        </Link>
       </div>
       <div className="ap-welcome__in">
         <p className="ap-card__h">Open your desk</p>

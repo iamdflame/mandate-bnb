@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { hasConnectedBefore, useWallet } from "@/lib/chain/wallet";
 import { remembered } from "@/lib/passkey/webauthn";
-import { readWatched, writeIdentityCookie } from "./browser";
+import { readIdentityCookie, readLastWallet, readWatched, writeIdentityCookie } from "./browser";
 import { NOBODY, resolveIdentity, type Identity } from "./resolve";
 
 export type AppWallet = ReturnType<typeof useWallet>;
@@ -21,7 +21,7 @@ export interface AppIdentity extends Identity {
 const Ctx = createContext<AppIdentity | null>(null);
 
 /** How long a remembered wallet is given to answer before the app stops waiting for it. */
-const SETTLE_MS = 8_000;
+const SETTLE_MS = 15_000;
 
 /**
  * Reads the wallet once for the whole app and resolves who is using it
@@ -33,6 +33,7 @@ export function IdentityProvider({ initial, children }: { initial: Identity; chi
   const wallet = useWallet();
   const [passkey, setPasskey] = useState<string | null>(null);
   const [watched, setWatchedState] = useState<string | null>(null);
+  const [lastWallet, setLastWallet] = useState<string | null>(null);
   /*
     stored: the browser has read the passkey wallet and the watched address it
     remembers. Until then (the server's render and the browser's first, which
@@ -48,6 +49,9 @@ export function IdentityProvider({ initial, children }: { initial: Identity; chi
     const read = () => {
       setPasskey(remembered()?.address ?? null);
       setWatchedState(readWatched());
+      // Someone who connected before this was kept has it in the hint cookie instead.
+      const hinted = readIdentityCookie();
+      setLastWallet(readLastWallet() ?? (hasConnectedBefore() && hinted.kind === "wallet" ? hinted.address : null));
       setStored(true);
     };
     read();
@@ -66,7 +70,7 @@ export function IdentityProvider({ initial, children }: { initial: Identity; chi
     };
   }, []);
 
-  const resolved = useMemo(() => resolveIdentity({ connected: wallet.address, passkey, watched }), [wallet.address, passkey, watched]);
+  const resolved = useMemo(() => resolveIdentity({ connected: wallet.address, passkey, watched, remembered: lastWallet }), [wallet.address, passkey, watched, lastWallet]);
   const checking = waiting && !wallet.address;
   const holding = (!stored || checking) && resolved.kind === "none";
   const id: Identity = useMemo(() => (holding ? { ...initial, canSign: false } : resolved), [holding, initial, resolved]);

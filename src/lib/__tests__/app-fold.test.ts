@@ -85,3 +85,18 @@ describe("plainLimit: a limit in its owner's words", () => {
     expect(plainLimit("Yield-1", "Something new").title).toBe("Yield-1 is stopped by a limit");
   });
 });
+
+describe("resolveIdentity: a connected wallet is not lost on reload", () => {
+  it("keeps the wallet this browser last connected, view only, until it answers", async () => {
+    const { resolveIdentity } = await import("@/lib/identity/resolve");
+    const a = "0x1111111111111111111111111111111111111111";
+    const b = "0x2222222222222222222222222222222222222222";
+    expect(resolveIdentity({ remembered: a })).toEqual({ address: a, kind: "wallet", canSign: false });
+    // Once it answers, it can sign.
+    expect(resolveIdentity({ connected: a, remembered: a })).toEqual({ address: a, kind: "wallet", canSign: true });
+    // Another wallet connected wins over the remembered one; the remembered one wins over a watched address.
+    expect(resolveIdentity({ connected: b, remembered: a }).address).toBe(b);
+    expect(resolveIdentity({ remembered: a, watched: b }).address).toBe(a);
+    expect(resolveIdentity({}).kind).toBe("none");
+  });
+});

@@ -451,7 +451,7 @@ export function SettingsSection() {
                   <button type="button" className="k-btn k-btn--sm" onClick={forgetWatched}>
                     Stop watching
                   </button>
-                ) : id.wallet?.address ? (
+                ) : id.wallet?.address || id.kind === "wallet" ? (
                   <button type="button" className="k-btn k-btn--sm" onClick={() => void id.wallet.disconnect()}>
                     <LogOut size={15} aria-hidden="true" /> Disconnect
                   </button>

@@ -10,8 +10,9 @@
  *   1. a connected wallet (an unlocked passkey wallet installs itself as the
  *      provider, so it counts here)          can sign
  *   2. the passkey wallet this browser remembers, still locked   view only
- *   3. an address pasted to watch                                view only
- *   4. nobody yet
+ *   3. the wallet this browser last connected, while it reconnects  view only
+ *   4. an address pasted to watch                                view only
+ *   5. nobody yet
  *
  * The server learns the same answer from a hint cookie (`mandate_id`) the
  * browser writes, so a returning person's app is painted with their address
@@ -37,6 +38,8 @@ export interface IdentityInput {
   passkey?: string | null;
   /** An address the person pasted to watch. */
   watched?: string | null;
+  /** The wallet this browser last connected and has not disconnected: theirs, view only until it answers again. */
+  remembered?: string | null;
 }
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -50,6 +53,8 @@ export function resolveIdentity(input: IdentityInput): Identity {
     return { address: input.connected, kind: passkey ? "passkey" : "wallet", canSign: true };
   }
   if (isAddress(input.passkey)) return { address: input.passkey, kind: "passkey", canSign: false };
+  // A slow or locked wallet never sends its owner back to the welcome (13 Dec): their desk stays, view only.
+  if (isAddress(input.remembered)) return { address: input.remembered, kind: "wallet", canSign: false };
   if (isAddress(input.watched)) return { address: input.watched, kind: "watch", canSign: false };
   return NOBODY;
 }

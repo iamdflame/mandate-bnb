@@ -301,7 +301,24 @@ export function useWallet() {
       if (!provider || cancelled) return;
       markAvailable();
       attach(provider);
+      /*
+        An extension that announces itself after the page (EIP-6963) used to be
+        attached and never asked for the account this browser connected before,
+        so a reload landed on the welcome with the wallet sitting right there
+        (13 Dec). It is asked now, once, the same silent way as on mount.
+      */
+      if (hasConnectedBefore() && !askedLate) {
+        askedLate = true;
+        provider
+          .request({ method: "eth_accounts" })
+          .then((accounts) => {
+            const list = accounts as Address[];
+            if (!cancelled && list?.length) void refresh(list[0]);
+          })
+          .catch(() => undefined);
+      }
     };
+    let askedLate = false;
     window.addEventListener("eip6963:announceProvider", onLater);
     window.addEventListener("mandate:passkey-opened", onLater);
     window.addEventListener(PROVIDER_EVENT, onLater);
@@ -322,7 +339,7 @@ export function useWallet() {
     const via = hasConnectedBefore() ? readVia() : null;
     if (via && KIT) {
       void import("@/components/wallet/pick")
-        .then(({ restore }) => restore())
+        .then(({ restore }) => restore(via))
         .then(async (r) => {
           if (cancelled || !r) return;
           setActiveProvider(r.provider);
