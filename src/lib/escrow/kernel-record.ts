@@ -168,5 +168,8 @@ export function kernelRecordFor(tokenId: string, escrowProvider?: string | null)
   return kernelRecordOf(escrowProvider ?? every.providerOf.get(tokenId) ?? null);
 }
 
+/** Whether the kernel records have been read in this instance: before they are, a missing record is unknown, not empty. */
+export const kernelRecordsRead = (): boolean => Boolean(every);
+
 /** How many jobs it delivered for buyers outside MANDATE, for ordering; 0 when none or unread. */
 export const outsideDelivered = (r: KernelRecord | null | undefined) => (r ? r.delivered : 0);

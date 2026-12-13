@@ -15,7 +15,7 @@ import { hirePath } from "@/lib/market/hire-law";
 import { applyQuery, parseQuery } from "@/lib/market/catalogue";
 import { assayFor } from "@/lib/market/assays";
 import { trustOf } from "@/lib/market/trust";
-import { kernelRecordFor } from "@/lib/escrow/kernel-record";
+import { kernelRecordFor, kernelRecordsRead } from "@/lib/escrow/kernel-record";
 import { ProofGlyph } from "@/components/x/Proof";
 import { live } from "@/lib/data/live";
 import { msText } from "@/lib/view/format";
@@ -82,7 +82,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
     const verdict = hirePath(l);
     const kernel = l.kernel ?? kernelRecordFor(l.tokenId, l.escrowQuote?.provider);
     const options: PayOption[] = verdict.ok ? payOptions(l.tokenId, verdict.rails, perCallUsd(l)) : [];
-    const work: WorkView = workView({ kernel, work: l.work ?? null, deliveredIn: l.deliveredIn ?? null });
+    const work: WorkView = workView({ kernel, work: l.work ?? null, deliveredIn: l.deliveredIn ?? null, kernelRead: kernelRecordsRead() });
     const ms = l.probe?.answered ? (l.probe.latencyMs ?? null) : null;
     return { l, report, trust: trustOf(l, report), verdict, options, work, ms };
   });

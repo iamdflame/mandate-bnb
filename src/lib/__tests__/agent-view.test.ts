@@ -91,6 +91,14 @@ describe("its paid work, in one sentence wherever it is shown", () => {
     expect(v.buyers).toBe(0);
   });
 
+  it("never says no outside buyer, or no work, before BNB's kernel record has been read", () => {
+    const tests = here({ tests: { jobs: { paid: 2, delivered: 2 }, answers: { paid: 0, delivered: 0 } } });
+    expect(workView({ kernel: null, work: tests, kernelRead: false }).state).toBe("unread");
+    expect(workView({ kernel: null, work: here({}), kernelRead: false }).state).toBe("unread");
+    // Work bought here stands on its own, read or not.
+    expect(workView({ kernel: null, work: here({ answers: { paid: 1, delivered: 1, failed: 0 }, buyers: 1 }), kernelRead: false }).state).toBe("proven");
+  });
+
   it("says when the records could not be read, never zero", () => {
     const v = workView({ kernel: null, work: null });
     expect(v.state).toBe("unread");

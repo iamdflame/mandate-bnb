@@ -16,7 +16,7 @@ import { replyRate } from "@/lib/census/days";
 import { listings, perCallUsd, type Listing } from "@/lib/market/listing";
 import { hireCounts } from "@/lib/market/hires";
 import { hireHref, hirePath, primaryRail, type HireVerdict, type Rail } from "@/lib/market/hire-law";
-import { kernelRecordFor } from "@/lib/escrow/kernel-record";
+import { kernelRecordFor, kernelRecordsRead } from "@/lib/escrow/kernel-record";
 import type { KernelRecord } from "@/lib/view/record";
 import { applyQuery, hirePriceUsd, parseQuery, tryFreeKind } from "@/lib/market/catalogue";
 import { live } from "@/lib/data/live";
@@ -105,7 +105,7 @@ export function card(l: Listing, v: HireVerdict = hirePath(l)): MarketCard {
     record: l.kernel ?? kernelRecordFor(l.tokenId, l.escrowQuote?.provider),
     // `href` for this site's own links, `url` in full for a program reading the API.
     offers: payOptions(l.tokenId, v.rails, perCallUsd(l)).map((o) => ({ ...o, url: `${SITE}${o.href}` })),
-    work: workView({ kernel: l.kernel ?? kernelRecordFor(l.tokenId, l.escrowQuote?.provider), work: l.work ?? null, deliveredIn: delivers }),
+    work: workView({ kernel: l.kernel ?? kernelRecordFor(l.tokenId, l.escrowQuote?.provider), work: l.work ?? null, deliveredIn: delivers, kernelRead: kernelRecordsRead() }),
     page: `${SITE}/agents/${l.tokenId}`,
     hire: `${SITE}${hireHref(l.tokenId, v) ?? `/agents/${l.tokenId}`}`,
   };

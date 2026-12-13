@@ -43,7 +43,7 @@ import { answeredAgo, poseOf } from "@/lib/view/state";
 import { replyRate } from "@/lib/census/days";
 import TrustTimeline, { type TrustStep } from "@/components/k/TrustTimeline";
 import { paidRatings } from "@/lib/market/ratings";
-import { kernelRecordFor } from "@/lib/escrow/kernel-record";
+import { kernelRecordFor, kernelRecordsRead } from "@/lib/escrow/kernel-record";
 import { recordDetail, recordLine } from "@/lib/view/record";
 import { fixtureDir } from "@/lib/view/fixtures";
 import { viewAgent } from "@/lib/view/market";
@@ -257,7 +257,7 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
   const rated = (await withTimeout(paidRatings(l.tokenId).catch(() => null), 4_000)) ?? null;
   // Its jobs on BNB's escrow kernel from every marketplace, read from the chain: evidence beyond what was bought here.
   const kernel = l.kernel ?? kernelRecordFor(l.tokenId, l.escrowQuote?.provider);
-  const work = workView({ kernel, work: here, deliveredIn });
+  const work = workView({ kernel, work: here, deliveredIn, kernelRead: kernelRecordsRead() });
   /*
     What it has proven, step by step, each in one of four states. A step is
     "proven" only on a reading we made; one we could not make is "not enough

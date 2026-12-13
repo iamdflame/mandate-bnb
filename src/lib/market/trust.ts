@@ -26,6 +26,7 @@ import type { Listing } from "@/lib/market/listing";
 import { nameSome, toolsFit } from "@/lib/assay/tools";
 import { hirePauseFor } from "@/lib/market/paused";
 import { workView } from "@/lib/view/agent";
+import { kernelRecordsRead } from "@/lib/escrow/kernel-record";
 
 export type ProofState = "proven" | "unproven" | "failed" | "nodata";
 
@@ -222,7 +223,7 @@ export function trustOf(l: Listing, report: AssayReport | null, extra: { created
     among them, so /compare read 20 for Guard-1 where its page read 16
     (13 Dec). Our tests prove it delivers and are said as tests.
   */
-  const work = l.work !== undefined || l.kernel !== undefined ? workView({ kernel: l.kernel ?? null, work: l.work ?? null, deliveredIn: l.deliveredIn ?? null }) : null;
+  const work = l.work !== undefined || l.kernel !== undefined ? workView({ kernel: l.kernel ?? null, work: l.work ?? null, deliveredIn: l.deliveredIn ?? null, kernelRead: kernelRecordsRead() }) : null;
   const settledProof: Proof = (() => {
     if (work && work.state === "proven") return { key: "settled", label: "Settled work", state: "proven", headline: work.line, meaning: work.scope, evidence: evidenceOf(perf) };
     if (work && work.state === "failing") return { key: "settled", label: "Settled work", state: "failed", headline: work.line, meaning: "Buyers paid it and the work did not come back.", evidence: evidenceOf(perf) };
@@ -230,6 +231,9 @@ export function trustOf(l: Listing, report: AssayReport | null, extra: { created
     if (!work && settled > 0) return { key: "settled", label: "Settled work", state: "proven", headline: `${settled} paid job${settled === 1 ? "" : "s"} delivered`, evidence: evidenceOf(perf) };
     if (raw(perf) === "fail")
       return { key: "settled", label: "Settled work", state: "failed", headline: "Lost to its benchmark", meaning: "It has a record, and the record is below doing nothing.", evidence: evidenceOf(perf) };
+    // A record that could not be read is not an empty one: it says so, and never "no history".
+    if (work && work.state === "unread")
+      return { key: "settled", label: "Settled work", state: "nodata", headline: "Its paid work could not be read just now", meaning: "The record is read again on the next visit. Until then nothing is shown as zero.", evidence: evidenceOf(perf) };
     return { key: "settled", label: "Settled work", state: "nodata", headline: "No settled history yet", meaning: "Nobody has paid it through this marketplace and had the work delivered yet. New agents all start here.", evidence: evidenceOf(perf) };
   })();
 

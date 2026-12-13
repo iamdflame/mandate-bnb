@@ -142,7 +142,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  * and is never counted twice. Our own tests are said only when there is
  * nothing else, and never as buyers.
  */
-export function workView(input: { kernel?: KernelRecord | null; work?: WorkHere | null; deliveredIn?: { seconds: number; jobs: number } | null }): WorkView {
+export function workView(input: { kernel?: KernelRecord | null; work?: WorkHere | null; deliveredIn?: { seconds: number; jobs: number } | null; kernelRead?: boolean }): WorkView {
   const { kernel, work } = input;
   const typical = input.deliveredIn ? `typically in ${secondsText(input.deliveredIn.seconds)}` : null;
   const answers = work?.answers ?? null;
@@ -189,6 +189,14 @@ export function workView(input: { kernel?: KernelRecord | null; work?: WorkHere 
       buyers: kernel.buyers,
       typical: null,
     };
+  }
+
+  /*
+    With BNB's kernel not read in this instance, a missing record is unknown:
+    saying "no outside buyer yet" or "no paid work" could be false.
+  */
+  if (input.kernelRead === false && !kernel) {
+    return { line: "Its paid work could not be read just now", scope: "Read again on the next visit", state: "unread", delivered: null, decided: null, buyers: null, typical: null };
   }
 
   // Our tests: the kernel's when it has read them (escrowed jobs), else ours here; paid answers are only ever here.
