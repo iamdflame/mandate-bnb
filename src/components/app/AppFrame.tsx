@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Eye, EyeOff, PanelLeftClose, PanelLeftOpen, Plus, Search } from "lucide-react";
 import { Mark } from "@/components/x/Brand";
 import PasskeyHost from "@/components/x/PasskeySlot";
+import AskSlot from "@/components/hire/AskSlot";
 import { IdentityProvider } from "@/lib/identity/useIdentity";
 import type { Identity } from "@/lib/identity/resolve";
 import { APP_MARKET, APP_PLACES, APP_SETTINGS, placeOf } from "./nav";
@@ -206,6 +207,7 @@ export default function AppFrame({ initial, collapsed: initialCollapsed, width: 
             </div>
             <PhoneBar />
             <PasskeyHost />
+            <AskSlot />
           </div>
         </AppDataProvider>
         </MotionProvider>

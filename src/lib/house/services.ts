@@ -93,6 +93,8 @@ const GRID: HouseService = {
       signal = "unknown: the grid's anchor is not published on this deployment yet";
     }
     return {
+      // One plain sentence first, for the person who asked (components/k/AnswerView leads with it).
+      summary: signal.startsWith("unknown") ? "Grid-1's next move cannot be said yet: its grid's anchor is not published on this deployment." : `Right now Grid-1 would ${signal}.`,
       block: p.block,
       priceUsdtPerBnb: p.usdtPerBnb,
       signal,
@@ -155,7 +157,18 @@ const RANGE: HouseService = {
       closed: pos.closed,
       plan: planFor(pos.tick, pos.inRange),
     }));
+    const out = read.filter((r) => r.inRange === false && !r.closed).length;
+    const open = read.filter((r) => !r.closed).length;
     return {
+      summary: !read.length
+        ? i.position
+          ? `PancakeSwap does not recognise position #${i.position}, so there is nothing to keep in range.`
+          : "This wallet holds no PancakeSwap V3 position, so there is nothing to keep in range."
+        : out
+          ? `${out} of ${open} open ${open === 1 ? "position is" : "positions are"} out of range and earning no fees. Range-1 would re-mint ${out === 1 ? "it" : "each"} around the price.`
+          : open
+            ? `${open === 1 ? "Its open position is" : `All ${open} open positions are`} in range and earning fees. Nothing to do.`
+            : "Every position on this wallet is closed, so there is nothing to keep in range.",
       ...(i.position ? { position: i.position } : { wallet: i.wallet }),
       found: read.length,
       outOfRange: read.filter((r) => r.inRange === false && !r.closed).length,
@@ -180,7 +193,14 @@ const YIELD: HouseService = {
   async run(i) {
     const [idle, r] = await Promise.all([readIdle(i.wallet as Address), usdtRates()]);
     const better = r.aaveApr !== null && r.aaveApr > r.venusApr ? "aave" : "venus";
+    const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
+    const idleWords = idle ? `$${idle.totalUsd.toFixed(2)} sits idle in this wallet. ` : "";
+    const rateWords =
+      better === "aave"
+        ? `Aave pays ${pct(r.aaveApr!)} a year on USDT now, more than Venus's ${pct(r.venusApr)}.`
+        : `Venus pays ${pct(r.venusApr)} a year on USDT now${r.aaveApr !== null ? `, more than Aave's ${pct(r.aaveApr)}` : ""}, so that is where Yield-1 would supply it.`;
     return {
+      summary: idleWords + rateWords,
       wallet: i.wallet,
       block: r.block,
       idle,
@@ -206,13 +226,23 @@ const GUARD: HouseService = {
   },
   async run(i) {
     const v = await readVenus(i.wallet as Address);
-    if (!v || !v.active) return { wallet: i.wallet, venus: false, detail: "no Venus position on this address" };
+    if (!v || !v.active) return { summary: "This wallet has no Venus position, so there is nothing to guard. If your loan is on another wallet, ask about that one.", wallet: i.wallet, venus: false, detail: "no Venus position on this address" };
     const trigger = 3.0;
     const hf = v.healthFactor ?? null;
     // Weighted the way the health factor is: by each market's liquidation threshold for this account.
     const weighted = (v.markets ?? []).reduce((t, m) => t + m.collateralUsd * (m.liquidationThreshold ?? m.collateralFactor), 0);
     const repayUsd = hf !== null && hf < trigger && v.borrowUsd ? Math.max(0, (v.borrowUsd ?? 0) - weighted / trigger) : 0;
     return {
+      summary:
+        hf === null
+          ? (v.borrowUsd ?? 0) > 0
+            ? "This wallet borrows on Venus, but its health factor could not be read just now. Ask again in a minute."
+            : "This wallet borrows nothing on Venus, so nothing can be liquidated."
+          : hf < 1
+            ? `Health factor ${hf.toFixed(2)}: this loan can be liquidated now.`
+            : repayUsd > 0
+              ? `Health factor ${hf.toFixed(2)}, under Guard-1's ${trigger.toFixed(2)} margin. Repaying about $${repayUsd.toFixed(2)} brings it back.`
+              : `Health factor ${hf.toFixed(2)}, above Guard-1's ${trigger.toFixed(2)} margin. Nothing to do.`,
       wallet: i.wallet,
       healthFactor: hf,
       collateralUsd: v.collateralUsd,

@@ -53,7 +53,8 @@ function needsAsInputs(needs: Record<string, string> | null): CallInput[] {
     .map(([name, description]) => ({ name, required: !/optional|defaults? to/i.test(description), description, kind: kindOf(name, description) }));
 }
 
-export function offerFor(l: Listing): HireOffer {
+/** `usualMs`: how long its paid calls usually take (lib/market/paid-calls usualAnswerMs), shown before paying and counted against while waiting. */
+export function offerFor(l: Listing, usualMs: number | null = null): HireOffer {
   const preview = previewFor(l.tokenId);
   const verdict = hirePath(l);
   const perCall = verdict.rails.find((r) => r.kind === "x402");
@@ -72,6 +73,7 @@ export function offerFor(l: Listing): HireOffer {
     category: l.category,
     price: priceParts(l),
     latencyMs: l.probe?.answered ? (l.probe.latencyMs ?? null) : null,
+    usualMs,
     task: preview?.summary ?? l.quote?.description ?? (l.what ? l.what : `One call to ${l.name}`),
     x402:
       perCall && l.quote

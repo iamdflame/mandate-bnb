@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 /*
   How a payment works, as the code does it: a paid call in USD1 or $U is one EIP-3009 signature
   (lib/x402/pay); an escrowed job, which only $U funds, approves exactly the budget to the ERC-8183
-  contract and then funds it, from the buyer's wallet and gas (components/x/EscrowHire). The $U row
+  contract and then funds it, from the buyer's wallet and gas (lib/hire/escrow). The $U row
   said only the first, beside a drawer that asks for the approval (13 Dec).
 */
 const TOKENS = Object.entries(PAYABLE_ASSETS).map(([address, t]) => ({

@@ -35,7 +35,7 @@ import { houseSlug, performanceOf } from "@/lib/market/performance";
 import { houseActivity } from "@/lib/house/runs";
 import { indexToken, readAgain } from "@/lib/registry/tail";
 import { RegistryUnreadable } from "@/lib/sources/registry";
-import { listPaidCalls } from "@/lib/market/paid-calls";
+import { listPaidCalls, usualMsByAgent } from "@/lib/market/paid-calls";
 import { buriedFor, graveAnchor, graveyard } from "@/lib/market/graveyard";
 import { HOUSE_LEASHES } from "@/lib/chain/house";
 import { withTimeout } from "@/lib/cache";
@@ -196,7 +196,8 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
   const shownSaid = said.slice(0, 5);
   const alternatives = l.category ? `/agents?category=${l.category}&hireable=1` : "/agents?hireable=1";
 
-  const offer = offerFor(l);
+  // How long its paid calls usually take, from the calls already read above (no second wait on the record).
+  const offer = offerFor(l, usualMsByAgent(ownCalls)[l.tokenId] ?? null);
 
   /*
     How it can be hired, priced in dollars, lead first, and its paid work in

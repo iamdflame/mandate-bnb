@@ -283,6 +283,14 @@ export async function deliveredJobs(): Promise<{ tokenId: string; jobId: string;
   });
 }
 
+/** A wallet's jobs with what each delivered, newest first: the answers it paid for through escrow (lib/market/answers). */
+export async function jobsWithAnswersOf(client: string, limit = 30): Promise<(EscrowJob & { deliverable: string | null; sellerAnswer: string | null; sellerVerified: boolean | null })[]> {
+  if (!pg) return [];
+  await outsideColumns();
+  const rows = (await pg`select * from escrow_jobs where client = ${client.toLowerCase()} order by created_at desc limit ${limit}`) as (Row & { deliverable: string | null; seller_answer?: string | null; seller_verified?: boolean | null })[];
+  return rows.map((r) => ({ ...toJob(r), deliverable: r.deliverable, sellerAnswer: r.seller_answer ?? null, sellerVerified: r.seller_verified ?? null }));
+}
+
 export async function jobsOfClient(client: string): Promise<EscrowJob[]> {
   if (!pg) return [];
   await outsideColumns();

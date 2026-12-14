@@ -17,7 +17,7 @@ import type { Listing } from "@/lib/market/listing";
 import type { AssayReport } from "@/lib/assay/types";
 import { applyQuery, EMPTY, PRED } from "@/lib/market/catalogue";
 import { revokedWords } from "@/lib/market/events";
-import { txStepOf } from "@/components/x/TxStatus";
+import { callSteps } from "@/lib/hire/call";
 
 const art = (category: Parameters<typeof AgentArtwork>[0]["category"], seed: string) =>
   renderToStaticMarkup(createElement(AgentArtwork, { category, seed }));
@@ -260,19 +260,17 @@ describe("market events", () => {
   });
 });
 
-describe("the hire drawer's payment steps", () => {
-  it("maps the payment engine's phases onto the four steps a buyer watches", () => {
-    expect(txStepOf("quoting")).toBe("preparing");
-    expect(txStepOf("quoted")).toBe("awaiting");
-    expect(txStepOf("approving")).toBe("awaiting");
-    expect(txStepOf("signing")).toBe("awaiting");
-    expect(txStepOf("settling")).toBe("submitted");
-    expect(txStepOf("done")).toBe("confirmed");
+describe("the hire drawer's payment steps (14 Dec: one step stack, lib/hire/call)", () => {
+  it("lists the approval only when the token needs Permit2, then the signature, the work and the answer", () => {
+    expect(callSteps("Guard-1", "0.01 USDT", true).map((s) => s.key)).toEqual(["approve", "sign", "work", "answer"]);
+    expect(callSteps("Guard-1", "0.01 $U", false).map((s) => s.key)).toEqual(["sign", "work", "answer"]);
   });
 
-  it("has no step for idle or a failure, which the drawer shows in place", () => {
-    expect(txStepOf("idle")).toBeNull();
-    expect(txStepOf("failed")).toBeNull();
+  it("names the agent at work and the exact amount approved", () => {
+    const steps = callSteps("Guard-1", "0.01 USDT", true);
+    expect(steps[0]!.label).toBe("Approve exactly 0.01 USDT, once");
+    expect(steps[2]!.label).toBe("Guard-1 is working");
+    expect(steps.every((s) => s.state === "todo")).toBe(true);
   });
 });
 

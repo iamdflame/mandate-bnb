@@ -23,6 +23,9 @@ const readable = (s: string): unknown => {
   }
 };
 
+/** Our deliverable wraps the answer with the job and the agent ({job, agent, subject, answer, deliveredAt}): the answer is what was asked for. */
+const answerOf = (d: unknown): unknown => (d && typeof d === "object" && "answer" in (d as object) ? (d as { answer: unknown }).answer : d);
+
 export async function GET(request: Request, { params }: { params: Promise<{ jobId: string }> }) {
   const g = gate(request, LIMIT, CHAIN_ID);
   if (!g.allowed) return g.response;
@@ -49,6 +52,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ jobI
       deliverableUrl: row?.outside ? row.sellerUrl : row?.deliverableHash ? deliverableUrl(jobId) : null,
       // What an outside seller sent back when told the job was funded, as it sent it.
       sellerAnswer: row?.outside && sellerAnswer ? readable(sellerAnswer) : null,
+      /*
+        The answer itself, whoever delivered it: an outside seller's as it
+        sent it, ours from the deliverable whose hash went on chain. Ours was
+        only a link to "the delivered file" until 14 Dec, so a person who paid
+        Guard-1 through escrow never saw its answer in the drawer.
+      */
+      answer: row?.outside ? (sellerAnswer ? readable(sellerAnswer) : null) : row?.deliverable ? answerOf(readable(row.deliverable)) : null,
       // True when the answer shown hashes to what the agent committed on chain.
       sellerVerified: row?.outside ? sellerVerified : null,
       ours: Boolean(row),

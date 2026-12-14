@@ -275,3 +275,28 @@ export async function unconfirmedCalls(limit = 20): Promise<PaidCallRecord[]> {
   `) as { record: PaidCallRecord }[];
   return rows.map((r) => r.record);
 }
+
+/**
+ * How long each agent usually takes to answer a paid call: the median of the
+ * calls on the record that delivered, for agents with at least three. The
+ * hire drawer shows it before paying and counts against it while waiting
+ * ("usually about 3 s"), so a wait is never open-ended (14 Dec). Pure, for
+ * tests.
+ */
+export function usualMsByAgent(calls: PaidCallRecord[], least = 3): Record<string, number> {
+  const by = new Map<string, number[]>();
+  for (const c of calls) {
+    if (!c.delivered || !Number.isFinite(c.ms) || c.ms <= 0) continue;
+    const l = by.get(c.tokenId) ?? [];
+    l.push(c.ms);
+    by.set(c.tokenId, l);
+  }
+  const out: Record<string, number> = {};
+  for (const [id, l] of by) {
+    if (l.length < least) continue;
+    l.sort((a, b) => a - b);
+    const m = l.length >> 1;
+    out[id] = Math.round(l.length % 2 ? l[m]! : (l[m - 1]! + l[m]!) / 2);
+  }
+  return out;
+}

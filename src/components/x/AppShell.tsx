@@ -3,6 +3,7 @@ import CampaignStrip from "./CampaignStrip";
 import Footer from "./Footer";
 import CompareTray from "./CompareTray";
 import PasskeyHost from "./PasskeySlot";
+import AskSlot from "@/components/hire/AskSlot";
 
 /**
  * The one shell every page renders inside.
@@ -25,6 +26,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <Footer />
       <CompareTray />
       <PasskeyHost />
+      <AskSlot />
     </div>
   );
 }

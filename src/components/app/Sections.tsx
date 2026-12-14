@@ -18,6 +18,7 @@ import { moneyText } from "./Funds";
 import type { ActivityRow, AgentGroup, YourAgent } from "@/lib/view/yours";
 import { useAppData } from "./AppData";
 import ActivityList from "./ActivityList";
+import Answers from "./Answers";
 import Funds from "./Funds";
 import { useHideValues, Val } from "./HideValues";
 import { useMotion } from "./Motion";
@@ -156,7 +157,8 @@ export function ActivitySection() {
   const f = FILTERS.find((x) => x.id === filter) ?? FILTERS[0]!;
   const rows = data.activity.filter(f.keep);
   return (
-    <Known title="Activity" lede="Every turn your agents took and every hire you made, newest first, each with the transaction that proves it.">
+    <Known title="Activity" lede="Every answer you paid for, every turn your agents took and every hire you made, newest first, each with the transaction that proves it.">
+      {data.address ? <Answers address={data.address} /> : null}
       <div className="ap-filters" role="group" aria-label="Show">
         {FILTERS.map((x) => (
           <button key={x.id} type="button" className="k-chip" aria-pressed={filter === x.id} onClick={() => setFilter(x.id)}>

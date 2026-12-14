@@ -32,6 +32,26 @@ function show(v: unknown): string {
   return keys.length <= 3 ? keys.map((k) => `${label(k)}: ${show((v as Record<string, unknown>)[k])}`).join("; ") : `${keys.length} fields`;
 }
 
+/*
+  The agent's own words, first. An answer that carries a sentence for a
+  person (a summary, a recommendation, a verdict) led with a table of fields
+  before it, so the one line that answered the question sat ninth (14 Dec).
+  The sentence is the agent's, shown as it sent it; only its place changes.
+*/
+const WORD_KEYS = ["summary", "answer", "message", "recommendation", "advice", "verdict", "conclusion", "explanation", "detail", "result", "text", "response"];
+
+/** The first of the answer's own sentences for a person, and the field it came from; null when it sent none. */
+export function leadOf(parsed: unknown): { key: string; text: string } | null {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  const o = parsed as Record<string, unknown>;
+  for (const k of WORD_KEYS) {
+    const hit = Object.keys(o).find((x) => x.toLowerCase() === k);
+    const v = hit ? o[hit] : undefined;
+    if (typeof v === "string" && v.trim().length >= 12 && !/^0x[0-9a-f]+$/i.test(v.trim())) return { key: hit!, text: v.trim() };
+  }
+  return null;
+}
+
 export default function AnswerView({
   answer,
   title = "The answer",
@@ -64,7 +84,8 @@ export default function AnswerView({
     }
   }
   const drawn = drawAnswer(parsed);
-  const rows = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? Object.entries(parsed as Record<string, unknown>).slice(0, 14) : null;
+  const lead = leadOf(parsed);
+  const rows = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? Object.entries(parsed as Record<string, unknown>).filter(([k]) => k !== lead?.key).slice(0, 14) : null;
   const list = rows ? (
     <dl className="k-answer__rows">
       {rows.map(([k, v]) => (
@@ -78,6 +99,7 @@ export default function AnswerView({
   return (
     <div className="k-answer">
       <p className="k-answer__t">{title}</p>
+      {lead ? <Clamp text={lead.text} lines={6} className="k-answer__lead" /> : null}
       {drawn.map((d, i) => (
         <Drawn key={`${d.kind}-${i}`} d={d} />
       ))}

@@ -32,17 +32,21 @@ export function generateStaticParams(): { jobId: string }[] {
 /** The job as the chain and our record have it, read once per request for the page and its title alike. */
 const readHire = cache(async (jobId: string) => {
   await live();
-  const [chain, row] = await Promise.all([
+  const [chain, read] = await Promise.all([
     withTimeout(readJob(BigInt(jobId)).catch(() => null), 8_000),
-    withTimeout(jobRow(jobId).catch(() => null), 6_000),
+    // Wrapped, so "no record of it" and "our record did not answer" stay two things.
+    withTimeout(jobRow(jobId).then((r) => ({ row: r })).catch(() => null), 8_000),
   ]);
-  return { chain, row };
+  return { chain, row: read?.row ?? null, rowUnread: read === null };
 });
 
 type Row = Awaited<ReturnType<typeof jobRow>>;
 
 const tx = (h: string) => `https://bscscan.com/tx/${h}`;
 const ZERO = /^0x0{40}$/i;
+/** Our deliverable wraps the answer with the job and the agent ({job, agent, subject, answer, deliveredAt}): the answer is what was asked for. */
+const answerOf = (d: unknown): unknown => (d && typeof d === "object" && !Array.isArray(d) && "answer" in (d as object) ? (d as { answer: unknown }).answer : d);
+
 const readable = (s: string | null): unknown => {
   if (!s) return null;
   try {
@@ -111,7 +115,7 @@ type Step = { t: string; d: string; state: "done" | "now" | "wait" | "failed"; t
 export default async function HirePage({ params }: { params: Promise<{ jobId: string }> }) {
   const { jobId } = await params;
   if (!/^\d{1,12}$/.test(jobId)) notFound();
-  const { chain, row } = await readHire(jobId);
+  const { chain, row, rowUnread } = await readHire(jobId);
 
   if (!chain) {
     // A read that failed is not a finding about the job.
@@ -137,7 +141,7 @@ export default async function HirePage({ params }: { params: Promise<{ jobId: st
   const status = chain.status;
   const expired = Number(chain.expiredAt) * 1000 < Date.now();
   const refunded = status === "EXPIRED" || status === "REJECTED";
-  const answer = row ? (row.outside ? readable(row.sellerAnswer) : readable(row.deliverable)) : null;
+  const answer = row ? (row.outside ? readable(row.sellerAnswer) : answerOf(readable(row.deliverable))) : null;
   const committed = /^0x0{64}$/.test(chain.deliverable) ? null : chain.deliverable;
   const verified = row ? (row.outside ? row.sellerVerified : row.deliverableHash && committed ? row.deliverableHash.toLowerCase() === committed.toLowerCase() : null) : null;
 
@@ -161,7 +165,9 @@ export default async function HirePage({ params }: { params: Promise<{ jobId: st
           : verified === false
             ? "The answer shown here does not hash to what it committed on chain."
             : delivered
-              ? "Its answer is not held here, so only the hash it committed can be read."
+              ? rowUnread
+                ? "Our record of its answer could not be read just now, so only the hash it committed is shown. Reload in a minute."
+                : "Its answer is not held here, so only the hash it committed can be read."
               : refunded || expired
                 ? "Nothing was delivered, so there was nothing to check."
                 : "Checked once it delivers.",
@@ -207,7 +213,9 @@ export default async function HirePage({ params }: { params: Promise<{ jobId: st
                 </span>
               ) : null}
             </p>
-            {row?.createdAt ? null : filed ? (
+            {row?.createdAt ? null : rowUnread ? (
+              <p className="k-small">Our record of this job could not be read just now, so where it was opened is not shown. That is our read failing, not a fact about the job.</p>
+            ) : filed ? (
               <p className="k-small">Opened by us on {whenUtc(filed.at)}, from one of our own wallets, to test an agent we do not run. It is not counted as a customer&apos;s hire.</p>
             ) : (
               <p className="k-small">Opened on another marketplace or directly on the contract; read from the chain.</p>
@@ -217,6 +225,12 @@ export default async function HirePage({ params }: { params: Promise<{ jobId: st
       </section>
 
       <section className="k-section k-section--tight hj-body">
+        {/* The answer is what was paid for: it leads, and the escrow's record follows (14 Dec). */}
+        {answer ? (
+          <div className="k-wrap hj-answer">
+            <AnswerView answer={answer} title={verified ? "What it delivered. It matches the hash it committed on chain." : "What it delivered"} />
+          </div>
+        ) : null}
         <div className="k-wrap hj-grid">
           <ol className="hj-steps" aria-label="What happened">
             {steps.map((s) => (
@@ -236,11 +250,15 @@ export default async function HirePage({ params }: { params: Promise<{ jobId: st
           </ol>
 
           <div className="hj-side">
-            {answer ? (
-              <AnswerView answer={answer} title={verified ? "What it delivered. It matches the hash it committed on chain." : "What it delivered"} />
-            ) : (
+            {answer ? null : (
               <div className="k-panel hj-empty">
-                <p className="k-body">{delivered ? "Its answer was delivered to the buyer and is not held here. The hash it committed on chain is below." : "Nothing has been delivered yet."}</p>
+                <p className="k-body">
+                  {!delivered
+                    ? "Nothing has been delivered yet."
+                    : rowUnread
+                      ? "Our record of its answer could not be read just now. Reload in a minute; the hash it committed on chain is below."
+                      : "Its answer was delivered to the buyer and is not held here. The hash it committed on chain is below."}
+                </p>
               </div>
             )}
             <dl className="hj-facts">
