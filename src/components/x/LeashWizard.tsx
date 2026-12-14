@@ -7,7 +7,7 @@ import Agent from "@/components/characters/Agent";
 import { anchors } from "@/components/characters/engine";
 import { marketChain, marketClient } from "@/lib/chain/market";
 import { useWallet } from "@/lib/chain/wallet";
-import { limitProblem } from "@/lib/view/leash";
+import { bnbNeed, bnbUp, limitProblem } from "@/lib/view/leash";
 import OpenInWallet from "./OpenInWallet";
 import NeedHelp from "./NeedHelp";
 import { activeProvider } from "@/lib/chain/provider";
@@ -15,10 +15,18 @@ import { activeProvider } from "@/lib/chain/provider";
 // The same addresses the server's leash policy names; a test holds them equal.
 export const USDT: Address = "0x55d398326f99059fF775485246999027B3197955";
 export const VUSDT: Address = "0xfD5840Cd36d94D7229439859C0112a4185BC0255";
-const ERC20 = parseAbi(["function approve(address,uint256) returns (bool)", "function transfer(address,uint256) returns (bool)", "function balanceOf(address) view returns (uint256)"]);
+const ERC20 = parseAbi(["function approve(address,uint256) returns (bool)", "function transfer(address,uint256) returns (bool)", "function balanceOf(address) view returns (uint256)", "function allowance(address,address) view returns (uint256)"]);
 const VTOKEN = parseAbi(["function balanceOf(address) view returns (uint256)", "function redeem(uint256) returns (uint256)", "function borrowBalanceStored(address) view returns (uint256)"]);
-/** The relay's fees and the KeyStore's registration fee, with room for a few of the agent's own actions. */
-const BNB_NEEDED = parseEther("0.002");
+/*
+  The Altana KeyStore on BNB Chain and the controller that charges its fee,
+  as the SDK's BNB network names them; read here so the wizard knows the fee
+  and whether this wallet's passkey is recorded yet, before the SDK loads.
+*/
+const KEYSTORE: Address = "0x6572427ED530BadcF7375Cf9A4709D8d2b0E7E0a";
+const KEYSTORE_CONTROLLER: Address = "0x0834Ee2C9BdC3E3efF0a2dC34393D4B0e546A555";
+/** A balance or fee as read, to two significant figures: 0.00084, 0.0011. */
+const bnbAbout = (wei: bigint) => Number(Number(formatEther(wei)).toPrecision(2)).toString();
+const KEYS = parseAbi(["function getKeys(address) view returns (bytes32[])", "function getRegistrationFeeInWei() view returns (uint256)"]);
 const STORE = "mandate:leash-wallet";
 
 type Slug = "yield-1" | "guard-1";
@@ -100,7 +108,9 @@ export default function LeashWizard({
   const [copied, setCopied] = useState(false);
   const [pk, setPk] = useState<{ address: Address; signer: unknown } | null>(null);
   const [known, setKnown] = useState<Address | null>(null);
-  const [bal, setBal] = useState<{ bnb: bigint; usdt: bigint; vusdt: bigint } | null>(null);
+  const [bal, setBal] = useState<{ bnb: bigint; usdt: bigint; vusdt: bigint; allowance: bigint; passkeyRecorded: boolean } | null>(null);
+  /** The KeyStore's fee for recording one key; null until read, and then the need asks for more, never less. */
+  const [fee, setFee] = useState<bigint | null>(null);
   const [budget, setBudget] = useState("1");
   const [daily, setDaily] = useState("0.5");
   const [days, setDays] = useState("7");
@@ -136,13 +146,18 @@ export default function LeashWizard({
 
   const read = useCallback(async () => {
     if (!wallet) return;
-    const [bnb, usdt, vusdt, l] = await Promise.all([
+    const [bnb, usdt, vusdt, allowance, recorded, f, l] = await Promise.all([
       marketClient.getBalance({ address: wallet }),
       marketClient.readContract({ address: USDT, abi: ERC20, functionName: "balanceOf", args: [wallet] }) as Promise<bigint>,
       marketClient.readContract({ address: VUSDT, abi: VTOKEN, functionName: "balanceOf", args: [wallet] }) as Promise<bigint>,
+      marketClient.readContract({ address: USDT, abi: ERC20, functionName: "allowance", args: [wallet, VUSDT] }) as Promise<bigint>,
+      // A failed read is not "recorded": the need then counts both keys.
+      (marketClient.readContract({ address: KEYSTORE, abi: KEYS, functionName: "getKeys", args: [wallet] }) as Promise<readonly Hex[]>).then((k) => k.length > 0).catch(() => false),
+      (marketClient.readContract({ address: KEYSTORE_CONTROLLER, abi: KEYS, functionName: "getRegistrationFeeInWei" }) as Promise<bigint>).catch(() => null),
       fetch(`/api/leash?address=${wallet}`, { cache: "no-store" }).then((r) => r.json()).catch(() => null),
     ]);
-    setBal({ bnb, usdt, vusdt });
+    setBal({ bnb, usdt, vusdt, allowance, passkeyRecorded: recorded });
+    if (f !== null) setFee(f);
     setLeashes((l?.data?.leashes ?? []) as Leash[]);
   }, [wallet]);
   useEffect(() => {
@@ -200,8 +215,7 @@ export default function LeashWizard({
   const eoa = () => createWalletClient({ account: owner as Address, chain: marketChain, transport: custom(activeProvider() as never) });
   const fundBnb = () =>
     run("bnb", async () => {
-      const need = bal && bal.bnb < BNB_NEEDED ? BNB_NEEDED - bal.bnb : BNB_NEEDED;
-      const h = await eoa().sendTransaction({ to: wallet!, value: need } as never);
+      const h = await eoa().sendTransaction({ to: wallet!, value: parseEther(bnbUp(toSend)) } as never);
       await marketClient.waitForTransactionReceipt({ hash: h });
       setDone((d) => ({ ...d, bnb: h }));
     });
@@ -218,13 +232,28 @@ export default function LeashWizard({
       const client = await sdkClient();
       const t = (await fetch(`/api/leash/terms?wallet=${pk.address}&slug=${slug}&daily=${daily}&days=${days}`).then((r) => r.json())) as { data?: Terms; error?: string };
       if (!t.data) throw new Error(t.error ?? "The terms could not be read.");
-      // The owner approves Venus for exactly the budget; the session itself can approve nothing.
-      const approved = await client.execute({ wallet: pk, signer: pk.signer, calls: [{ to: USDT, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [VUSDT, parseUnits(budget, 18)] }) }] });
-      setDone((d) => ({ ...d, approve: approved.transactionHash ?? null }));
+      // The owner approves Venus for exactly the budget; the session itself can approve nothing. Already approved (a grant tried before), it is not paid for twice.
+      if (approveNeeded) {
+        const approved = await client.execute({ wallet: pk, signer: pk.signer, calls: [{ to: USDT, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [VUSDT, parseUnits(budget, 18)] }) }] });
+        setDone((d) => ({ ...d, approve: approved.transactionHash ?? null }));
+      }
       // The session names our agent's key; its private half never reaches this browser.
       const sessionSigner = { type: "privateKey", ...t.data.sessionSigner, signDigest: async () => { throw new Error("held by the agent, not here"); } };
       const permissions = { calls: t.data.permissions.calls, spend: t.data.permissions.spend.map((s) => ({ ...s, limit: BigInt(s.limit) })) };
-      const g = await client.grantSession({ wallet: pk, signer: pk.signer, permissions, expiry: t.data.expiry, sessionSigner, register: true });
+      /*
+        The relay's refusal names nothing ("An error occurred while executing
+        calls."). Its usual cause is a wallet that cannot pay the registry's
+        fee for the agent's key, so that is checked, and said, before it is
+        passed on as it came.
+      */
+      const g = await client.grantSession({ wallet: pk, signer: pk.signer, permissions, expiry: t.data.expiry, sessionSigner, register: true }).catch(async (e: unknown) => {
+        const [left, f] = await Promise.all([marketClient.getBalance({ address: pk.address }), marketClient.readContract({ address: KEYSTORE_CONTROLLER, abi: KEYS, functionName: "getRegistrationFeeInWei" }) as Promise<bigint>]).catch(() => [null, null] as const);
+        if (left !== null && f !== null) {
+          const n = bnbNeed({ fee: f, passkeyRecorded: true, approveNeeded: false, agentDay });
+          if (left < n.grant) throw new Error(`Not granted: the key registry charges ${bnbAbout(f)} BNB to record the agent's key and this wallet holds ${bnbAbout(left)}. Add ${bnbUp(n.ask - left)} BNB and grant again.`);
+        }
+        throw e;
+      });
       setDone((d) => ({ ...d, grant: g.transactionHash ?? null }));
       const rec = await fetch("/api/leash", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: pk.address, slug, daily: Number(daily), owner, grantTx: g.transactionHash ?? null }) }).then((r) => r.json());
       if (rec.error) throw new Error(rec.error);
@@ -265,12 +294,27 @@ export default function LeashWizard({
     exactly as it did on the one sentence before.
   */
   const limit = useMemo(() => limitProblem(budget, daily, days), [budget, daily, days]);
-  const ready2 = useMemo(() => {
+
+  /*
+    The BNB the grant needs, from the chain: the registry's fee for each key
+    still to record (the passkey on a new wallet's first action, then the
+    agent's key), the relay for each transaction, and a day of the agent's own
+    relay fees. A flat 0.002 was short by one fee (14 Dec).
+  */
+  const agentDay = parseEther(policy?.[slug]?.relay ?? "0.0005");
+  const approveNeeded = !bal || limit !== null || bal.allowance < parseUnits(budget, 18);
+  const need = bnbNeed({ fee, passkeyRecorded: bal?.passkeyRecorded ?? false, approveNeeded, agentDay });
+  const toSend = bal && bal.bnb < need.ask ? need.ask - bal.bnb : need.ask;
+  const ready2 = (() => {
     if (limit) return limit.words;
-    if (!bal || bal.bnb < parseEther("0.0012")) return "Add about 0.002 BNB first: it pays the relay and the registry's fee.";
+    if (!bal) return `Add about ${bnbUp(need.ask)} BNB first.`;
+    if (bal.bnb < need.grant) {
+      const keys = need.keys === 2 ? "twice, for your passkey and for the agent's key" : "for the agent's key";
+      return `Add about ${bnbUp(toSend)} BNB first: the key registry charges ${fee !== null ? `${bnbAbout(fee)} BNB` : "a fee"} ${keys}, and the relay is paid from it too.`;
+    }
     if (bal.usdt < parseUnits(budget, 18)) return `Add ${budget} USDT to the wallet first.`;
     return null;
-  }, [limit, budget, bal]);
+  })();
 
   const latest = leashes.find((l) => l.slug === slug) ?? null;
   const held = live.find((l) => l.slug === slug) ?? null;
@@ -278,7 +322,7 @@ export default function LeashWizard({
   const touch = policy?.[slug]?.touch ?? [AGENTS[slug].line];
   const relay = policy?.[slug]?.relay ?? null;
   const step1 = Boolean(wallet);
-  const step2 = Boolean(wallet && bal && bal.bnb >= parseEther("0.0012"));
+  const step2 = Boolean(wallet && bal && bal.bnb >= need.grant);
   const step3 = live.some((l) => l.slug === slug);
   const current = !step1 ? 1 : !step2 ? 2 : !step3 ? 3 : 0;
   const stepState = (n: number, ok: boolean) => (ok ? "done" : current === n ? "now" : "next");
@@ -465,7 +509,7 @@ export default function LeashWizard({
             </span>
             <div className="ac-step__body">
               <p className="ac-step__t">Put in what the agent may use</p>
-              <p className="ac-step__d">About 0.002 BNB pays the relay and the key registry&apos;s fee. {slug === "yield-1" ? "Then the USDT you want put to work." : "Guard-1 repays from USDT held in this wallet, against this wallet's own Venus loan."}</p>
+              <p className="ac-step__d">About {bnbUp(need.ask)} BNB pays the key registry&apos;s fee, the relay, and the agent&apos;s first day. {slug === "yield-1" ? "Then the USDT you want put to work." : "Guard-1 repays from USDT held in this wallet, against this wallet's own Venus loan."}</p>
               {wallet ? (
                 <>
                   <p className="ac-step__bal k-num">
@@ -489,7 +533,7 @@ export default function LeashWizard({
                   ) : (
                     <div className="ac-step__row">
                       <button type="button" className={`k-btn${current === 2 ? " k-btn--primary" : ""}`} onClick={fundBnb} disabled={busy !== null}>
-                        {busy === "bnb" ? "Sending…" : "Send 0.002 BNB"}
+                        {busy === "bnb" ? "Sending…" : `Send ${bnbUp(toSend)} BNB`}
                       </button>
                       <label className="ac-in">
                         <input value={budget} onChange={(e) => setBudget(e.target.value)} inputMode="decimal" aria-label="Budget in USDT" />
@@ -562,7 +606,7 @@ export default function LeashWizard({
                 )
               ) : (
                 <button type="button" className={`k-btn${current === 3 ? " k-btn--primary" : ""} k-btn--lg ac-grant${busy === "grant" ? " ac-btn--wait" : ""}`} onClick={grant} disabled={!pk || busy !== null || ready2 !== null}>
-                  <Fingerprint size={18} aria-hidden="true" /> {busy === "grant" ? "Two passkey prompts: approve, then grant…" : `Grant ${AGENTS[slug].name} this leash`}
+                  <Fingerprint size={18} aria-hidden="true" /> {busy === "grant" ? (approveNeeded ? "Two passkey prompts: approve, then grant…" : "Waiting for your passkey…") : `Grant ${AGENTS[slug].name} this leash`}
                 </button>
               )}
               {!wallet ? <p className="k-small">Make the wallet at step 1 first.</p> : !pk ? <p className="k-small">Unlocking asks for your passkey; nothing is sent or granted until you press Grant.</p> : null}

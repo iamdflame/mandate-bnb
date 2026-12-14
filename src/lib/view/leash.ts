@@ -33,3 +33,42 @@ export function limitProblem(budget: string, daily: string, days: string): { fie
   if (d > b) return { field: "daily", words: `The daily cap cannot be more than the ${budget} USDT budget. Lower the cap or raise the budget.` };
   return null;
 }
+
+/*
+  What the passkey wallet must hold in BNB before Grant.
+
+  The wizard asked for a flat 0.002 BNB, "the relay and the registry's fee",
+  but a new wallet pays the KeyStore's fee twice: once when its first action
+  (the Venus approval) records the passkey, and again when the grant records
+  the agent's key. On 14 Dec the fee was 0.00111 BNB: the approval took
+  0.00116 of the 0.002 (tx 0xb208c652…), left 0.00084, and the relay refused
+  the grant with only "An error occurred while executing calls." The fee is
+  read from the chain and counted once per key still to be recorded.
+*/
+
+/** The relay's charge for one of the wallet's own transactions, with room: 0.000051 BNB was measured for the approval on 14 Dec. */
+export const RELAY_PER_TX = 100_000_000_000_000n;
+/** Used when the registry's fee could not be read: above the 0.00111 BNB it charged on 14 Dec, so a failed read asks for more, never less. */
+export const FEE_FALLBACK = 1_500_000_000_000_000n;
+
+export interface BnbNeed {
+  /** Below this the grant fails: each key still to record, and the relay for each transaction left. */
+  grant: bigint;
+  /** What to ask for: the grant, plus a day of the agent's own relay fees so it can act once granted. */
+  ask: bigint;
+  /** How many keys the registry will still charge for: 2 on a new wallet, 1 once the passkey is recorded. */
+  keys: 1 | 2;
+}
+
+export function bnbNeed(o: { fee: bigint | null; passkeyRecorded: boolean; approveNeeded: boolean; agentDay: bigint }): BnbNeed {
+  const keys = o.passkeyRecorded ? 1 : 2;
+  const grant = (o.fee ?? FEE_FALLBACK) * BigInt(keys) + RELAY_PER_TX * (o.approveNeeded ? 2n : 1n);
+  return { grant, ask: grant + o.agentDay, keys };
+}
+
+/** A BNB amount in wei as words, rounded up to 4 decimals so a top-up is never short. */
+export function bnbUp(wei: bigint): string {
+  const step = 100_000_000_000_000n;
+  const n = wei <= 0n ? 0n : (wei + step - 1n) / step;
+  return (Number(n) / 10_000).toString();
+}

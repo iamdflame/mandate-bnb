@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { allLink, atStake, cleanInput, findingMoney, fixLink, hireNamed, inputProblem, leadOffer, loanMoney, moneyText, nothingFound, verdictWords } from "../view/check";
 import { hireTitle, hireTitleParts, jobSubject, taskText } from "../view/hire";
-import { LIMIT_BOUNDS, limitProblem } from "../view/leash";
+import { FEE_FALLBACK, LIMIT_BOUNDS, RELAY_PER_TX, bnbNeed, bnbUp, limitProblem } from "../view/leash";
 import { LIMITS } from "../leash/policy";
 import { freeCounts } from "../market/ask";
 import { freeLine } from "../market/ask-terms";
@@ -166,6 +166,43 @@ describe("the leash's limits, one field at a time (13 Dec)", () => {
       return !(x > 0 && y >= 0.01 && y <= 100 && z >= 1 && z <= 30) || y > x;
     };
     for (const b of ["0", "0.5", "1", "200"]) for (const d of ["0", "0.01", "0.5", "1", "150"]) for (const n of ["0", "1", "7", "30", "31"]) expect(limitProblem(b, d, n) !== null, `${b} ${d} ${n}`).toBe(old(b, d, n));
+  });
+});
+
+describe("the BNB a grant needs (14 Dec: 0.002 asked, the registry's fee paid twice, the grant refused)", () => {
+  // The 14 Dec wallet 0x9aCc…6F09, as read from the chain.
+  const fee = 1_108_957_716_538_384n;
+  const day = 500_000_000_000_000n;
+
+  it("counts the registry's fee twice on a new wallet: the passkey, then the agent's key", () => {
+    const n = bnbNeed({ fee, passkeyRecorded: false, approveNeeded: true, agentDay: day });
+    expect(n.keys).toBe(2);
+    expect(n.grant).toBe(fee * 2n + RELAY_PER_TX * 2n);
+    expect(n.grant > 2_000_000_000_000_000n).toBe(true); // the old flat 0.002 was short
+    expect(n.ask).toBe(n.grant + day);
+  });
+
+  it("refuses the 14 Dec wallet's 0.00084 BNB, which the relay refused, and asks for enough", () => {
+    const left = 840_020_771_496_336n;
+    const n = bnbNeed({ fee, passkeyRecorded: true, approveNeeded: false, agentDay: day });
+    expect(n.keys).toBe(1);
+    expect(left < n.grant).toBe(true);
+    expect(bnbUp(n.ask - left)).toBe("0.0009");
+    expect(left + 900_000_000_000_000n >= n.ask).toBe(true);
+  });
+
+  it("asks for more, never less, when the fee could not be read", () => {
+    const read = bnbNeed({ fee, passkeyRecorded: false, approveNeeded: true, agentDay: day });
+    const unread = bnbNeed({ fee: null, passkeyRecorded: false, approveNeeded: true, agentDay: day });
+    expect(FEE_FALLBACK > fee).toBe(true);
+    expect(unread.grant > read.grant).toBe(true);
+  });
+
+  it("rounds a top-up up, never down", () => {
+    expect(bnbUp(0n)).toBe("0");
+    expect(bnbUp(1n)).toBe("0.0001");
+    expect(bnbUp(100_000_000_000_000n)).toBe("0.0001");
+    expect(bnbUp(2_917_915_433_076_768n)).toBe("0.003");
   });
 });
 
