@@ -138,6 +138,10 @@ export default function Funds({ check, now, onRetry, full = false }: { check: Re
   const unreadPositions = c.unread.some((u) => /position|pancake/i.test(u));
   const unreadIdle = c.unread.some((u) => /idle|balance|price/i.test(u));
   const holdings = idle ? [...idle.holdings].filter((h) => h.usd > 0).sort((a, b) => b.usd - a.usd) : [];
+  // Supplied without entering the market as collateral (how Yield-1 supplies): earning, nothing borrowed against it.
+  const supplied = v?.suppliedUsd ?? 0;
+  const supplies = (v?.supplies ?? []).filter((x) => x.suppliedUsd > 0);
+  const wallets = c.wallets ?? [];
 
   return (
     <div className="ap-funds">
@@ -153,7 +157,30 @@ export default function Funds({ check, now, onRetry, full = false }: { check: Re
           <HfGauge hf={v.healthFactor} />
           <p className="ap-fund__note">
             <Val>{moneyText(v.borrowUsd ?? 0)}</Val> borrowed against <Val>{moneyText(v.collateralUsd ?? 0)}</Val>. Under 1.00 it can be liquidated.
+            {supplied > 0 ? (
+              <>
+                {" "}
+                <Val>{moneyText(supplied)}</Val> more is supplied and not borrowed against.
+              </>
+            ) : null}
           </p>
+        </div>
+      ) : supplied > 0 ? (
+        <div className="ap-fund" data-kind="supply">
+          <p className="ap-fund__label">Supplied to Venus</p>
+          <p className="ap-fund__fig">
+            <Val className="k-num">{moneyText(supplied)}</Val>
+            <span className="ap-fund__unit">earning interest, no loan against it</span>
+          </p>
+          {supplies.length ? (
+            <ul className="ap-fund__chips" role="list">
+              {supplies.map((x) => (
+                <li key={x.vToken}>
+                  <span>{x.symbol}</span> <Val>{moneyText(x.suppliedUsd)}</Val>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       ) : unreadVenus ? (
         <div className="ap-fund" data-kind="loan">
@@ -222,7 +249,8 @@ export default function Funds({ check, now, onRetry, full = false }: { check: Re
       </div>
 
       <p className="ap-src ap-funds__src">
-        Read from BNB Smart Chain{c.blockNumber ? `, block ${Number(c.blockNumber).toLocaleString("en-GB")}` : ""}, <Since iso={check.at} now={now} />
+        Read from BNB Smart Chain{wallets.length > 1 ? ` across ${wallets.map((w) => (w.who.length ? `the ${w.label.toLowerCase()} ${w.who.join(" and ")} works on` : w.label.toLowerCase())).join(" and ")}` : ""}
+        {c.blockNumber ? `, block ${Number(c.blockNumber).toLocaleString("en-GB")}` : ""}, <Since iso={check.at} now={now} />
         {c.unread.length ? `. Not read: ${c.unread.join(", ")}.` : "."}
       </p>
     </div>

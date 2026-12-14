@@ -22,6 +22,7 @@ import type { CrewRun } from "@/lib/live/crew";
 import { bnbAtTick } from "@/lib/scenes/inputs";
 import { needOf } from "@/lib/scenes/state";
 import type { HireIn, YourAgent } from "@/lib/view/yours";
+import { tokenOf } from "@/lib/view/desk";
 
 export type CoreJob = "guard" | "range" | "yield" | "grid";
 /** Where an agent works: the loan market, the liquidity pool, or the market it was hired from. */
@@ -33,10 +34,12 @@ export const jobOf = (job: string | null | undefined): CoreJob | null => (job ? 
 /** The wallet check as the app reads it (components/app/AppData WalletCheck), structurally. */
 export interface CheckIn {
   blockNumber: string | null;
-  venus: { healthFactor?: number | null; collateralUsd?: number; borrowUsd?: number; active?: boolean } | null;
+  venus: { healthFactor?: number | null; collateralUsd?: number; borrowUsd?: number; suppliedUsd?: number; active?: boolean } | null;
   positions: { tokenId: string; symbol0: string | null; symbol1: string | null; tickLower: number; tickUpper: number; tick: number | null; inRange: boolean | null; closed: boolean; liquidity?: string; decimals0?: number | null; decimals1?: number | null }[];
   idle: { holdings: { symbol: string; amount: number; usd: number }[]; totalUsd: number; bnbUsd: number } | null;
   unread: string[];
+  /** Present when the person's wallets are read as one (lib/core/checks mergeChecks). */
+  wallets?: { address: string; label: string; who: string[]; state: "ok" | "loading" | "unread" }[];
 }
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
@@ -78,12 +81,18 @@ export interface CorePosition {
 }
 
 export interface CoreAccount {
-  /** Everything, read: idle, plus collateral less debt, plus positions. Null when any part was not read. */
+  /** Everything, read: idle, plus what is on Venus less debt, plus positions. Null when any part was not read. */
   valueUsd: number | null;
   idleUsd: number | null;
   collateralUsd: number | null;
+  /** Supplied to Venus outside the collateral markets: earning, nothing borrowed against it. */
+  suppliedUsd: number | null;
   borrowUsd: number | null;
   poolUsd: number | null;
+  /** A wallet of the person's still being read: the total waits for it. */
+  reading: boolean;
+  /** The person's wallets, when more than one is read as one. */
+  wallets: NonNullable<CheckIn["wallets"]>;
   holdings: { symbol: string; amount: number; usd: number }[];
   /** BNB's price the check read (from the wallet's idle holdings, else the pool). */
   bnbUsd: number | null;
@@ -102,6 +111,8 @@ export interface CoreVenus {
   hf: number | null;
   collateralUsd: number;
   borrowUsd: number;
+  /** Supplied outside the collateral markets; null when that part was not read. */
+  suppliedUsd: number | null;
 }
 
 export function poolOf(check: CheckIn | null): CorePool | null {
@@ -125,11 +136,15 @@ export function poolOf(check: CheckIn | null): CorePool | null {
   };
 }
 
+/** Venus answered, but not with what was supplied outside its collateral markets (lib/diagnose names it "Venus supply"). */
+const supplyUnread = (check: CheckIn) => check.unread.some((u) => /venus supply/i.test(u));
+
 export function venusOf(check: CheckIn | null): CoreVenus | null {
   const v = check?.venus;
   if (!v || typeof v.collateralUsd !== "number") return null;
   const borrow = v.borrowUsd ?? 0;
-  return { hf: borrow > 0 && typeof v.healthFactor === "number" ? v.healthFactor : null, collateralUsd: v.collateralUsd, borrowUsd: borrow };
+  const supplied = supplyUnread(check!) ? null : (v.suppliedUsd ?? 0);
+  return { hf: borrow > 0 && typeof v.healthFactor === "number" ? v.healthFactor : null, collateralUsd: v.collateralUsd, borrowUsd: borrow, suppliedUsd: supplied };
 }
 
 export function accountOf(check: CheckIn | null): CoreAccount | null {
@@ -140,13 +155,31 @@ export function accountOf(check: CheckIn | null): CoreAccount | null {
   // No position open is nothing in pools (a read zero); an open one that could not be priced is a hole.
   const openAny = check.positions.some((p) => !p.closed);
   const poolUsd = !openAny ? 0 : pool && pool.positions.every((p) => p.usd !== null) && check.positions.filter((p) => !p.closed).every(isBnbUsdt) ? pool.positions.reduce((s, p) => s + (p.usd ?? 0), 0) : null;
-  const venusRead = check.venus !== null && !check.unread.some((u) => /venus/i.test(u));
+  // In Venus's markets but their amounts not read is not read, never none.
+  const venusRead = check.venus !== null && !check.unread.some((u) => /venus borrowing/i.test(u)) && (typeof check.venus.collateralUsd === "number" || !check.venus.active);
   const collateralUsd = venus ? venus.collateralUsd : venusRead ? 0 : null;
   const borrowUsd = venus ? venus.borrowUsd : venusRead ? 0 : null;
-  const parts = [idleUsd, collateralUsd, borrowUsd, poolUsd];
-  const valueUsd = parts.every((x) => x !== null) ? idleUsd! + collateralUsd! - borrowUsd! + poolUsd! : null;
+  const suppliedUsd = venus ? venus.suppliedUsd : venusRead && !supplyUnread(check) ? (check.venus?.suppliedUsd ?? 0) : null;
+  // A wallet of the person's not read (or still coming) leaves the whole a hole, however much the others hold.
+  const wallets = check.wallets ?? [];
+  const whole = wallets.every((w) => w.state === "ok");
+  const parts = [idleUsd, collateralUsd, suppliedUsd, borrowUsd, poolUsd];
+  const valueUsd = whole && parts.every((x) => x !== null) ? idleUsd! + collateralUsd! + suppliedUsd! - borrowUsd! + poolUsd! : null;
   const bnbUsd = check.idle?.bnbUsd && check.idle.bnbUsd > 0 ? check.idle.bnbUsd : (pool?.price ?? null);
-  return { valueUsd, idleUsd, collateralUsd, borrowUsd, poolUsd, holdings: check.idle?.holdings ?? [], bnbUsd, block: check.blockNumber, unread: check.unread };
+  return {
+    valueUsd,
+    idleUsd,
+    collateralUsd,
+    suppliedUsd,
+    borrowUsd,
+    poolUsd,
+    reading: wallets.some((w) => w.state === "loading"),
+    wallets,
+    holdings: check.idle?.holdings ?? [],
+    bnbUsd,
+    block: check.blockNumber,
+    unread: check.unread,
+  };
 }
 
 // ---------------------------------------------------------------- the agents
@@ -438,9 +471,11 @@ const WEI_DECIMALS: Record<string, number> = { BNB: 18, USDT: 18, U: 18, USD1: 1
 /** A hire as an event: money out of the wallet to the agent hired, and whether it delivered. */
 export function eventOfHire(a: Pick<CoreAgent, "ref" | "name" | "job">, h: HireIn): CoreEvent | null {
   if (!h.at) return null;
-  const token = h.asset ?? "";
+  // The record names the token by its contract address (an escrowed job's $U) or by its symbol: an address is read as its symbol, never shown raw (14 Dec).
+  const known = h.asset && /^0x[0-9a-f]{40}$/i.test(h.asset) ? tokenOf(h.asset) : null;
+  const token = known ? known.symbol : (h.asset ?? "");
   const raw = h.amount ? Number(h.amount) : NaN;
-  const dec = WEI_DECIMALS[token.toUpperCase()] ?? null;
+  const dec = known ? known.decimals : (WEI_DECIMALS[token.toUpperCase()] ?? null);
   const value = Number.isFinite(raw) ? (dec !== null && raw >= 1e9 ? raw / 10 ** dec : raw) : null;
   const what = h.kind === "paid-call" ? (h.completed ? "Paid call: it answered." : "Paid call: it did not answer.") : h.kind === "escrow-job" ? (h.completed ? "Escrowed job: it delivered." : "Escrowed job: not delivered yet.") : h.completed ? "Job on the market: it ran its term." : "Job on the market: not finished.";
   return {

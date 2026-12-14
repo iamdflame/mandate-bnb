@@ -31,7 +31,8 @@ const TOKENS: Record<string, Token> = {
   "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c": { symbol: "WBNB", decimals: 18, dollar: false },
 };
 
-function tokenOf(asset: string | null | undefined): Token {
+/** The token a hire was paid in, by its address ("BNB" or the zero address for BNB); an unknown one by its short address. */
+export function tokenOf(asset: string | null | undefined): Token {
   if (!asset || /^bnb$/i.test(asset) || /^0x0{40}$/i.test(asset)) return BNB;
   return TOKENS[asset.toLowerCase()] ?? { symbol: `token ${shortHex(asset)}`, decimals: 18, dollar: false };
 }

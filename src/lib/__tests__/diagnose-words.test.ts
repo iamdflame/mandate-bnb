@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { positionFinding, venusFinding } from "../diagnose";
 import { priceAtTick, rangeInPrices, showPrice, type PositionReading, type VenusReading } from "../diagnose/positions";
+import { loanMoney } from "../view/check";
 
 // The demo account's position #7408925 as the chain read it on 9 Dec: USDT/WBNB, both 18 decimals.
 const pos = (over: Partial<PositionReading> = {}): PositionReading => ({
@@ -102,5 +103,21 @@ describe("a Venus loan by its health factor", () => {
 
   it("says nothing about an account with no Venus position", () => {
     expect(venusFinding(venus({ active: false }))).toBeNull();
+  });
+});
+
+describe("Venus supply that is not collateral (Yield-1's, 14 Dec)", () => {
+  // The founder's agent wallet as read live on 14 Dec: 0.999 USDT supplied, no market entered.
+  const supplyOnly = venus({ assetsIn: 0, collateralUsd: 0, borrowUsd: 0, healthFactor: null, liquidityUsd: 0, suppliedUsd: 0.999193, supplies: [{ vToken: "0xfD5840Cd36d94D7229439859C0112a4185BC0255", symbol: "USDT", suppliedUsd: 0.999193 }] });
+
+  it("says it is supplied and earning, with no loan, never 'no debt' on $0 of collateral", () => {
+    const f = venusFinding(supplyOnly)!;
+    expect(f.severity).toBe("fine");
+    expect(f.title).toBe("Supplied to Venus, with no loan");
+    expect(f.detail).toMatch(/^\$1\.00 of USDT is supplied to Venus/);
+  });
+
+  it("leads with the supply, not $0.00", () => {
+    expect(loanMoney(supplyOnly)).toEqual({ lead: "$1.00", rest: "supplied, with no debt against it" });
   });
 });

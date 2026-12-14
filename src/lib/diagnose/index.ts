@@ -223,6 +223,19 @@ export function venusFinding(v: VenusReading): Finding | null {
     factor 51 was flagged and a $1m loan at 1.05 was not (9 Dec).
   */
   const hf = v.healthFactor;
+  // Supplied to a market without entering it: earning, not collateral, nothing borrowed (how Yield-1 supplies).
+  if (hf === null && v.assetsIn === 0 && (v.suppliedUsd ?? 0) > 0) {
+    const what = [...new Set((v.supplies ?? []).map((s) => s.symbol))].join(" and ");
+    return {
+      kind: "healthy",
+      severity: "fine",
+      tokenId: null,
+      pair: "Venus",
+      title: "Supplied to Venus, with no loan",
+      detail: `$${(v.suppliedUsd ?? 0).toFixed(2)}${what ? ` of ${what}` : ""} is supplied to Venus and earns its interest. None of it is collateral and nothing is borrowed, so nothing can be liquidated.`,
+      category: "health-factor",
+    };
+  }
   if (hf === null) {
     return {
       kind: "healthy",
@@ -336,6 +349,8 @@ export async function diagnose(input: string, hires?: Map<string, number>): Prom
     positions = p ?? [];
     venus = v;
     idle = i;
+    // Venus answered but not with what was supplied outside the collateral markets: a hole, so a total is never short.
+    if (v && v.suppliedUsd === undefined) unread.push("Venus supply");
   } else {
     // A failed read throws here: only a position manager that answered and refused the id means "not recognised" below.
     positions = await readPositions([BigInt(trimmed)]);

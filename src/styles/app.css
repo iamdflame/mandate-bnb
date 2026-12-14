@@ -89,6 +89,10 @@
 .ap-chip__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sg-8); }
 .ap-chip__dot[data-kind="wallet"], .ap-chip__dot[data-kind="passkey"] { background: var(--c-accent); box-shadow: 0 0 0 3px var(--c-accent-soft); }
 .ap-chip__dot[data-kind="watch"] { background: var(--t-bone-2); }
+.ap-chip__dot[data-kind="away"] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-bone-2); }
+.ap-chip__spin { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--sg-8); border-top-color: var(--c-accent); animation: ap-spin 0.9s linear infinite; }
+@keyframes ap-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ap-chip__spin { animation: none; border-color: var(--c-accent-soft); border-top-color: var(--c-accent); } }
 .ap-chip__dot[data-kind="demo"] { background: var(--c-warn); box-shadow: 0 0 0 3px color-mix(in oklab, var(--c-warn) 22%, transparent); }
 .ap-chip__panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; width: min(340px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; background: var(--sg-2); box-shadow: var(--k-top-light), 0 0 0 1px var(--k-hair-strong), var(--k-lift-2); }
 .ap-chip__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.875rem; color: var(--c-text-2); }

@@ -154,6 +154,10 @@
 .wc-rows dt { display: inline-flex; align-items: center; gap: 8px; color: #c2ced1; }
 .wc-rows dt i { width: 8px; height: 8px; border-radius: 2px; }
 .wc-rows dd { margin: 0; font-weight: 600; }
+.wc-wallets { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 6px; }
+.wc-wallets li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 12.5px; color: #c2ced1; }
+.wc-wallets b { color: #fff; font-weight: 600; }
+.wc-wallets .wc-mono { font-size: 11.5px; }
 .wc-hold { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .wc-hold li { font: 500 11.5px/1 var(--f-mono); border: 1px solid var(--wc-line-2); border-radius: 999px; padding: 5px 9px; color: #c2ced1; }
 .wc-hold b { color: #fff; font-weight: 600; }

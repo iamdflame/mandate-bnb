@@ -23,7 +23,7 @@ import {
 } from "viem";
 import { useCallback, useEffect, useState } from "react";
 import { marketChain, marketClient, MARKET_ADDRESS } from "./market";
-import { noteWallet } from "@/lib/identity/browser";
+import { noteWallet, readLastWallet } from "@/lib/identity/browser";
 import { activeProvider, hasChosenProvider, PROVIDER_EVENT, setActiveProvider } from "./provider";
 import { MANDATE_MARKET_V2_ABI } from "./abiV2";
 
@@ -151,6 +151,11 @@ function writeVia(v: string | null): void {
  */
 const DISCONNECT_EVENT = "mandate:wallet-disconnect";
 
+/** How long the kit is given to bring back the wallet picked last time before the browser's own is asked. */
+const RESTORE_MS = 4_000;
+/** The most a reconnect is shown as under way; after it the app says the wallet is not connected in this tab. */
+const RECONNECT_CAP_MS = 8_000;
+
 export function useWallet() {
   const [state, setState] = useState<WalletState>({
     address: null,
@@ -161,10 +166,20 @@ export function useWallet() {
     balanceWei: null,
   });
 
+  /*
+    reconnecting: a wallet this browser connected before is being brought back
+    (the kit's restore, or the browser's own silent eth_accounts). The app
+    shows the remembered address with "Reconnecting" meanwhile, never a banner
+    (14 Dec). It ends when an account answers, when none does, or at
+    RECONNECT_CAP_MS, whichever comes first.
+  */
+  const [reconnecting, setReconnecting] = useState(false);
+
   const refresh = useCallback(async (address: Address | null) => {
     const provider = activeProvider();
     if (!provider || !address) {
       setState((s) => ({ ...s, address: null, ready: false, balanceWei: null }));
+      setReconnecting(false);
       return;
     }
     const chainHex = (await provider.request({ method: "eth_chainId" })) as string;
@@ -182,6 +197,7 @@ export function useWallet() {
       ready: chainId === marketChain.id,
       balanceWei,
     });
+    setReconnecting(false);
     // The app (/app) learns who this is from a hint cookie, written here wherever on the site the wallet connected (lib/identity).
     if (hasConnectedBefore()) noteWallet(address);
   }, []);
@@ -223,6 +239,12 @@ export function useWallet() {
       come back.
     */
     let cancelled = false;
+    const again = hasConnectedBefore();
+    if (again) setReconnecting(true);
+    const done = () => {
+      if (!cancelled) setReconnecting(false);
+    };
+    const cap = again ? window.setTimeout(done, RECONNECT_CAP_MS) : 0;
     const onDisconnect = () =>
       setState((s) => ({ ...s, address: null, chainId: null, ready: false, balanceWei: null }));
     const onStorage = (e: StorageEvent) => {
@@ -233,27 +255,6 @@ export function useWallet() {
 
     const markAvailable = () => {
       if (!cancelled) setState((s) => (s.available ? s : { ...s, available: true }));
-    };
-
-    const onAnnounce = () => markAvailable();
-    window.addEventListener("eip6963:announceProvider", onAnnounce);
-    window.dispatchEvent(new Event("eip6963:requestProvider"));
-    window.addEventListener("ethereum#initialized", onAnnounce, { once: true });
-
-    let tries = 0;
-    const poll = window.setInterval(() => {
-      tries += 1;
-      if (window.ethereum) markAvailable();
-      if (window.ethereum || tries >= 6) window.clearInterval(poll);
-    }, 400);
-
-    const cleanupDetect = () => {
-      cancelled = true;
-      window.removeEventListener(DISCONNECT_EVENT, onDisconnect);
-      window.removeEventListener("storage", onStorage);
-      window.clearInterval(poll);
-      window.removeEventListener("eip6963:announceProvider", onAnnounce);
-      window.removeEventListener("ethereum#initialized", onAnnounce);
     };
 
     /*
@@ -296,35 +297,83 @@ export function useWallet() {
         attachedTo = null;
       };
     };
-    const onLater = () => {
-      const provider = activeProvider();
-      if (!provider || cancelled) return;
-      markAvailable();
-      attach(provider);
-      /*
-        An extension that announces itself after the page (EIP-6963) used to be
-        attached and never asked for the account this browser connected before,
-        so a reload landed on the welcome with the wallet sitting right there
-        (13 Dec). It is asked now, once, the same silent way as on mount.
-      */
-      if (hasConnectedBefore() && !askedLate) {
-        askedLate = true;
-        provider
-          .request({ method: "eth_accounts" })
-          .then((accounts) => {
-            const list = accounts as Address[];
-            if (!cancelled && list?.length) void refresh(list[0]);
-          })
-          .catch(() => undefined);
-      }
+
+    /*
+      The silent way back: the account a wallet already shares with this site
+      (eth_accounts asks nothing of the person). Asked once while
+      reconnecting. `onlyLast` takes only the address this browser last used,
+      for when the wallet asked is not the one picked last time (a phone
+      session the kit could not bring back, and an extension sitting there).
+    */
+    let asked = false;
+    const askAccounts = (provider: NonNullable<typeof window.ethereum>, onlyLast: boolean) => {
+      if (!hasConnectedBefore() || asked) return;
+      asked = true;
+      provider
+        .request({ method: "eth_accounts" })
+        .then((accounts) => {
+          if (cancelled) return;
+          const list = (accounts as Address[]) ?? [];
+          const last = readLastWallet()?.toLowerCase() ?? null;
+          const a = list.find((x) => !onlyLast || last === null || x.toLowerCase() === last) ?? null;
+          if (a) void refresh(a);
+          else done();
+        })
+        .catch(done);
     };
-    let askedLate = false;
+
+    /*
+      The kit is bringing back the wallet picked last time: until it answers,
+      the browser's own wallet is not asked, so a phone session is not
+      replaced by whichever extension won window.ethereum.
+    */
+    let restoring = false;
+    // Every EIP-6963 wallet that announced itself, by its reverse-DNS id (the kit names a picked extension the same way).
+    const announced = new Map<string, EIP1193Provider>();
+
+    /*
+      The listeners are attached BEFORE the announcement is requested. A
+      wallet answers `eip6963:requestProvider` synchronously, inside the
+      dispatch, so a listener added after it never heard a wallet already on
+      the page, and a remembered wallet that the kit could not restore was
+      never asked at all: "Your wallet has not answered in this tab yet", on
+      every visit (14 Dec).
+    */
+    const onLater = (e?: Event) => {
+      const d = (e as CustomEvent<{ info?: { rdns?: string }; provider?: EIP1193Provider }> | undefined)?.detail;
+      if (d?.info?.rdns && d.provider) announced.set(d.info.rdns, d.provider);
+      markAvailable();
+      const provider = activeProvider();
+      if (!provider || cancelled || restoring) return;
+      attach(provider);
+      // A passkey wallet opened, or a wallet chosen, is a deliberate act: asked again whatever was asked before.
+      if (e && (e.type === "mandate:passkey-opened" || e.type === PROVIDER_EVENT)) asked = false;
+      askAccounts(provider, false);
+    };
     window.addEventListener("eip6963:announceProvider", onLater);
+    window.addEventListener("ethereum#initialized", onLater, { once: true });
     window.addEventListener("mandate:passkey-opened", onLater);
     window.addEventListener(PROVIDER_EVENT, onLater);
+
+    let tries = 0;
+    const poll = window.setInterval(() => {
+      tries += 1;
+      if (window.ethereum) markAvailable();
+      if (window.ethereum || tries >= 6) {
+        window.clearInterval(poll);
+        // Nothing arrived at all: nothing to bring back.
+        if (!window.ethereum && !announced.size && !restoring) done();
+      }
+    }, 400);
+
     const cleanup = () => {
-      cleanupDetect();
+      cancelled = true;
+      window.clearTimeout(cap);
+      window.clearInterval(poll);
+      window.removeEventListener(DISCONNECT_EVENT, onDisconnect);
+      window.removeEventListener("storage", onStorage);
       window.removeEventListener("eip6963:announceProvider", onLater);
+      window.removeEventListener("ethereum#initialized", onLater);
       window.removeEventListener("mandate:passkey-opened", onLater);
       window.removeEventListener(PROVIDER_EVENT, onLater);
       detach?.();
@@ -333,40 +382,48 @@ export function useWallet() {
     /*
       A wallet the kit connected on an earlier visit (a WalletConnect session
       on a phone, or an extension picked from the list) is brought back
-      quietly, and becomes the wallet this tab talks to; the injected
-      extension is not asked anything.
+      quietly, and becomes the wallet this tab talks to. If the kit cannot
+      bring it back within RESTORE_MS, the same wallet is asked the silent
+      way when this browser has it (an extension announces itself under the
+      id the kit stored), else the browser's own wallet, for the address
+      used last time only.
     */
-    const via = hasConnectedBefore() ? readVia() : null;
+    const via = again ? readVia() : null;
     if (via && KIT) {
-      void import("@/components/wallet/pick")
-        .then(({ restore }) => restore(via))
+      restoring = true;
+      window.dispatchEvent(new Event("eip6963:requestProvider"));
+      const giveUp = new Promise<null>((ok) => window.setTimeout(() => ok(null), RESTORE_MS));
+      void Promise.race([import("@/components/wallet/pick").then(({ restore }) => restore(via)), giveUp])
+        .catch(() => null)
         .then(async (r) => {
-          if (cancelled || !r) return;
-          setActiveProvider(r.provider);
-          attach(r.provider);
-          const list = (await r.provider.request({ method: "eth_accounts" })) as Address[];
-          if (list?.length) void refresh(list[0]);
-        })
-        .catch(() => undefined);
+          if (cancelled) return;
+          restoring = false;
+          if (r) {
+            setActiveProvider(r.provider);
+            attach(r.provider);
+            const list = (await r.provider.request({ method: "eth_accounts" }).catch(() => [])) as Address[];
+            if (list?.length) return void refresh(list[0]);
+          }
+          // The same extension, announced under the id the kit stored: chosen again, and asked through onLater.
+          const same = announced.get(via) ?? null;
+          if (same) return setActiveProvider(same);
+          const provider = activeProvider();
+          if (!provider) return done();
+          attach(provider);
+          askAccounts(provider, true);
+        });
       return cleanup;
     }
 
+    window.dispatchEvent(new Event("eip6963:requestProvider"));
     const provider = activeProvider();
     if (!provider) {
-      setState((s) => ({ ...s, available: KIT }));
+      setState((s) => ({ ...s, available: KIT || s.available }));
       return cleanup;
     }
     setState((s) => ({ ...s, available: true }));
-    if (hasConnectedBefore()) {
-      provider
-        .request({ method: "eth_accounts" })
-        .then((accounts) => {
-          const list = accounts as Address[];
-          if (list?.length) void refresh(list[0]);
-        })
-        .catch(() => undefined);
-    }
     attach(provider);
+    askAccounts(provider, false);
     return cleanup;
   }, [refresh]);
 
@@ -466,7 +523,7 @@ export function useWallet() {
     setActiveProvider(null);
   }, []);
 
-  return { ...state, connect, connectError, switchChain, refresh, disconnect };
+  return { ...state, reconnecting, connect, connectError, switchChain, refresh, disconnect };
 }
 
 /**

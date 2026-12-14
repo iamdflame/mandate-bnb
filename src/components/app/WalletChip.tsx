@@ -41,8 +41,9 @@ export default function WalletChip() {
     };
   }, []);
 
-  if (id.phase === "checking") {
-    return <span className="ap-skel" style={{ width: 132, height: 38, borderRadius: 999 }} aria-label="Reading your wallet" />;
+  // Nobody known yet while a wallet answers: a placeholder the size of the chip. Someone known keeps their chip, marked reconnecting.
+  if (id.phase === "checking" && !id.address) {
+    return <span className="ap-skel" style={{ width: 132, height: 38, borderRadius: 999 }} aria-label="Reconnecting your wallet" />;
   }
 
   if (!id.address) {
@@ -69,18 +70,25 @@ export default function WalletChip() {
     }
   };
   const demo = address.toLowerCase() === DEMO_ADDRESS.toLowerCase();
+  // A wallet remembered from an earlier visit: being brought back, or not connected in this tab (it answered nothing).
+  const reconnecting = id.kind === "wallet" && !id.canSign && id.phase === "checking";
+  const away = id.kind === "wallet" && !id.canSign && !reconnecting;
   const wrongChain = id.kind !== "watch" && id.wallet?.address && id.wallet.chainId !== null && id.wallet.chainId !== marketChain.id;
 
   return (
     <details className="ap-chip" ref={ref}>
-      <summary aria-label={demo ? `Watching our demo account, ${address}` : `${KIND_WORD[id.kind]} ${address}`}>
-        <span className="ap-chip__dot" data-kind={demo ? "demo" : id.kind} aria-hidden="true" />
+      <summary aria-label={demo ? `Watching our demo account, ${address}` : reconnecting ? `Reconnecting ${address}` : away ? `Not connected in this tab, ${address}` : `${KIND_WORD[id.kind]} ${address}`}>
+        {reconnecting ? (
+          <span className="ap-chip__spin" aria-hidden="true" />
+        ) : (
+          <span className="ap-chip__dot" data-kind={demo ? "demo" : away ? "away" : id.kind} aria-hidden="true" />
+        )}
         {/* Our demo account is one unmistakable state: named, never shown as if it were the visitor's own wallet. */}
         {demo ? <span>Demo account</span> : <span className="k-mono">{shortAddress(address)}</span>}
       </summary>
       <div className="ap-chip__panel" role="dialog" aria-label="Your wallet">
         <p className="ap-chip__row">
-          <span>{demo ? "Our demo account, view only" : KIND_WORD[id.kind]}</span>
+          <span>{demo ? "Our demo account, view only" : reconnecting ? "Reconnecting" : away ? "Not connected in this tab" : KIND_WORD[id.kind]}</span>
           <span>{marketChain.name}</span>
         </p>
         <p className="ap-chip__addr">
@@ -89,12 +97,19 @@ export default function WalletChip() {
         {id.kind !== "watch" && id.wallet?.address ? <p className="ap-chip__row"><span>Balance</span><span className="ap-val">{id.wallet.balanceWei === null ? "not read" : bnbText(id.wallet.balanceWei)}</span></p> : null}
         {id.kind === "watch" ? (
           <p className="ap-src">View only. To act for this wallet, connect it.</p>
-        ) : id.kind === "wallet" && !id.canSign ? (
+        ) : reconnecting ? (
+          <p className="ap-src">Bringing back the wallet you connected last time. Everything shows meanwhile.</p>
+        ) : away ? (
           <>
-            <p className="ap-src">Your wallet has not answered in this tab yet. Everything shows; acting asks it again.</p>
+            <p className="ap-src">Everything shows. To act, connect it again.</p>
             <button type="button" className="k-btn k-btn--primary k-btn--block" onClick={() => void id.wallet.connect().catch(() => undefined)}>
-              Reconnect
+              Connect
             </button>
+            {id.wallet?.connectError ? (
+              <p className="ap-src" role="alert">
+                {id.wallet.connectError}
+              </p>
+            ) : null}
           </>
         ) : !id.canSign ? (
           <p className="ap-src">View only until you unlock it with its passkey, which you are asked for when you act.</p>

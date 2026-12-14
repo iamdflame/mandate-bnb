@@ -4,6 +4,8 @@ import { snapshotAction, snapshotTurns } from "@/lib/lab/fixture";
 import { houseAgentsOf, type HireIn, type YourAgent } from "@/lib/view/yours";
 import { accountOf, agentsOn, eventOfHire, eventsOf, pointOf, poolOf, positionAmounts, shortAmount, timelapse, venusOf, type CheckIn } from "@/lib/core/wallet";
 import { bnbAtTick } from "@/lib/scenes/inputs";
+import { mergeChecks, ownedWallets, type WalletCheck } from "@/lib/core/checks";
+import type { LeashIn } from "@/lib/view/yours";
 
 /** The demo account's chain check, as /api/v1/diagnose answered it at 22:00 UTC, 13 Dec 2026. */
 const CHECK = (checkEnvelope as unknown as { data: CheckIn }).data;
@@ -190,6 +192,10 @@ describe("a hire", () => {
   it("is left out when its time is not on record", () => {
     expect(eventOfHire({ ref: "hire.1", name: "x", job: null }, { ...hire, at: null })).toBeNull();
   });
+  it("names a token recorded by its contract address by its symbol (the founder's Guard-1 job in $U, 14 Dec)", () => {
+    const e = eventOfHire({ ref: "hire.344123", name: "Guard-1", job: "guard" }, { ...hire, kind: "escrow-job", amount: "10000000000000000", asset: "0xcE24439F2D9C6a2289F741120FE202248B666666" })!;
+    expect(e.amount).toEqual({ value: "0.01", token: "$U" });
+  });
 });
 
 describe("shortAmount", () => {
@@ -197,5 +203,95 @@ describe("shortAmount", () => {
     expect(shortAmount("0.064775720916622458")).toBe("0.0648");
     expect(shortAmount("1.23456")).toBe("1.23");
     expect(shortAmount("0")).toBe("0");
+  });
+});
+
+/*
+  The founder's desk on 14 Dec: their own wallet held $0.73 idle, and Yield-1,
+  on its leash, supplied 0.999 USDT to Venus from the passkey wallet they own.
+  The desk read only the first wallet, and the supply (not entered as
+  collateral) was read as nothing: "loan not read" and a dollar short.
+*/
+describe("the person's wallets, read as one", () => {
+  const ME = "0xf910fc2fd395128a894e9754be56479f05b54121";
+  const AGENT = "0x9acce706b1e6f286b8d2b533f1ec5848b3746f09";
+  const own: WalletCheck = {
+    blockNumber: "139300000",
+    venus: { active: false, collateralUsd: 0, borrowUsd: 0, healthFactor: null, liquidityUsd: 0, shortfallUsd: 0, markets: [], suppliedUsd: 0, supplies: [] },
+    positions: [],
+    idle: { holdings: [{ symbol: "BNB", amount: 0.001, usd: 0.6 }, { symbol: "USDT", amount: 0.13, usd: 0.13 }], totalUsd: 0.73, bnbUsd: 600 },
+    unread: [],
+  };
+  const agentWallet: WalletCheck = {
+    blockNumber: "139300002",
+    venus: { active: true, collateralUsd: 0, borrowUsd: 0, healthFactor: null, liquidityUsd: 0, shortfallUsd: 0, markets: [], suppliedUsd: 0.999193, supplies: [{ vToken: "0xfD5840Cd36d94D7229439859C0112a4185BC0255", symbol: "USDT", suppliedUsd: 0.999193 }] },
+    positions: [],
+    idle: { holdings: [{ symbol: "USDT", amount: 0.000807, usd: 0.000807 }], totalUsd: 0.000807, bnbUsd: 600 },
+    unread: [],
+  };
+  const leash = (over: Partial<LeashIn>): LeashIn => ({ id: "1", wallet: AGENT, slug: "yield-1", owner: ME, dailyUsdt: "1", expiry: 0, grantedAt: "2026-12-12T10:00:00Z", revokedAt: null, agent: "Yield-1", runs: [], ...over });
+  const at = "2026-12-14T09:00:00.000Z";
+
+  it("counts a supply that is not collateral, on its own wallet", () => {
+    const a = accountOf(agentWallet)!;
+    expect(a.suppliedUsd).toBeCloseTo(0.999193, 6);
+    expect(a.valueUsd!).toBeCloseTo(0.999193 + 0.000807, 6);
+    expect(venusOf(agentWallet)).toEqual({ hf: null, collateralUsd: 0, borrowUsd: 0, suppliedUsd: 0.999193 });
+  });
+
+  it("finds the passkey wallets the person owns through their leashes, each once", () => {
+    expect(ownedWallets([leash({}), leash({ id: "2", slug: "guard-1", agent: "Guard-1" })], ME)).toEqual([{ address: AGENT, label: "Passkey wallet", who: ["Yield-1", "Guard-1"] }]);
+    // A leash on their own wallet, or one someone else granted, is not another wallet of theirs.
+    expect(ownedWallets([leash({ wallet: ME })], ME)).toEqual([]);
+    expect(ownedWallets([leash({ owner: "0x1111111111111111111111111111111111111111" })], ME)).toEqual([]);
+  });
+
+  it("adds both wallets into one account, and says which they are", () => {
+    const m = mergeChecks({ state: "ok", data: own, at }, "Your wallet", [{ address: AGENT, label: "Passkey wallet", who: ["Yield-1"], read: { state: "ok", data: agentWallet, at } }], ME);
+    expect(m.state).toBe("ok");
+    const c = (m as { data: WalletCheck }).data;
+    const a = accountOf(c)!;
+    expect(a.valueUsd!).toBeCloseTo(0.73 + 0.000807 + 0.999193, 6);
+    expect(a.suppliedUsd).toBeCloseTo(0.999193, 6);
+    expect(c.venus!.healthFactor).toBeNull();
+    expect(c.idle!.holdings.find((h) => h.symbol === "USDT")!.amount).toBeCloseTo(0.130807, 6);
+    expect(c.blockNumber).toBe("139300002");
+    expect(a.wallets.map((w) => [w.label, w.state, w.who])).toEqual([
+      ["Your wallet", "ok", []],
+      ["Passkey wallet", "ok", ["Yield-1"]],
+    ]);
+  });
+
+  it("keeps the total a hole while a wallet is still coming or did not answer", () => {
+    const loading = mergeChecks({ state: "ok", data: own, at }, "Your wallet", [{ address: AGENT, label: "Passkey wallet", who: ["Yield-1"], read: { state: "loading" } }], ME);
+    const a = accountOf((loading as { data: WalletCheck }).data)!;
+    expect(a.valueUsd).toBeNull();
+    expect(a.reading).toBe(true);
+    const failed = mergeChecks({ state: "ok", data: own, at }, "Your wallet", [{ address: AGENT, label: "Passkey wallet", who: ["Yield-1"], read: { state: "unread", why: "It answered 502." } }], ME);
+    const b = accountOf((failed as { data: WalletCheck }).data)!;
+    expect(b.valueUsd).toBeNull();
+    expect(b.reading).toBe(false);
+    expect(b.unread).toContain("passkey wallet");
+  });
+
+  it("leaves supply that Venus did not report as not read, never as none", () => {
+    const a = accountOf({ ...agentWallet, venus: { ...agentWallet.venus!, suppliedUsd: undefined }, unread: ["Venus supply"] })!;
+    expect(a.suppliedUsd).toBeNull();
+    expect(a.valueUsd).toBeNull();
+  });
+
+  it("reads Venus markets entered but not priced as not read, never as $0", () => {
+    const a = accountOf({ ...own, venus: { active: true } })!;
+    expect(a.collateralUsd).toBeNull();
+    expect(a.valueUsd).toBeNull();
+  });
+
+  it("watches the loan closest to liquidation when both wallets borrow", () => {
+    const loan = (hf: number): WalletCheck => ({ ...own, venus: { active: true, collateralUsd: 4, borrowUsd: 1, healthFactor: hf, suppliedUsd: 0 } });
+    const m = mergeChecks({ state: "ok", data: loan(3.2), at }, "Your wallet", [{ address: AGENT, label: "Passkey wallet", who: ["Guard-1"], read: { state: "ok", data: loan(1.4), at } }], ME);
+    const v = (m as { data: WalletCheck }).data.venus!;
+    expect(v.healthFactor).toBe(1.4);
+    expect(v.borrowUsd).toBe(2);
+    expect(v.collateralUsd).toBe(8);
   });
 });

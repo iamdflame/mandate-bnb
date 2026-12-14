@@ -9,23 +9,19 @@ import { BEAT_MS, beatOf, type CrewBeat, type CrewRun } from "@/lib/live/crew";
 import { useWalletLive, type WalletLiveStatus } from "@/lib/live/useWalletLive";
 import type { AgentSession } from "@/lib/view/altana";
 import { bnbOfRun } from "@/components/scenes/Watch";
+import { mergeChecks, ownedWallets, type OwnedWallet, type WalletCheck } from "@/lib/core/checks";
 
 /** One source's reading: still coming, read, or not read (and why). An unread source is never shown as nothing. */
 export type Read<T> = { state: "loading" } | { state: "ok"; data: T; at: string } | { state: "unread"; why: string };
 
-/** The wallet check, as GET /api/v1/diagnose/{address} serves it (what the app reads of it). */
-export interface WalletCheck {
-  blockNumber: string | null;
-  venus: { healthFactor?: number | null; collateralUsd?: number; borrowUsd?: number; liquidityUsd?: number; shortfallUsd?: number; markets?: { symbol: string; collateralUsd: number; borrowUsd: number; collateralFactor: number; liquidationThreshold?: number }[]; active?: boolean } | null;
-  positions: { tokenId: string; symbol0: string | null; symbol1: string | null; fee: number; tickLower: number; tickUpper: number; tick: number | null; inRange: boolean | null; ticksOut: number; closed: boolean; decimals0?: number | null; decimals1?: number | null }[];
-  idle: { holdings: { symbol: string; amount: number; usd: number }[]; totalUsd: number; bnbUsd: number } | null;
-  unread: string[];
-}
+/** The wallet check, as GET /api/v1/diagnose/{address} serves it (what the app reads of it): lib/core/checks. */
+export type { WalletCheck, CheckWallet } from "@/lib/core/checks";
 
 export interface AppData {
   address: string | null;
   leashes: Read<LeashIn[]>;
   hires: Read<HireIn[]>;
+  /** The person's money, read from the chain: their own wallet, with every passkey wallet an agent of theirs works on added in (lib/core/checks). */
   check: Read<WalletCheck>;
   agents: YourAgent[];
   needs: NeedItem[];
@@ -94,6 +90,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [leashes, setLeashes] = useState<Read<LeashIn[]>>({ state: "loading" });
   const [hires, setHires] = useState<Read<HireIn[]>>({ state: "loading" });
   const [check, setCheck] = useState<Read<WalletCheck>>({ state: "loading" });
+  // Their other wallets (an agent's passkey wallet they own), and each one's check, by address.
+  const [owned, setOwned] = useState<OwnedWallet[]>([]);
+  const [ownedChecks, setOwnedChecks] = useState<Record<string, Read<WalletCheck>>>({});
   const [refunds, setRefunds] = useState<RefundDue[]>([]);
   const [now, setNow] = useState(() => Date.now());
   const [tick, setTick] = useState(0);
@@ -146,6 +145,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       setLeashes({ state: "loading" });
       setHires({ state: "loading" });
       setCheck({ state: "loading" });
+      setOwned([]);
+      setOwnedChecks({});
       setRefunds([]);
       setHouse(null);
       setSessions(null);
@@ -154,7 +155,16 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setNow(Date.now());
     // Lowercase: the API checks a mixed-case address against its checksum, and a pasted one may not carry it.
     const a = address.toLowerCase();
-    void getJson(`/api/leash?address=${a}`, (d) => (d as { leashes: LeashIn[] }).leashes ?? []).then((r) => !gone && setLeashes(r));
+    void getJson(`/api/leash?address=${a}`, (d) => (d as { leashes: LeashIn[] }).leashes ?? []).then((r) => {
+      if (gone) return;
+      setLeashes(r);
+      if (r.state !== "ok") return;
+      // An agent on their leash may work on a passkey wallet they own: its money is theirs, read with their own.
+      const others = ownedWallets(r.data, a, CREW_NAMES);
+      setOwned(others);
+      setOwnedChecks((was) => Object.fromEntries(others.map((o) => [o.address, was[o.address] ?? ({ state: "loading" } as const)])));
+      for (const o of others) void getJson(`/api/v1/diagnose/${o.address}`, (d) => d as WalletCheck).then((x) => !gone && setOwnedChecks((was) => ({ ...was, [o.address]: x })));
+    });
     // A team wallet's hires are our own tests of hiring (our agents hired by our wallet): never shown as the person's own demand.
     void getJson(`/api/v1/wallets/${a}/hires`, (d) => d as { hires?: HireIn[]; team?: boolean }).then((r) => {
       if (gone) return;
@@ -224,7 +234,13 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     };
   }, [refresh]);
 
+  const merged = useMemo(
+    () => (address ? mergeChecks(check, id.kind === "watch" ? "This wallet" : "Your wallet", owned.map((o) => ({ ...o, read: ownedChecks[o.address] ?? { state: "loading" } })), address) : check),
+    [address, check, owned, ownedChecks, id.kind],
+  );
+
   const value = useMemo<AppData>(() => {
+    const check = merged;
     const ls = leashes.state === "ok" ? leashes.data : [];
     const hs = hires.state === "ok" ? hires.data : [];
     const hl = house?.state === "ok" ? house.data : [];
@@ -251,7 +267,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       demo,
       refresh,
     };
-  }, [address, leashes, hires, check, refunds, now, live, houseLive, beats, house, sessions, testHires, demo, refresh]);
+  }, [address, leashes, hires, merged, refunds, now, live, houseLive, beats, house, sessions, testHires, demo, refresh]);
 
   return (
     <Ctx.Provider value={address ? value : { ...EMPTY, refresh }}>
@@ -260,6 +276,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     </Ctx.Provider>
   );
 }
+
+const CREW_NAMES: Record<string, string> = Object.fromEntries(HOUSE_CREW.map((c) => [c.slug, c.name]));
 
 /** GET /api/v1/agents/{slug}/runs, as the app reads it. */
 interface HouseRuns {

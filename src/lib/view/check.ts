@@ -101,9 +101,10 @@ export function nothingFound(d: Pick<Diagnosis, "kind" | "positions" | "venus" |
  * its collateral, and the debt against it. Null when either was not read,
  * because an unread figure is not zero.
  */
-export function loanMoney(v: Pick<VenusReading, "collateralUsd" | "borrowUsd"> | null | undefined): { lead: string; rest: string } | null {
+export function loanMoney(v: Pick<VenusReading, "collateralUsd" | "borrowUsd" | "suppliedUsd"> | null | undefined): { lead: string; rest: string } | null {
   if (!v || typeof v.collateralUsd !== "number" || typeof v.borrowUsd !== "number") return null;
-  if (v.borrowUsd <= 0) return { lead: moneyText(v.collateralUsd), rest: "supplied, with no debt against it" };
+  // Supply outside the collateral markets is the account's money on Venus too.
+  if (v.borrowUsd <= 0) return { lead: moneyText(v.collateralUsd + (v.suppliedUsd ?? 0)), rest: "supplied, with no debt against it" };
   return { lead: moneyText(v.collateralUsd), rest: `of collateral against ${moneyText(v.borrowUsd)} of debt` };
 }
 

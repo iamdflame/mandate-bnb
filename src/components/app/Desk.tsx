@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Check, Eye, Lock, Play } from "lucide-react";
+import { ArrowRight, Check, Eye, Play } from "lucide-react";
 import Agent from "@/components/characters/Agent";
 import { FOUNDERS } from "@/components/builders/house";
 import { useIdentity } from "@/lib/identity/useIdentity";
@@ -43,25 +43,24 @@ function headline(data: AppData, now: number | null, kind: string): { title: str
   return { title: "Nothing needs you", lede: duty || "No agent is acting on your wallet right now. The agents you hired work one hire at a time." };
 }
 
+/*
+  A note only where the desk is not the visitor's own: watching a wallet, or
+  our demo account (Aave's read-only mode says the same). Their own wallet
+  reconnecting, or not connected in this tab, is said on the wallet chip,
+  as Uniswap does, and an action that needs a signature asks for it itself:
+  a banner on every visit read as something broken (14 Dec).
+*/
 function ViewOnly() {
   const id = useIdentity();
   const { demo } = useAppData();
-  if (id.canSign || !id.address) return null;
+  if (id.canSign || !id.address || (!demo && id.kind !== "watch")) return null;
   return (
     <p className="ap-viewonly" role="note" data-demo={demo ? "" : undefined}>
-      {id.kind === "watch" ? <Eye size={16} aria-hidden="true" /> : <Lock size={16} aria-hidden="true" />}
-      <span>
-        {demo
-          ? "Our demo account: our agents at work on our own wallet."
-          : id.kind === "watch"
-            ? "View only: you are watching this wallet. To act for it, connect it."
-            : id.kind === "wallet"
-              ? "Your wallet has not answered in this tab yet: everything shows, and acting asks it again."
-              : "View only until you unlock your passkey wallet; you are asked for it when you act."}
-      </span>
-      {(id.kind === "watch" || id.kind === "wallet") && id.wallet?.available ? (
+      <Eye size={16} aria-hidden="true" />
+      <span>{demo ? "Our demo account: our agents at work on our own wallet." : "View only: you are watching this wallet. To act for it, connect it."}</span>
+      {id.wallet?.available ? (
         <button type="button" className="k-btn k-btn--sm" onClick={() => void id.wallet.connect().catch(() => undefined)}>
-          {demo ? "Connect yours" : id.kind === "wallet" ? "Reconnect" : "Connect"}
+          {demo ? "Connect yours" : "Connect"}
         </button>
       ) : null}
     </p>

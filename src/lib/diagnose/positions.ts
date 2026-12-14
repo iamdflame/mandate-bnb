@@ -52,7 +52,9 @@ const ERC20 = parseAbi([
 const VENUS = parseAbi([
   "function getAccountLiquidity(address) view returns (uint256 errorCode, uint256 liquidity, uint256 shortfall)",
   "function getAssetsIn(address) view returns (address[])",
+  "function getAllMarkets() view returns (address[])",
 ]);
+const VBALANCE = parseAbi(["function balanceOf(address) view returns (uint256)"]);
 
 // Ranked fallback over every configured provider: a dead node costs one
 // failed call, not the page.
@@ -309,6 +311,16 @@ export interface VenusReading {
    * debt, which is not the same as "healthy" and is not printed as a number.
    */
   healthFactor?: number | null;
+  /**
+   * Supplied to markets the account has not entered as collateral: it earns
+   * and it is the account's money, but nothing is borrowed against it.
+   * Yield-1 supplies this way, so a wallet it works for showed its supply as
+   * nothing at all until 14 Dec ("loan not read", and the account value a
+   * dollar short). Absent when this part could not be read, which is never
+   * the same as none.
+   */
+  supplies?: VenusSupply[];
+  suppliedUsd?: number;
   /** Spare borrowing capacity, in USD with 18 decimals. */
   liquidityUsd: number;
   /** How far underwater. Non-zero means already liquidatable. */
@@ -316,6 +328,51 @@ export interface VenusReading {
   assetsIn: number;
   /** True only when the account actually has a Venus position. */
   active: boolean;
+}
+
+export interface VenusSupply {
+  vToken: Address;
+  /** The underlying's symbol (vUSDT reads as USDT). */
+  symbol: string;
+  suppliedUsd: number;
+}
+
+/** Every market of the core pool; they change rarely, so the list is kept an hour. */
+let allMarkets: { at: number; list: readonly Address[] } | null = null;
+async function marketsOfPool(): Promise<readonly Address[]> {
+  if (allMarkets && Date.now() - allMarkets.at < 3_600_000) return allMarkets.list;
+  const list = (await client.readContract({ address: COMPTROLLER, abi: VENUS, functionName: "getAllMarkets" })) as readonly Address[];
+  allMarkets = { at: Date.now(), list };
+  return list;
+}
+
+/**
+ * What the wallet supplied to markets it has not entered, priced by Venus's
+ * own oracle like the collateral is. One multicall finds which of the pool's
+ * markets hold a balance; only those are priced. Throws when any balance
+ * could not be read, so a partial answer is never shown as the whole.
+ */
+async function readSupplies(wallet: Address, entered: readonly Address[]): Promise<VenusSupply[]> {
+  const skip = new Set(entered.map((a) => a.toLowerCase()));
+  const markets = (await marketsOfPool()).filter((m) => !skip.has(m.toLowerCase()));
+  if (!markets.length) return [];
+  const res = await aggregate(markets.map((m) => ({ target: m, allowFailure: true, callData: encodeFunctionData({ abi: VBALANCE, functionName: "balanceOf", args: [wallet] }) })));
+  if (res.some((r) => !r.success)) throw new Error("a Venus market did not answer");
+  const held = markets.filter((_, i) => (decodeAbiParameters([{ type: "uint256" }], res[i]!.returnData)[0] as bigint) > 0n);
+  if (!held.length) return [];
+  const oracle = (await client.readContract({ address: COMPTROLLER, abi: COMPTROLLER_DETAIL, functionName: "oracle" })) as Address;
+  return Promise.all(
+    held.map(async (vToken) => {
+      const [snap, symbol, price] = await Promise.all([
+        client.readContract({ address: vToken, abi: VTOKEN, functionName: "getAccountSnapshot", args: [wallet] }) as Promise<readonly [bigint, bigint, bigint, bigint]>,
+        client.readContract({ address: vToken, abi: VTOKEN, functionName: "symbol" }).catch(() => "vToken") as Promise<string>,
+        client.readContract({ address: oracle, abi: ORACLE, functionName: "getUnderlyingPrice", args: [vToken] }) as Promise<bigint>,
+      ]);
+      const [, vBalance, , exchangeRate] = snap;
+      const underlying = (vBalance * exchangeRate) / 10n ** 18n;
+      return { vToken, symbol: symbol.replace(/^v(?=[A-Z])/, ""), suppliedUsd: Number((underlying * price) / 10n ** 30n) / 1e6 };
+    }),
+  );
 }
 
 export async function readVenus(wallet: Address): Promise<VenusReading | null> {
@@ -334,14 +391,18 @@ export async function readVenus(wallet: Address): Promise<VenusReading | null> {
         args: [wallet],
       }) as Promise<readonly Address[]>,
     ]);
+    // Not read is left absent (the fields below stay unset), never written as none.
+    const supplies = await readSupplies(wallet, assets).catch(() => null);
     const base: VenusReading = {
       error: liq[0],
       liquidityUsd: Number(liq[1]) / 1e18,
       shortfallUsd: Number(liq[2]) / 1e18,
       assetsIn: assets.length,
-      active: assets.length > 0,
+      active: assets.length > 0 || (supplies?.length ?? 0) > 0,
+      ...(supplies ? { supplies, suppliedUsd: supplies.reduce((t, s) => t + s.suppliedUsd, 0) } : {}),
     };
-    if (!assets.length) return base;
+    // No market entered: nothing is collateral and nothing can be borrowed, read as such.
+    if (!assets.length) return { ...base, markets: [], collateralUsd: 0, borrowUsd: 0, healthFactor: null };
     const detail = await readVenusMarkets(wallet, assets).catch(() => null);
     return detail ? { ...base, ...detail } : base;
   } catch {

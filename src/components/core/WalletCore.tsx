@@ -323,7 +323,7 @@ export default function WalletCore({ title, focus }: { title: string; focus?: st
         return last.lo !== undefined ? { lo: last.lo, hi: last.hi! } : null;
       })() : null;
       return {
-        venus: venus || g ? { hf: g ? g.v : (venus?.hf ?? null), trigger: guard?.line?.value ?? null, collateralUsd: venus?.collateralUsd ?? null, borrowUsd: venus?.borrowUsd ?? null } : null,
+        venus: venus || g ? { hf: g ? g.v : (venus?.hf ?? null), trigger: guard?.line?.value ?? null, collateralUsd: venus?.collateralUsd ?? null, borrowUsd: venus?.borrowUsd ?? null, suppliedUsd: venus?.suppliedUsd ?? null } : null,
         pool: pool || r ? { price: r ? r.v : (pool?.price ?? null), managed: managedNow, others: (pool?.positions ?? []).filter((p) => !managedNow || Math.abs(p.lo - managedNow.lo) > 1e-6).map((p) => ({ lo: p.lo, hi: p.hi })) } : null,
       };
     },
@@ -535,15 +535,22 @@ export default function WalletCore({ title, focus }: { title: string; focus?: st
           {/* the wallet */}
           <div className="wc-vault" style={{ left: pct(layout.vault.x, layout.w), top: pct(layout.vault.y, layout.h) }}>
             <span className="wc-vault__k">{data.demo ? "Our demo account" : "Account value"}</span>
-            <span className="wc-vault__v">{account?.valueUsd != null ? <Val>{moneyText(account.valueUsd)}</Val> : <span className="wc-dim">{data.check.state === "loading" ? "Reading" : "Not read"}</span>}</span>
-            {account?.block ? <span className="wc-vault__s">block {Number(account.block).toLocaleString("en-GB")}</span> : null}
+            <span className="wc-vault__v">{account?.valueUsd != null ? <Val>{moneyText(account.valueUsd)}</Val> : <span className="wc-dim">{data.check.state === "loading" || account?.reading ? "Reading" : "Not read"}</span>}</span>
+            {account && account.wallets.length > 1 ? (
+              <span className="wc-vault__s">across {account.wallets.length} wallets</span>
+            ) : account?.block ? (
+              <span className="wc-vault__s">block {Number(account.block).toLocaleString("en-GB")}</span>
+            ) : null}
           </div>
 
           {/* the places */}
           {layout.nodes.venus ? (
             <div className="wc-dial" style={{ left: pct(layout.nodes.venus.x, layout.w), top: pct(layout.nodes.venus.y, layout.h) }}>
-              <span className="wc-dial__k">{g.venus?.hf != null ? "health" : "loan"}</span>
-              <span className="wc-dial__v">{g.venus?.hf != null ? g.venus.hf.toFixed(2) : g.venus ? "none" : "not read"}</span>
+              {/* A loan shows its health; with none, what is supplied (Yield-1 supplies without borrowing); unread says so. */}
+              <span className="wc-dial__k">{g.venus?.hf != null ? "health" : g.venus?.suppliedUsd ? "supplied" : "loan"}</span>
+              <span className="wc-dial__v">
+                {g.venus?.hf != null ? g.venus.hf.toFixed(2) : g.venus?.suppliedUsd ? <Val>{moneyText(g.venus.suppliedUsd)}</Val> : g.venus ? "none" : data.check.state === "loading" ? "reading" : "not read"}
+              </span>
             </div>
           ) : null}
           {layout.nodes.pool ? (
@@ -556,9 +563,13 @@ export default function WalletCore({ title, focus }: { title: string; focus?: st
             <div className="wc-node" style={{ left: pct(layout.nodes.venus.x, layout.w), top: pct(layout.nodes.venus.y + layout.nodes.venus.r + (layout.phone ? 22 : 30), layout.h) }}>
               <b>Venus</b>
               {!layout.phone && g.venus?.collateralUsd != null ? (
-                <span className="wc-dim">
-                  in <Val>{money(g.venus.collateralUsd)}</Val> owed <Val>{money(g.venus.borrowUsd)}</Val>
-                </span>
+                g.venus.borrowUsd ? (
+                  <span className="wc-dim">
+                    in <Val>{money(g.venus.collateralUsd + (g.venus.suppliedUsd ?? 0))}</Val> owed <Val>{money(g.venus.borrowUsd)}</Val>
+                  </span>
+                ) : g.venus.suppliedUsd ? (
+                  <span className="wc-dim">earning, no loan</span>
+                ) : null
               ) : null}
               {!layout.phone && g.venus?.trigger != null ? <span className="wc-amber">Guard acts under {g.venus.trigger.toFixed(2)}</span> : null}
             </div>
@@ -731,16 +742,17 @@ function AccountCard({ data }: { data: ReturnType<typeof useAppData> }) {
       </section>
     );
   }
+  const onVenus = a.collateralUsd === null || a.suppliedUsd === null ? null : a.collateralUsd + a.suppliedUsd;
   const parts = [
-    { k: "In the wallet", v: a.idleUsd, c: SEAL },
-    { k: "On Venus", v: a.collateralUsd, c: "#d7e2e4" },
+    { k: a.wallets.length > 1 ? "In the wallets" : "In the wallet", v: a.idleUsd, c: SEAL },
+    { k: "On Venus", v: onVenus, c: "#d7e2e4" },
     { k: "In PancakeSwap positions", v: a.poolUsd, c: COLOR.range },
   ];
   const gross = parts.reduce((s, p) => s + (p.v ?? 0), 0);
   return (
     <section className="wc-card wc-acct" aria-label="The money">
       <p className="wc-card__k">{data.demo ? "Our demo account" : "Account value"}</p>
-      <p className="wc-big">{a.valueUsd != null ? <Val>{moneyText(a.valueUsd)}</Val> : <span className="wc-dim">Part not read</span>}</p>
+      <p className="wc-big">{a.valueUsd != null ? <Val>{moneyText(a.valueUsd)}</Val> : <span className="wc-dim">{a.reading ? "Reading" : "Part not read"}</span>}</p>
       {gross > 0 ? (
         <div className="wc-bar2" role="img" aria-label={parts.map((p) => `${p.k}: ${p.v === null ? "not read" : moneyText(p.v)}`).join(", ")}>
           {parts.map((p) => (p.v ? <i key={p.k} style={{ flexGrow: p.v, background: p.c }} /> : null))}
@@ -764,6 +776,16 @@ function AccountCard({ data }: { data: ReturnType<typeof useAppData> }) {
           <dd className="wc-num">{a.borrowUsd === null ? <span className="wc-dim">Not read</span> : <Val>{a.borrowUsd ? `minus ${moneyText(a.borrowUsd)}` : "$0.00"}</Val>}</dd>
         </div>
       </dl>
+      {a.wallets.length > 1 ? (
+        <ul className="wc-wallets" role="list" aria-label="Your wallets in this total">
+          {a.wallets.map((w) => (
+            <li key={w.address}>
+              <b>{w.label}</b> <span className="wc-mono">{`${w.address.slice(0, 6)}…${w.address.slice(-4)}`}</span>
+              {w.state !== "ok" || w.who.length ? <span className="wc-dim">{w.state === "loading" ? "reading" : w.state === "unread" ? "not read" : `${w.who.join(" and ")} works here`}</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {a.holdings.length ? (
         <ul className="wc-hold" role="list" aria-label="In the wallet">
           {a.holdings.map((h) => (

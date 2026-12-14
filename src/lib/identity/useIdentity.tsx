@@ -10,8 +10,9 @@ export type AppWallet = ReturnType<typeof useWallet>;
 
 export interface AppIdentity extends Identity {
   /**
-   * checking: a returning person whose wallet has not answered yet; the app
-   * shows skeletons, never a logged-out gate. ready: the answer is in.
+   * checking: a returning person whose wallet is being brought back (lib/chain
+   * wallet `reconnecting`); the app shows their remembered address with
+   * "Reconnecting", never a logged-out gate or a banner. ready: the answer is in.
    */
   phase: "checking" | "ready";
   /** The one wallet reading the whole app shares (each useWallet call holds its own state). */
@@ -19,9 +20,6 @@ export interface AppIdentity extends Identity {
 }
 
 const Ctx = createContext<AppIdentity | null>(null);
-
-/** How long a remembered wallet is given to answer before the app stops waiting for it. */
-const SETTLE_MS = 15_000;
 
 /**
  * Reads the wallet once for the whole app and resolves who is using it
@@ -39,11 +37,11 @@ export function IdentityProvider({ initial, children }: { initial: Identity; chi
     remembers. Until then (the server's render and the browser's first, which
     must match it) the hint cookie speaks, so someone watching a wallet sees
     their desk at once, not the welcome for a beat (13 Dec).
-    waiting: a wallet this browser connected before is given a few seconds to
-    answer; both start false so the first render is the server's.
+    It starts false so the first render is the server's. How long a
+    remembered wallet is waited for is the wallet's own reconnect
+    (lib/chain/wallet), which ends when it answers or gives up.
   */
   const [stored, setStored] = useState(false);
-  const [waiting, setWaiting] = useState(false);
 
   useEffect(() => {
     const read = () => {
@@ -58,20 +56,16 @@ export function IdentityProvider({ initial, children }: { initial: Identity; chi
     window.addEventListener("mandate:identity", read);
     window.addEventListener("mandate:passkey-opened", read);
     window.addEventListener("storage", read);
-    // A remembered wallet gets a few seconds to answer; after that the app stops waiting.
-    const again = hasConnectedBefore();
-    setWaiting(again);
-    const t = again ? window.setTimeout(() => setWaiting(false), SETTLE_MS) : 0;
     return () => {
       window.removeEventListener("mandate:identity", read);
       window.removeEventListener("mandate:passkey-opened", read);
       window.removeEventListener("storage", read);
-      window.clearTimeout(t);
     };
   }, []);
 
   const resolved = useMemo(() => resolveIdentity({ connected: wallet.address, passkey, watched, remembered: lastWallet }), [wallet.address, passkey, watched, lastWallet]);
-  const checking = waiting && !wallet.address;
+  // The server cannot know whether a remembered wallet will answer: a wallet hint renders as reconnecting until the browser has looked.
+  const checking = (!stored && initial.kind === "wallet") || (wallet.reconnecting && !wallet.address);
   const holding = (!stored || checking) && resolved.kind === "none";
   const id: Identity = useMemo(() => (holding ? { ...initial, canSign: false } : resolved), [holding, initial, resolved]);
 

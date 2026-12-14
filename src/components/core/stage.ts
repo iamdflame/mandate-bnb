@@ -156,7 +156,7 @@ export const PLAY_MS: Record<CoreEvent["kind"], number> = { look: 2600, would: 2
 
 export interface Gauge {
   /** Venus: the loan's health factor (null: no loan) and the trigger its guard acts under. */
-  venus: { hf: number | null; trigger: number | null; collateralUsd: number | null; borrowUsd: number | null } | null;
+  venus: { hf: number | null; trigger: number | null; collateralUsd: number | null; borrowUsd: number | null; suppliedUsd?: number | null } | null;
   /** The pool: BNB's price now, the range of the position our agent keeps, and the wallet's other positions. */
   pool: { price: number | null; managed: { lo: number; hi: number } | null; others: { lo: number; hi: number }[] } | null;
 }
