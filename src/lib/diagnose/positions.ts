@@ -486,6 +486,8 @@ const IDLE_TOKENS: { symbol: string; address: Address; stable: boolean }[] = [
   { symbol: "USDC", address: "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d", stable: true },
   { symbol: "USD1", address: "0x8d0D000Ee44948FC98c9B98A4FA4921476f08B0d", stable: true },
   { symbol: "FDUSD", address: "0xc5f0f7b66764F6ec8C8Dff7BA683102295E16409", stable: true },
+  // $U: the dollar escrowed jobs and per-call payments are paid in (lib/escrow/contracts ESCROW.paymentToken). Left out until 15 Dec, so a buyer's $U never showed in Funds.
+  { symbol: "$U", address: "0xcE24439F2D9C6a2289F741120FE202248B666666", stable: true },
   { symbol: "WBNB", address: "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", stable: false },
 ];
 const WBNB_USDT_POOL = "0x36696169C63e42cd08ce11f5deeBbCeBae652050" as const;
@@ -505,15 +507,17 @@ export interface IdleReading {
  * price (token0 is USDT, so the pool quotes WBNB per USDT and BNB's dollar
  * price is its inverse). Native BNB is counted whole; a small amount is
  * needed for gas and the page says so rather than subtracting a guess.
+ *
+ * A token whose balance could not be read makes the whole reading null: a
+ * total with a hole in it is a wrong figure, and a failed read was counted
+ * as 0 until 15 Dec.
  */
 export async function readIdle(wallet: Address): Promise<IdleReading | null> {
   try {
     const [native, slot, ...balances] = await Promise.all([
       client.getBalance({ address: wallet }),
       client.readContract({ address: WBNB_USDT_POOL, abi: POOL, functionName: "slot0" }) as Promise<readonly unknown[]>,
-      ...IDLE_TOKENS.map((t) =>
-        client.readContract({ address: t.address, abi: BALANCE, functionName: "balanceOf", args: [wallet] }).catch(() => 0n) as Promise<bigint>,
-      ),
+      ...IDLE_TOKENS.map((t) => client.readContract({ address: t.address, abi: BALANCE, functionName: "balanceOf", args: [wallet] }) as Promise<bigint>),
     ]);
     const sqrt = Number(slot[0] as bigint) / 2 ** 96;
     const bnbUsd = sqrt > 0 ? 1 / (sqrt * sqrt) : 0;

@@ -571,7 +571,7 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
     const usual = viaEscrow
       ? offer.escrow?.outside?.etaSeconds
         ? `About ${Math.max(1, Math.round(offer.escrow.outside.etaSeconds / 60))} min, as its seller quotes`
-        : `Within minutes. If it has not delivered in ${DELIVERY_SECONDS / 60} min, you take your money back`
+        : `Within minutes. If it has not delivered in ${DELIVERY_SECONDS / 60} min it cannot be paid, and you take your money back when the job expires, 7 days later`
       : (usualText(offer.usualMs ?? null)?.replace(/^usually/, "Usually") ?? "Not measured yet");
     const priceText = viaEscrow
       ? `${escrowUsd}, paid as ${escrowPrice}`

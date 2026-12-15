@@ -9,9 +9,10 @@
  * one step.
  */
 
-import { parseEther, parseUnits, type Address } from "viem";
+import { parseUnits, type Address } from "viem";
 import { USDT } from "@/lib/chain/leash";
 import { VUSDT } from "@/lib/chain/house";
+import { RELAY_PER_DAY } from "./relay-fee";
 
 export type LeashSlug = "yield-1" | "guard-1";
 
@@ -37,7 +38,7 @@ export const LEASH_POLICIES: Record<LeashSlug, LeashPolicy> = {
       { to: VUSDT, signature: "redeemUnderlying(uint256)", words: "Take this wallet's USDT back out of Venus, to this wallet" },
     ],
     approve: { token: USDT, spender: VUSDT },
-    nativePerDay: parseEther("0.0005"),
+    nativePerDay: RELAY_PER_DAY["yield-1"],
   },
   "guard-1": {
     slug: "guard-1",
@@ -45,7 +46,7 @@ export const LEASH_POLICIES: Record<LeashSlug, LeashPolicy> = {
     does: "Repays this wallet's own Venus USDT debt when its health factor falls near liquidation.",
     calls: [{ to: VUSDT, signature: "repayBorrow(uint256)", words: "Repay this wallet's own Venus USDT debt" }],
     approve: { token: USDT, spender: VUSDT },
-    nativePerDay: parseEther("0.0005"),
+    nativePerDay: RELAY_PER_DAY["guard-1"],
   },
 };
 

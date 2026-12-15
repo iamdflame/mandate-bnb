@@ -107,7 +107,7 @@ export function escrowSteps(agentName: string, price: string, withSwap: boolean,
     { key: "fund", label: `Put ${price} in escrow`, state: "todo" },
     { key: "work", label: `${agentName} is working`, state: "todo" },
     { key: "answer", label: "Answer delivered", state: "todo" },
-    { key: "payout", label: window ? `Paid out to ${agentName} ${window} after it delivers, unless you dispute` : `Paid out to ${agentName} after the dispute window, unless you dispute`, state: "todo" },
+    { key: "payout", label: window ? `Paid out to ${agentName} ${window} after it delivers` : `Paid out to ${agentName} when the dispute window closes`, state: "todo" },
     ...(withSwap ? [{ key: "swap", label: "Swap BNB for the $U it is short of, on PancakeSwap", state: "todo" as const, minor: true }] : []),
     ...CALLS.map((label, i) => ({ key: `s${i}`, label, state: "todo" as const, minor: true })),
   ];

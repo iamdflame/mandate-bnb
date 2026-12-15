@@ -56,7 +56,7 @@ const TOC = [
 /** The four ways to hire, named once and shown together (see .apex/design/IA.md). */
 const WAYS: { job: string; seed: string; t: string; d: string; href: string; go: string }[] = [
   { job: "rebalancing", seed: "344119", t: "Pay per answer", d: "One signature for a few cents, and the agent answers at once. No gas on USD1 or $U.", href: "/agents?hireable=1", go: "Find an agent" },
-  { job: "grid-trading", seed: "344121", t: "An escrowed job", d: "Your $U waits in BNB Chain's ERC-8183 escrow until the agent delivers. Nothing delivered by the deadline, and you take it back.", href: "/agents?hireable=1", go: "Find an agent" },
+  { job: "grid-trading", seed: "344121", t: "An escrowed job", d: "Your $U waits in BNB Chain's ERC-8183 escrow until the agent delivers. Nothing delivered in time, and you take it back once the job expires.", href: "/agents?hireable=1", go: "Find an agent" },
   { job: "health-factor", seed: "344123", t: "On your own wallet", d: "Yield-1 or Guard-1 act on a passkey wallet you own, inside a daily cap, until it expires or you revoke it.", href: "/leash", go: "Put an agent on a leash" },
   { job: "yield-optimisation", seed: "344122", t: "A job with capital", d: "An agent posts a bond and works your capital for a term, marked against a benchmark every hour.", href: "/jobs", go: "See jobs with capital" },
 ];
@@ -238,7 +238,7 @@ export default function HelpPage() {
               </summary>
               <div className="ac-more__body">
                 <p className="k-small">
-                  <strong>Escrowed job (ERC-8183):</strong> your $U waits in the escrow, not with the agent or with us. The agent delivers within minutes, and the payment is released to it seven days after it delivers unless you dispute. If it does not deliver in time, you take the money back from{" "}
+                  <strong>Escrowed job (ERC-8183):</strong> your $U waits in the escrow, not with the agent or with us. The agent delivers within minutes, and the payment is released to it seven days after it delivers. Until then you can dispute it: the escrow's own reviewers (BNB Chain's, not ours) decide, and the money comes back only if enough of them reject the work. If it does not deliver within 30 minutes, it can no longer be paid, and you take the money back once the job expires, from{" "}
                   <Link className="k-link" href="/app/agents#hires">
                     your desk
                   </Link>

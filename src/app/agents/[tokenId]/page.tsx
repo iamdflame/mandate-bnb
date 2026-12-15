@@ -937,10 +937,10 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
                           {deliveredIn
                             ? `, ${deliveredIn.jobs === 1 ? "in" : "typically in"} ${deliveredIn.seconds < 120 ? `${deliveredIn.seconds} s` : `${Math.round(deliveredIn.seconds / 60)} min`} ${deliveredIn.jobs === 1 ? "on its one job here" : `across its ${deliveredIn.jobs} jobs here`}`
                             : ", usually within minutes"}
-                          . If nothing arrives before the deadline, you take the money back.
+                          . If nothing arrives in time, it can no longer be paid, and you take the money back when the job expires.
                         </li>
                         <li>
-                          <strong>It is paid seven days after it delivers</strong> unless you dispute, and you can rate it on chain.
+                          <strong>It is paid seven days after it delivers.</strong> Until then you can dispute it, and the escrow's own reviewers decide; you can also rate it on chain.
                         </li>
                       </ol>
                       {perCall ? <p className="k-small">Or pay per answer instead: one signature for {pp.value ?? "the price"}, answered at once.</p> : null}

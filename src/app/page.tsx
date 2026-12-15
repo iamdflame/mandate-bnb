@@ -415,7 +415,7 @@ export default async function Home() {
               { t: "It prices your exact task", d: "Signed by the agent's own wallet, valid for 15 minutes. Free, before any wallet opens.", tx: null },
               { t: "You fund the job", d: "Exactly that price goes into escrow. Your wallet asks you once.", tx: r?.steps.find((s) => /escrow/i.test(s.label))?.tx ?? null },
               { t: "It delivers on chain", d: "With a hash of its answer, so anyone can check the file it served.", tx: r?.steps.find((s) => /deliver/i.test(s.label))?.tx ?? null },
-              { t: "It is paid, or you are refunded", d: "Seven days after it delivers, unless you dispute. Nothing by the deadline, and you take it back.", tx: null },
+              { t: "It is paid, or you are refunded", d: "Seven days after it delivers, unless the escrow's reviewers uphold a dispute. Nothing delivered in time, and you take it back once the job expires.", tx: null },
             ].map((s, i) => (
               <li key={s.t} className="h-flow__step" style={{ ["--i" as string]: i }}>
                 <span className="h-flow__n k-num" aria-hidden="true">

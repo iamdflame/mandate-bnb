@@ -84,7 +84,9 @@ describe("an escrowed job read back from the kernel (lib/hire/escrow-watch)", ()
     const r = readingOf(base, { status: "SUBMITTED", submittedAt, answer: { summary: "No Venus position on this wallet." }, record: { submitTx: "0xabc" } }, { outside: false, disputeSec: 259_200, tries: 3, now });
     expect(r).toMatchObject({ status: "answered", stop: true, answer: { summary: "No Venus position on this wallet." } });
     const payout = r.steps!.find((s) => s.key === "payout")!;
-    expect(payout.label).toMatch(/^Paid out to Guard-1 on .+ UTC, unless you dispute$/);
+    // A dispute does not stop the payout by itself (the policy's voters decide; tried on a fork, 15 Dec), so the step no longer says "unless you dispute".
+    expect(payout.label).toMatch(/^Paid out to Guard-1 on .+ UTC$/);
+    expect(payout.note).toMatch(/reviewers decide/);
     expect(r.steps!.find((s) => s.key === "answer")).toMatchObject({ state: "done", tx: "0xabc" });
   });
 
@@ -103,7 +105,7 @@ describe("an escrowed job read back from the kernel (lib/hire/escrow-watch)", ()
 describe("the escrow steps a person watches", () => {
   it("shows four steps and folds the five contract calls under them", () => {
     const s = escrowSteps("Yield-1", "$0.01", false, 259_200);
-    expect(s.filter((x) => !x.minor).map((x) => x.label)).toEqual(["Put $0.01 in escrow", "Yield-1 is working", "Answer delivered", "Paid out to Yield-1 3 days after it delivers, unless you dispute"]);
+    expect(s.filter((x) => !x.minor).map((x) => x.label)).toEqual(["Put $0.01 in escrow", "Yield-1 is working", "Answer delivered", "Paid out to Yield-1 3 days after it delivers"]);
     expect(s.filter((x) => x.minor).map((x) => x.key)).toEqual(["s0", "s1", "s2", "s3", "s4"]);
     expect(escrowSteps("Yield-1", "$0.01", true, null).some((x) => x.key === "swap")).toBe(true);
   });

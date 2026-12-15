@@ -283,7 +283,7 @@ export default async function HirePage({ params }: { params: Promise<{ jobId: st
                 <dd className="k-num">{budget} $U</dd>
               </div>
               <div>
-                <dt>Deadline</dt>
+                <dt>Refundable from, if not delivered</dt>
                 <dd>{at(chain.expiredAt)}</dd>
               </div>
               {committed ? (

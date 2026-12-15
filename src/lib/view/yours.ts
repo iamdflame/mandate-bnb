@@ -9,7 +9,9 @@
  *   needsOf    what needs the person, most urgent first: a loan near the
  *              line, an agent that failed to act or is blocked, a leash
  *              about to end
- *   activityOf every turn their agents took and every hire, newest first
+ *   activityOf every turn their agents took, every hire, every leash they
+ *              granted or revoked and the money they moved for it, newest
+ *              first, each with its transaction
  *
  * Nothing is said that the records do not show; an unread source is left
  * out and named by the caller, never counted as nothing.
@@ -18,7 +20,11 @@
 import { crewState, type CrewRun, type CrewState } from "@/lib/live/crew";
 import { LEASH_CADENCE_MIN } from "@/lib/leash/cadence";
 import { HF_BANDS } from "@/lib/diagnose/bands";
-import { agentLabel, amountText } from "./desk";
+import { agentLabel, amountText, numberText, tokenOf } from "./desk";
+import { formatUnits } from "viem";
+import { shortHex, whenUtc } from "./format";
+import { RELAY_PER_DAY } from "@/lib/leash/relay-fee";
+import type { EscrowItem } from "./escrow";
 import { needOf } from "@/lib/scenes/state";
 
 /** A leash as GET /api/leash serves it. */
@@ -31,6 +37,9 @@ export interface LeashIn {
   expiry: number;
   grantedAt: string;
   revokedAt: string | null;
+  /** The transactions that granted and revoked it, when the chain showed them. */
+  grantTx?: string | null;
+  revokeTx?: string | null;
   agent?: string;
   runs: { at: string; outcome: string; reason: string; readings: Record<string, unknown>; txs: { step: string; tx: string }[] }[];
 }
@@ -52,6 +61,36 @@ export interface HireIn {
   jobId?: string | null;
   /** The contract that holds it, for a job with no transaction on record. */
   contract?: string | null;
+}
+
+/** A raw token amount in the token's own unit ("5 USDT"), or null when it is not a number. */
+function tokenAmount(raw: string, asset: string | null): string | null {
+  try {
+    const t = tokenOf(asset);
+    return `${numberText(Number(formatUnits(BigInt(raw), t.decimals)))} ${t.symbol}`;
+  } catch {
+    return null;
+  }
+}
+/** Money moved for a leash, as GET /api/leash serves it (lib/leash/moves). */
+export interface MoveIn {
+  tx: string;
+  kind: "fund" | "withdraw";
+  from: string;
+  to: string;
+  /** The token's address, or "bnb". */
+  token: string;
+  amount: string;
+  at: string;
+}
+
+/** A passkey wallet of the person's, as the desk read it: its BNB (for the agent's relay fees) and what it holds in dollars. Null where not read. */
+export interface WalletFunds {
+  address: string;
+  bnb: number | null;
+  usd: number | null;
+  /** What a withdrawal can take back: its worth less the BNB a withdrawal leaves to pay its relay. Falls back to usd. */
+  backUsd?: number | null;
 }
 
 /** An escrowed job of the person's that the kernel shows past its deadline and still funded: their money waits to be taken back. */
@@ -318,8 +357,56 @@ function needOfLeash(l: LeashIn, now: number): NeedItem | null {
   return null;
 }
 
-export function needsOf(input: { leashes: LeashIn[]; venus: { healthFactor?: number | null; borrowUsd?: number | null; collateralUsd?: number | null } | null; refunds?: RefundDue[]; now: number }): NeedItem[] {
+/**
+ * What a passkey wallet needs: BNB for the relay running out under a live
+ * leash (the agent cannot pay for its next turn), or money left in one no
+ * agent works on any more (nothing will use it; withdraw it). A wallet whose
+ * balance was not read says nothing, rather than a guess. Pure, for tests.
+ */
+export function walletNeedsOf(leashes: LeashIn[], wallets: WalletFunds[], now: number): NeedItem[] {
   const out: NeedItem[] = [];
+  for (const w of wallets) {
+    const a = w.address.toLowerCase();
+    const on = leashes.filter((l) => l.wallet.toLowerCase() === a);
+    const live = on.filter((l) => !l.revokedAt && l.expiry * 1000 > now);
+    if (live.length && w.bnb !== null) {
+      // The relay's daily allowance of each live leash on this wallet, as its policy grants it.
+      const perDay = live.reduce((t, l) => t + Number(RELAY_PER_DAY[l.slug as keyof typeof RELAY_PER_DAY] ?? 0n) / 1e18, 0);
+      const daysLeft = Math.max(...live.map((l) => (l.expiry * 1000 - now) / 86_400_000));
+      if (perDay > 0 && w.bnb < perDay * Math.min(daysLeft, 2)) {
+        const names = live.map((l) => LEASHED[l.slug]?.name ?? l.slug).join(" and ");
+        const days = w.bnb / perDay;
+        const ref = `leash.${live[0]!.slug}.${a}`;
+        out.push({
+          id: `gas.${a}`,
+          rank: days < 1 ? 2 : 3,
+          tone: days < 1 ? "danger" : "warn",
+          title: days < 1 ? `${names} cannot pay for its next turn` : `${names} runs out of BNB for the relay in about ${Math.max(1, Math.floor(days))} ${Math.floor(days) === 1 ? "day" : "days"}`,
+          detail: `Your passkey wallet ${shortHex(a)} holds ${w.bnb.toFixed(4)} BNB, and each day of turns costs up to ${perDay.toFixed(4)} BNB. Without it, the agent stops acting.`,
+          action: { label: "Add BNB", href: `/leash?agent=${live[0]!.slug}` },
+          agentRef: ref,
+        });
+      }
+    }
+    // Only what Withdraw can actually take back: the BNB it leaves to pay its own relay is not asked about.
+    const back = w.backUsd !== undefined ? w.backUsd : w.usd;
+    if (!live.length && on.length && back !== null && back >= 0.01) {
+      out.push({
+        id: `left.${a}`,
+        rank: 6,
+        tone: "info",
+        title: `$${back.toFixed(2)} is left in your passkey wallet ${shortHex(a)}`,
+        detail: "No agent works there any more, so nothing will use it. Withdraw it to your own wallet.",
+        action: { label: "Withdraw it", href: `/leash?agent=${on[0]!.slug}` },
+      });
+    }
+  }
+  return out;
+}
+
+export function needsOf(input: { leashes: LeashIn[]; venus: { healthFactor?: number | null; borrowUsd?: number | null; collateralUsd?: number | null } | null; refunds?: RefundDue[]; wallets?: WalletFunds[]; now: number }): NeedItem[] {
+  const out: NeedItem[] = [];
+  out.push(...walletNeedsOf(input.leashes, input.wallets ?? [], input.now));
   const hf = input.venus?.healthFactor;
   if (typeof hf === "number" && hf < HF_BANDS.thin) {
     const guarded = input.leashes.some((l) => l.slug === "guard-1" && !l.revokedAt && l.expiry * 1000 > input.now);
@@ -357,13 +444,15 @@ export function needsOf(input: { leashes: LeashIn[]; venus: { healthFactor?: num
 export interface ActivityRow {
   id: string;
   at: string;
-  kind: "run" | "hire";
+  kind: "run" | "hire" | "leash" | "move";
+  /** For a hire, its kind (paid-call, escrow-job, market-job). */
+  hireKind?: string;
   agentRef: string;
   agentName: string;
   tokenId: string | null;
   job: string | null;
   /** How it went: acted, checked (nothing to do), dry (would have acted), skipped, failed, or a hire. */
-  tone: "acted" | "checked" | "dry" | "skipped" | "failed" | "hired";
+  tone: "acted" | "checked" | "dry" | "skipped" | "failed" | "hired" | "granted" | "revoked" | "moved";
   word: string;
   /** The run's own recorded reason, or what became of the hire. */
   text: string;
@@ -424,8 +513,67 @@ export function foldChecks(rows: ActivityRow[]): ActivityRow[] {
  * made, newest first. A sponsored hire (one we paid for) is not theirs and
  * is left out, as agentsOf leaves it out.
  */
-export function activityOf(input: { leashes: LeashIn[]; hires: HireIn[]; house?: HouseIn[] }): ActivityRow[] {
+export function activityOf(input: { leashes: LeashIn[]; hires: HireIn[]; house?: HouseIn[]; moves?: MoveIn[]; escrow?: EscrowItem[]; now?: number }): ActivityRow[] {
   const rows: ActivityRow[] = [];
+  const now = input.now ?? Date.now();
+  const escrowBy = new Map((input.escrow ?? []).map((e) => [e.jobId, e]));
+  // Which agent works on a passkey wallet, for a move to or from it.
+  const agentOn = new Map<string, { slug: string; name: string }>();
+  for (const l of input.leashes) {
+    const who = LEASHED[l.slug];
+    if (!who) continue;
+    const ref = `leash.${l.slug}.${l.wallet.toLowerCase()}`;
+    agentOn.set(l.wallet.toLowerCase(), { slug: l.slug, name: who.name });
+    const base = { agentRef: ref, agentName: who.name, tokenId: who.tokenId, job: who.job, done: null, amount: null, kind: "leash" as const };
+    // The grant, at the moment it was kept, with the limits it was granted with.
+    rows.push({
+      ...base,
+      id: `grant.${l.id}.${l.grantedAt}`,
+      at: l.grantedAt,
+      tone: "granted",
+      word: "Leash granted",
+      text: `You let ${who.name} act on your passkey wallet ${shortHex(l.wallet)}: up to ${l.dailyUsdt} USDT a day, until ${whenUtc(new Date(l.expiry * 1000).toISOString(), now)}.`,
+      txs: l.grantTx ? [{ step: "grant", tx: l.grantTx }] : [],
+    });
+    if (l.revokedAt) {
+      rows.push({
+        ...base,
+        id: `revoke.${l.id}.${l.revokedAt}`,
+        at: l.revokedAt,
+        tone: "revoked",
+        word: "Leash revoked",
+        text: `You ended ${who.name}'s leash on ${shortHex(l.wallet)}. It can no longer act there.`,
+        txs: l.revokeTx ? [{ step: "revoke", tx: l.revokeTx }] : [],
+      });
+    }
+  }
+  // Money moved for a leash: one row per transaction, its parts said together ("0.0031 BNB and 5 USDT").
+  const byTx = new Map<string, MoveIn[]>();
+  for (const m of input.moves ?? []) byTx.set(m.tx, [...(byTx.get(m.tx) ?? []), m]);
+  for (const [tx, parts] of byTx) {
+    const m = parts[0]!;
+    const passkey = m.kind === "fund" ? m.to : m.from;
+    const on = agentOn.get(passkey.toLowerCase());
+    const who = on ? LEASHED[on.slug] : null;
+    // What was sent, as it was sent: "5 USDT and 0.0031 BNB".
+    const sums = parts.map((p) => tokenAmount(p.amount, p.token === "bnb" ? null : p.token)).filter((a): a is string => a !== null);
+    const what = sums.length ? sums.join(" and ") : "money";
+    rows.push({
+      id: `move.${tx}`,
+      at: m.at,
+      kind: "move",
+      agentRef: on ? `leash.${on.slug}.${passkey.toLowerCase()}` : "",
+      agentName: on ? on.name : "Your passkey wallet",
+      tokenId: who?.tokenId ?? null,
+      job: who?.job ?? null,
+      tone: "moved",
+      word: m.kind === "fund" ? "Sent" : "Withdrawn",
+      text: m.kind === "fund" ? `You sent ${what} to your passkey wallet ${shortHex(passkey)}${on ? ` for ${on.name} to work with` : ""}.` : `You withdrew ${what} from your passkey wallet ${shortHex(passkey)} to ${shortHex(m.to)}.`,
+      done: null,
+      amount: null,
+      txs: [{ step: m.kind, tx }],
+    });
+  }
   for (const h of input.house ?? []) {
     for (const r of h.runs) {
       rows.push({ id: `house.${h.slug}.${r.at}`, at: r.at, kind: "run", agentRef: `house.${h.slug}`, agentName: h.name, tokenId: h.tokenId, job: h.job, tone: RUN_TONE[r.outcome] ?? "checked", word: RUN_WORD[r.outcome] ?? "Checked", text: r.reason, done: null, amount: null, txs: r.txs ?? [] });
@@ -450,9 +598,11 @@ export function activityOf(input: { leashes: LeashIn[]; hires: HireIn[]; house?:
       agentName: agentLabel(h.agentId, h.agentName).name,
       tokenId: h.agentId,
       job: h.category,
+      hireKind: h.kind,
       tone: "hired",
       word: HIRE_WORD[h.kind] ?? "Hired",
-      text: hireText(h),
+      // An escrowed job says where its money is now, when the escrow was read; otherwise what the record says.
+      text: (h.jobId && escrowBy.get(h.jobId)?.state !== "unread" ? escrowBy.get(h.jobId)?.text : null) ?? hireText(h),
       done: h.completed,
       amount: h.amount ? { raw: h.amount, asset: h.asset } : null,
       txs: h.tx ? [{ step: "payment", tx: h.tx }] : [],

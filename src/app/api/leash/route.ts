@@ -2,7 +2,8 @@
  * Leashes on users' own wallets.
  *
  *   POST /api/leash   {"wallet": "0x…passkey wallet", "slug": "yield-1", "daily": 1, "owner": "0x…"}
- *   GET  /api/leash?address=0x…   the leashes on a wallet, or granted from an owner's main wallet
+ *   GET  /api/leash?address=0x…   the leashes on a wallet, or granted from an owner's main wallet,
+ *                                 and the money it moved for them (lib/leash/moves)
  *
  * A leash is kept only once the KeyStore shows our agent's key valid on the
  * wallet. The agent takes its first look straight away, then on its schedule.
@@ -15,6 +16,7 @@ import { fail, gate, ok } from "@/lib/api/respond";
 import { isLeashSlug, LEASH_POLICIES, LIMITS } from "@/lib/leash/policy";
 import { leashesOf, recordLeash, runsOfLeash } from "@/lib/leash/store";
 import { runLeashes } from "@/lib/leash/run";
+import { movesOf } from "@/lib/leash/moves";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -55,6 +57,10 @@ export async function GET(request: Request) {
   const asked = Number(url.searchParams.get("runs") ?? 10);
   const limit = Number.isInteger(asked) && asked >= 1 ? Math.min(asked, 100) : 10;
   const leashes = await leashesOf(address);
-  const withRuns = await Promise.all(leashes.map(async (l) => ({ ...l, agent: LEASH_POLICIES[l.slug].name, runs: await runsOfLeash(l.id, limit) })));
-  return ok({ address: address.toLowerCase(), leashes: withRuns }, { chainId: CHAIN_ID }, g.headers);
+  const [withRuns, moves] = await Promise.all([
+    Promise.all(leashes.map(async (l) => ({ ...l, agent: LEASH_POLICIES[l.slug].name, runs: await runsOfLeash(l.id, limit) }))),
+    // Moves not read are said as not read (null), never as none.
+    movesOf(address).catch(() => null),
+  ]);
+  return ok({ address: address.toLowerCase(), leashes: withRuns, moves }, { chainId: CHAIN_ID }, g.headers);
 }

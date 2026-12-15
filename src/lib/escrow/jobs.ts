@@ -109,6 +109,21 @@ export function disputeWindow(): Promise<bigint> {
   return windowRead;
 }
 
+/** What the policy holds about one job: whether its buyer disputed it, the votes to reject it, and how many are needed of how many voters. Each part null when not read. */
+export async function policyOf(jobId: bigint): Promise<{ disputed: boolean | null; rejectVotes: number | null; quorum: number | null; voters: number | null }> {
+  const r = await marketClient.multicall({
+    allowFailure: true,
+    contracts: [
+      { address: ESCROW.policy, abi: POLICY_ABI, functionName: "disputed", args: [jobId] },
+      { address: ESCROW.policy, abi: POLICY_ABI, functionName: "rejectVotes", args: [jobId] },
+      { address: ESCROW.policy, abi: POLICY_ABI, functionName: "voteQuorum" },
+      { address: ESCROW.policy, abi: POLICY_ABI, functionName: "activeVoterCount" },
+    ],
+  });
+  const n = (x: (typeof r)[number]) => (x.status === "success" ? Number(x.result as bigint) : null);
+  return { disputed: r[0].status === "success" ? (r[0].result as boolean) : null, rejectVotes: n(r[1]), quorum: n(r[2]), voters: n(r[3]) };
+}
+
 /** The last second a provider can submit: the job's expiry less the dispute window. Pure. */
 export const submitBy = (expiredAt: bigint | number, window: bigint | number) => BigInt(expiredAt) - BigInt(window);
 

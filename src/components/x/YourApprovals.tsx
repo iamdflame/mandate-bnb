@@ -108,7 +108,7 @@ export default function YourApprovals() {
         unread.length ? null : (
           <p className="k-note k-note--ok ac-approvals__none">
             <ShieldCheck size={18} aria-hidden="true" />
-            <span>No standing approvals. Nothing a hire here asked for can move your tokens.</span>
+            <span>No token approvals left standing on this wallet from a hire here. An agent on a leash is a separate permission, on its own passkey wallet, and is listed with its limits under Agents on your leash.</span>
           </p>
         )
       ) : (

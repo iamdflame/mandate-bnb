@@ -18,6 +18,7 @@ import { moneyText } from "./Funds";
 import type { ActivityRow, AgentGroup, YourAgent } from "@/lib/view/yours";
 import { useAppData } from "./AppData";
 import ActivityList from "./ActivityList";
+import { EscrowList } from "./Escrow";
 import Answers from "./Answers";
 import Funds from "./Funds";
 import { useHideValues, Val } from "./HideValues";
@@ -145,7 +146,8 @@ const FILTERS: { id: string; label: string; keep: (r: ActivityRow) => boolean }[
   { id: "all", label: "All", keep: () => true },
   { id: "acted", label: "Actions", keep: (r) => r.tone === "acted" },
   { id: "checked", label: "Checks", keep: (r) => r.tone === "checked" || r.tone === "dry" || r.tone === "skipped" },
-  { id: "hired", label: "Hires", keep: (r) => r.kind === "hire" },
+  { id: "permissions", label: "Permissions", keep: (r) => r.kind === "leash" },
+  { id: "money", label: "Money moved", keep: (r) => r.kind === "move" || r.kind === "hire" },
   { id: "failed", label: "Failures", keep: (r) => r.tone === "failed" },
 ];
 
@@ -155,9 +157,10 @@ export function ActivitySection() {
   const [filter, setFilter] = useState("all");
   const read = data.leashes.state !== "loading" && data.hires.state !== "loading";
   const f = FILTERS.find((x) => x.id === filter) ?? FILTERS[0]!;
-  const rows = data.activity.filter(f.keep);
+  // Answers you paid for are listed above with their answers, so the list below does not repeat them.
+  const rows = data.activity.filter((r) => !(r.kind === "hire" && (r.hireKind === "paid-call" || r.hireKind === "escrow-job"))).filter(f.keep);
   return (
-    <Known title="Activity" lede="Every answer you paid for, every turn your agents took and every hire you made, newest first, each with the transaction that proves it.">
+    <Known title="Activity" lede="Every answer you paid for, then everything else on your wallet: your agents' turns, the leashes you granted and revoked, and the money you moved for them, newest first, each with the transaction that proves it.">
       {data.address ? <Answers address={data.address} /> : null}
       <div className="ap-filters" role="group" aria-label="Show">
         {FILTERS.map((x) => (
@@ -168,6 +171,7 @@ export function ActivitySection() {
       </div>
       {data.leashes.state === "unread" ? <Unread what="Your leashes" why={data.leashes.why} onRetry={data.refresh} /> : null}
       {data.hires.state === "unread" ? <Unread what="Your hires" why={data.hires.why} onRetry={data.refresh} /> : null}
+      {data.moves.state === "unread" ? <Unread what="Money you moved" why={data.moves.why} onRetry={data.refresh} /> : null}
       <div className="ap-card ap-card--pad">
         {!read ? (
           <span className="ap-skel" style={{ height: 240 }} aria-label="Reading your activity" />
@@ -191,8 +195,27 @@ export function FundsSection() {
   return (
     <Known title="Funds" lede="Your loan, your positions and your idle cash, read from BNB Smart Chain. Each figure says where and when it was read.">
       <div className="ap-card ap-card--pad">
-        <Funds check={data.check} now={now} onRetry={data.refresh} full />
+        <Funds check={data.check} now={now} onRetry={data.refresh} full escrow={data.escrow} />
       </div>
+      <section className="ap-sec" aria-labelledby="ap-escrow-h" id="escrow">
+        <div className="ap-sec__head">
+          <h2 id="ap-escrow-h" className="ap-h2">
+            Money in escrow
+          </h2>
+        </div>
+        {data.escrow.state === "loading" ? (
+          <span className="ap-skel" style={{ height: 96 }} aria-label="Reading your escrowed jobs" />
+        ) : data.escrow.state === "unread" ? (
+          <Unread what="Your escrowed jobs" why={data.escrow.why} onRetry={data.refresh} />
+        ) : data.escrow.data.length ? (
+          <div className="ap-card ap-card--pad">
+            <EscrowList items={[...data.escrow.data].sort((a, b) => Number(b.held) - Number(a.held))} />
+            <p className="ap-src">Escrowed jobs from the last eight days, and any not yet delivered, read from the escrow on BNB Smart Chain.</p>
+          </div>
+        ) : (
+          <p className="ap-quiet">No money in escrow. When you hire an agent with escrow, the money waits here until it delivers, with the date it pays out.</p>
+        )}
+      </section>
       {markets.length ? (
         <section className="ap-sec" aria-labelledby="ap-markets-h">
           <div className="ap-sec__head">

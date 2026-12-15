@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Wallet } from "lucide-react";
 import Agent, { type CharacterState } from "@/components/characters/Agent";
 import { amountText } from "@/lib/view/desk";
 import type { ActivityRow } from "@/lib/view/yours";
@@ -17,7 +18,7 @@ function wordOf(r: ActivityRow): string {
 }
 
 /** The face on a row is who; its pose is how that turn went. */
-const FACE: Record<ActivityRow["tone"], CharacterState> = { acted: "delivered", checked: "awake", dry: "awake", skipped: "dozing", failed: "failed", hired: "ready" };
+const FACE: Record<ActivityRow["tone"], CharacterState> = { acted: "delivered", checked: "awake", dry: "awake", skipped: "dozing", failed: "failed", hired: "ready", granted: "leashed", revoked: "ready", moved: "ready" };
 
 /**
  * What the person's agents did, newest first: one row per turn or hire, in
@@ -33,14 +34,25 @@ export default function ActivityList({ rows, now, limit }: { rows: ActivityRow[]
         const face: CharacterState = r.kind === "hire" ? (r.done ? "delivered" : "dozing") : FACE[r.tone];
         return (
           <li key={r.id} className="ap-act" data-tone={r.tone}>
-            <Link href={agentHref(r.agentRef)} className="ap-act__face" aria-label={r.agentName} tabIndex={-1}>
-              <Agent job={r.job} seed={r.tokenId ?? r.agentRef} house={r.tokenId ? OURS.has(r.tokenId) : false} size={36} state={face} slot={`act${i}`} />
-            </Link>
+            {r.agentRef ? (
+              <Link href={agentHref(r.agentRef)} className="ap-act__face" aria-label={r.agentName} tabIndex={-1}>
+                <Agent job={r.job} seed={r.tokenId ?? r.agentRef} house={r.tokenId ? OURS.has(r.tokenId) : false} size={36} state={face} slot={`act${i}`} />
+              </Link>
+            ) : (
+              // Money moved to a wallet no agent works on: the wallet, not a face.
+              <span className="ap-act__face ap-act__face--wallet" aria-hidden="true">
+                <Wallet size={18} />
+              </span>
+            )}
             <div className="ap-act__main">
               <p className="ap-act__t">
-                <Link href={agentHref(r.agentRef)} className="ap-act__who">
-                  {r.agentName}
-                </Link>
+                {r.agentRef ? (
+                  <Link href={agentHref(r.agentRef)} className="ap-act__who">
+                    {r.agentName}
+                  </Link>
+                ) : (
+                  <span className="ap-act__who">{r.agentName}</span>
+                )}
                 <span className="ap-act__word" data-tone={r.tone}>
                   {wordOf(r)}
                 </span>

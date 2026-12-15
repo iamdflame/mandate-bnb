@@ -85,7 +85,7 @@ describe("your activity, newest first", () => {
       { kind: "paid-call", agentId: "999", agentName: "Free", category: null, tx: null, amount: null, asset: null, completed: true, onChain: false, at: ago(1), sponsored: true },
     ];
     const rows = activityOf({ leashes: [leash({ runs })], hires });
-    expect(rows.map((r) => r.word)).toEqual(["Checked", "Escrowed job", "Acted", "Would have acted"]);
+    expect(rows.map((r) => r.word)).toEqual(["Checked", "Escrowed job", "Acted", "Would have acted", "Leash granted"]);
     expect(rows[1]).toMatchObject({ kind: "hire", agentName: "Range-1", text: "Not delivered.", tone: "hired", txs: [{ step: "payment", tx: "0x2" }] });
     expect(rows[2]).toMatchObject({ tone: "acted", agentName: "Guard-1", txs: [{ step: "repay", tx: "0xabc" }] });
     expect(rows[3].tone).toBe("dry");
@@ -111,7 +111,7 @@ describe("checks in a row read as one line", () => {
       { at: ago(44), outcome: "nothing", reason: "HF 1.21, nothing to do.", readings: {}, txs: [] },
     ];
     const folded = foldChecks(activityOf({ leashes: [leash({ runs })], hires: [] }));
-    expect(folded.map((r) => [r.word, r.repeats ?? 1])).toEqual([["Checked", 3], ["Acted", 1], ["Checked", 1]]);
+    expect(folded.map((r) => [r.word, r.repeats ?? 1])).toEqual([["Checked", 3], ["Acted", 1], ["Checked", 1], ["Leash granted", 1]]);
     expect(folded[0].text).toBe("HF 1.42, nothing to do.");
   });
 });
@@ -136,7 +136,8 @@ describe("one agent, one row", () => {
     expect(agents[0].hires?.count).toBe(1);
     expect(agentByRef(agents, "hire.344122")?.ref).toBe(agents[0].ref);
     const rows = activityOf({ leashes: [leash({ slug: "yield-1" })], hires });
-    expect(rows.filter((r) => rowIsOf(agents[0], r))).toHaveLength(2);
+    // Its turn, its hire, and the leash you gave it.
+    expect(rows.filter((r) => rowIsOf(agents[0], r)).map((r) => r.kind).sort()).toEqual(["hire", "leash", "run"]);
   });
 });
 

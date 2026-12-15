@@ -2,13 +2,15 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useIdentity } from "@/lib/identity/useIdentity";
-import { activityOf, agentsOf, crewRunOf, HOUSE_CREW, houseNeedsOf, needsOf, type ActivityRow, type HireIn, type HouseIn, type LeashIn, type NeedItem, type RefundDue, type YourAgent } from "@/lib/view/yours";
+import { activityOf, agentsOf, crewRunOf, HOUSE_CREW, houseNeedsOf, needsOf, type ActivityRow, type HireIn, type HouseIn, type LeashIn, type MoveIn, type NeedItem, type RefundDue, type WalletFunds, type YourAgent } from "@/lib/view/yours";
+import { escrowOf, type EscrowItem, type JobIn } from "@/lib/view/escrow";
 import { DEMO_ADDRESS } from "@/lib/demo-address";
 import { useLive } from "@/lib/live/useLive";
 import { BEAT_MS, beatOf, type CrewBeat, type CrewRun } from "@/lib/live/crew";
 import { useWalletLive, type WalletLiveStatus } from "@/lib/live/useWalletLive";
 import type { AgentSession } from "@/lib/view/altana";
 import { bnbOfRun } from "@/components/scenes/Watch";
+import { WITHDRAW_KEEPS_BNB } from "@/lib/leash/relay-fee";
 import { mergeChecks, ownedWallets, type OwnedWallet, type WalletCheck } from "@/lib/core/checks";
 
 /** One source's reading: still coming, read, or not read (and why). An unread source is never shown as nothing. */
@@ -21,6 +23,10 @@ export interface AppData {
   address: string | null;
   leashes: Read<LeashIn[]>;
   hires: Read<HireIn[]>;
+  /** Money the person moved for a leash (funding sends, withdrawals), read with the leashes. */
+  moves: Read<MoveIn[]>;
+  /** Each escrowed job of theirs that may still hold money, with where it is (lib/view/escrow). */
+  escrow: Read<EscrowItem[]>;
   /** The person's money, read from the chain: their own wallet, with every passkey wallet an agent of theirs works on added in (lib/core/checks). */
   check: Read<WalletCheck>;
   agents: YourAgent[];
@@ -62,7 +68,7 @@ const BEAT_HOLD_MS = 6_000;
 /** A turn older than this, met on a reconnect after time away, refreshes the desk without a show. */
 const FRESH_MS = 120_000;
 
-const EMPTY: AppData = { address: null, leashes: { state: "loading" }, hires: { state: "loading" }, check: { state: "loading" }, agents: [], needs: [], activity: [], live: "idle", beats: {}, house: null, sessions: null, testHires: 0, bnbUsd: null, demo: false, refresh: () => undefined };
+const EMPTY: AppData = { address: null, leashes: { state: "loading" }, hires: { state: "loading" }, moves: { state: "loading" }, escrow: { state: "loading" }, check: { state: "loading" }, agents: [], needs: [], activity: [], live: "idle", beats: {}, house: null, sessions: null, testHires: 0, bnbUsd: null, demo: false, refresh: () => undefined };
 const Ctx = createContext<AppData>(EMPTY);
 
 async function getJson<T>(url: string, pick: (j: unknown) => T): Promise<Read<T>> {
@@ -93,7 +99,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   // Their other wallets (an agent's passkey wallet they own), and each one's check, by address.
   const [owned, setOwned] = useState<OwnedWallet[]>([]);
   const [ownedChecks, setOwnedChecks] = useState<Record<string, Read<WalletCheck>>>({});
-  const [refunds, setRefunds] = useState<RefundDue[]>([]);
+  const [moves, setMoves] = useState<Read<MoveIn[]>>({ state: "loading" });
+  const [escrow, setEscrow] = useState<Read<EscrowItem[]>>({ state: "loading" });
   const [now, setNow] = useState(() => Date.now());
   const [tick, setTick] = useState(0);
   const refresh = useCallback(() => setTick((t) => t + 1), []);
@@ -147,7 +154,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       setCheck({ state: "loading" });
       setOwned([]);
       setOwnedChecks({});
-      setRefunds([]);
+      setMoves({ state: "loading" });
+      setEscrow({ state: "loading" });
       setHouse(null);
       setSessions(null);
       setTestHires(0);
@@ -155,9 +163,12 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setNow(Date.now());
     // Lowercase: the API checks a mixed-case address against its checksum, and a pasted one may not carry it.
     const a = address.toLowerCase();
-    void getJson(`/api/leash?address=${a}`, (d) => (d as { leashes: LeashIn[] }).leashes ?? []).then((r) => {
+    void getJson(`/api/leash?address=${a}`, (d) => d as { leashes?: LeashIn[]; moves?: MoveIn[] | null }).then((got) => {
       if (gone) return;
+      const r: Read<LeashIn[]> = got.state === "ok" ? { state: "ok", at: got.at, data: got.data.leashes ?? [] } : got;
       setLeashes(r);
+      // Moves the record could not read come back null: said as not read, never as none.
+      setMoves(got.state !== "ok" ? got : Array.isArray(got.data.moves) ? { state: "ok", at: got.at, data: got.data.moves } : { state: "unread", why: "The record of money moved could not be read just now." });
       if (r.state !== "ok") return;
       // An agent on their leash may work on a passkey wallet they own: its money is theirs, read with their own.
       const others = ownedWallets(r.data, a, CREW_NAMES);
@@ -198,26 +209,33 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [address, tick]);
 
   /*
-    An escrowed job the record does not show as delivered is asked of the
-    kernel: still funded past its deadline means the person's money waits for
-    them to take back. Only those jobs, newest eight, so a long record costs
-    nothing extra.
+    Each escrowed job that may still hold the person's money is asked of the
+    kernel and its policy: one not yet delivered, or delivered within the last
+    eight days (the dispute window is seven, plus the half hour to deliver).
+    Newest twelve, so a long record costs little. A job the kernel did not
+    answer for is kept as "not read", never guessed at.
   */
   useEffect(() => {
     if (hires.state !== "ok") return;
     let gone = false;
-    const open = hires.data.filter((h) => h.kind === "escrow-job" && !h.completed && !h.sponsored && h.jobId).slice(0, 8);
+    const recent = Date.now() - 8 * 86_400_000;
+    const open = hires.data
+      .filter((h) => h.kind === "escrow-job" && !h.sponsored && h.jobId && (!h.completed || (h.at ? Date.parse(h.at) > recent : true)))
+      .slice(0, 12);
     if (!open.length) {
-      setRefunds([]);
+      setEscrow({ state: "ok", at: new Date().toISOString(), data: [] });
       return;
     }
-    void Promise.all(
-      open.map(async (h): Promise<RefundDue | null> => {
-        const r = await getJson(`/api/escrow/jobs/${h.jobId}`, (d) => d as { status: string; expiredAt: number; budget: string });
-        if (r.state !== "ok" || r.data.status !== "FUNDED" || r.data.expiredAt * 1000 > Date.now()) return null;
-        return { jobId: h.jobId!, agentId: h.agentId, agentName: h.agentName, budget: r.data.budget, asset: h.asset };
-      }),
-    ).then((list) => !gone && setRefunds(list.filter((x): x is RefundDue => x !== null)));
+    void Promise.all(open.map(async (h) => [h.jobId!, await getJson(`/api/escrow/jobs/${h.jobId}`, (d) => d as JobIn)] as const)).then((reads) => {
+      if (gone) return;
+      const jobs = Object.fromEntries(reads.map(([id, r]) => [id, r.state === "ok" ? r.data : null]));
+      const items = escrowOf(
+        open.map((h) => ({ jobId: h.jobId!, agentId: h.agentId, agentName: h.agentName, asset: h.asset, amount: h.amount, at: h.at, tx: h.tx })),
+        jobs,
+        Date.now(),
+      );
+      setEscrow({ state: "ok", at: new Date().toISOString(), data: items });
+    });
     return () => {
       gone = true;
     };
@@ -243,6 +261,12 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     const check = merged;
     const ls = leashes.state === "ok" ? leashes.data : [];
     const hs = hires.state === "ok" ? hires.data : [];
+    const ms = moves.state === "ok" ? moves.data : [];
+    const es = escrow.state === "ok" ? escrow.data : [];
+    // An undelivered job past its expiry: the money waits for them to take back.
+    const refunds: RefundDue[] = es.filter((e) => e.canRefund && e.raw).map((e) => ({ jobId: e.jobId, agentId: e.agentId, agentName: e.agentName, budget: e.raw!, asset: e.asset }));
+    // Each passkey wallet's BNB (the relay's fee) and its worth, where read.
+    const wallets: WalletFunds[] = owned.map((o) => fundsOf(o.address, ownedChecks[o.address]));
     const hl = house?.state === "ok" ? house.data : [];
     const venus = check.state === "ok" ? check.data.venus : null;
     const agents = agentsOf({ leashes: ls, hires: hs, house: hl, now });
@@ -253,10 +277,12 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       address,
       leashes,
       hires,
+      moves,
+      escrow,
       check,
       agents,
-      needs: [...needsOf({ leashes: ls, venus, refunds, now }), ...houseNeedsOf(agents)].sort((x, y) => x.rank - y.rank),
-      activity: activityOf({ leashes: ls, hires: hs, house: hl }),
+      needs: [...needsOf({ leashes: ls, venus, refunds, wallets, now }), ...houseNeedsOf(agents)].sort((x, y) => x.rank - y.rank),
+      activity: activityOf({ leashes: ls, hires: hs, house: hl, moves: ms, escrow: es, now }),
       // On the demo account its agents' turns come by our agents' own stream: say that stream's state.
       live: demo ? houseLive : live,
       beats,
@@ -267,7 +293,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       demo,
       refresh,
     };
-  }, [address, leashes, hires, merged, refunds, now, live, houseLive, beats, house, sessions, testHires, demo, refresh]);
+  }, [address, leashes, hires, moves, escrow, merged, owned, ownedChecks, now, live, houseLive, beats, house, sessions, testHires, demo, refresh]);
 
   return (
     <Ctx.Provider value={address ? value : { ...EMPTY, refresh }}>
@@ -278,6 +304,20 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 }
 
 const CREW_NAMES: Record<string, string> = Object.fromEntries(HOUSE_CREW.map((c) => [c.slug, c.name]));
+
+/** A passkey wallet's BNB and its worth from its check; null for what was not read. */
+function fundsOf(address: string, r: Read<WalletCheck> | undefined): WalletFunds {
+  if (!r || r.state !== "ok") return { address, bnb: null, usd: null };
+  const idle = r.data.idle;
+  const v = r.data.venus;
+  const bnb = idle ? (idle.holdings.find((h) => h.symbol === "BNB")?.amount ?? 0) : null;
+  const supply = v ? (v.suppliedUsd ?? null) : 0;
+  const usd = idle && supply !== null ? idle.totalUsd + supply + (v?.collateralUsd ?? 0) - (v?.borrowUsd ?? 0) : null;
+  // A withdrawal leaves a little BNB to pay its relay; that part is not "left" for the person to take.
+  const kept = bnb !== null && idle ? Math.min(bnb, Number(WITHDRAW_KEEPS_BNB) / 1e18) * idle.bnbUsd : null;
+  const backUsd = usd !== null && kept !== null ? Math.max(0, usd - kept) : null;
+  return { address, bnb, usd, backUsd };
+}
 
 /** GET /api/v1/agents/{slug}/runs, as the app reads it. */
 interface HouseRuns {

@@ -56,9 +56,9 @@ export function readingOf(a: Pick<asks.Ask, "agentName" | "price" | "steps" | "s
   steps = steps.map(
     d.status === "COMPLETED"
       ? set("payout", "done", { label: `Paid out to ${a.agentName}`, tx: settleTx, note: null })
-      : set("payout", "todo", { label: releaseAt ? `Paid out to ${a.agentName} on ${when(releaseAt)}, unless you dispute` : `Paid out to ${a.agentName} after the dispute window, unless you dispute`, note: null }),
+      : set("payout", "todo", { label: releaseAt ? `Paid out to ${a.agentName} on ${when(releaseAt)}` : `Paid out to ${a.agentName} when the dispute window closes`, note: "Until then you can dispute it from your desk: the escrow's reviewers decide." }),
   );
-  const money = d.status === "COMPLETED" ? `Paid ${price} to ${a.agentName}.` : `Your ${price} is in escrow until ${releaseAt ? when(releaseAt) : "the dispute window closes"}, then goes to ${a.agentName} unless you dispute.`;
+  const money = d.status === "COMPLETED" ? `Paid ${price} to ${a.agentName}.` : `Your ${price} is in escrow until ${releaseAt ? when(releaseAt) : "the dispute window closes"}, then goes to ${a.agentName}. Until then you can dispute it from your desk; the escrow's own reviewers decide.`;
   if (!answerReady) return { steps, job, money, stop: false };
   // The answer is in: the payout follows on its own date, which the step already says.
   return { steps, job, money, status: "answered", answer: d.answer ?? null, stop: true };

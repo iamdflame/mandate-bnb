@@ -402,6 +402,27 @@ const STATEMENTS: { name: string; run: () => Promise<unknown> }[] = [
     name: "user_leashes_grant_tx",
     run: () => pg!`alter table user_leashes add column if not exists grant_tx text`,
   },
+  {
+    // Money a person moved for a leash: sends that funded a passkey wallet, and withdrawals from it (lib/leash/moves).
+    name: "user_moves",
+    run: async () => {
+      await pg!`
+        create table if not exists user_moves (
+          tx text not null,
+          idx integer not null,
+          kind text not null,
+          from_addr text not null,
+          to_addr text not null,
+          token text not null,
+          amount text not null,
+          at timestamptz not null,
+          primary key (tx, idx)
+        )
+      `;
+      await pg!`create index if not exists user_moves_from on user_moves (from_addr)`;
+      await pg!`create index if not exists user_moves_to on user_moves (to_addr)`;
+    },
+  },
 ];
 
 let once: Promise<boolean> | null = null;

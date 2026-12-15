@@ -10,6 +10,8 @@ import { amountText } from "@/lib/view/desk";
 import type { PaidAnswer } from "@/lib/market/answers";
 import { Val } from "./HideValues";
 import { Since, TxLink, Unread } from "./parts";
+import { useAppData } from "./AppData";
+import { EscrowAction } from "./Escrow";
 
 const OURS = new Set(["344119", "344121", "344122", "344123"]);
 
@@ -88,6 +90,9 @@ function lineOf(r: Row): string {
  */
 export default function Answers({ address }: { address: string }) {
   const [read, setRead] = useState<Read>({ state: "loading" });
+  // Where each escrowed answer's money is now (lib/view/escrow), read by the desk once for every page.
+  const { escrow } = useAppData();
+  const held = useMemo(() => new Map(escrow.state === "ok" ? escrow.data.map((e) => [e.jobId, e]) : []), [escrow]);
   const [nonce, setNonce] = useState(0);
   const mine = asks.useAsks().filter((a) => a.payer?.toLowerCase() === address.toLowerCase() && (a.status === "answered" || a.status === "working"));
   // A new answer in this browser: the record has it too now, read it again.
@@ -146,6 +151,7 @@ export default function Answers({ address }: { address: string }) {
                         </span>
                       </span>
                       <span className="ap-act__d">{lineOf(r)}</span>
+                      {r.jobId && held.get(r.jobId) ? <span className="ap-ans__money">{held.get(r.jobId)!.text}</span> : null}
                     </span>
                     <span className="ap-act__side">
                       {r.cost ? (
@@ -181,6 +187,7 @@ export default function Answers({ address }: { address: string }) {
                         Ask again
                       </Link>
                     </p>
+                    {r.jobId && held.get(r.jobId) ? <EscrowAction item={held.get(r.jobId)!} /> : null}
                   </div>
                 </details>
               </li>

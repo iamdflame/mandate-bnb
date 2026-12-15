@@ -56,7 +56,21 @@ export const COMMERCE_ABI = parseAbi([
 
 export const ROUTER_ABI = parseAbi(["function registerJob(uint256 jobId, address policy)", "function settle(uint256 jobId, bytes evidence)"]);
 
-export const POLICY_ABI = parseAbi(["function disputeWindow() view returns (uint64)", "function dispute(uint256 jobId)"]);
+/*
+  The policy (BNB's OptimisticPolicy): a delivered job pays out after its window
+  unless `voteQuorum` of its `activeVoterCount` voters vote to reject it. The
+  buyer's `dispute` (client-only, inside the window) flags the job for them; it
+  does not stop the payment by itself. Read from its bytecode's selectors and
+  tried on a fork, 15 Dec: its source is not published.
+*/
+export const POLICY_ABI = parseAbi([
+  "function disputeWindow() view returns (uint64)",
+  "function dispute(uint256 jobId)",
+  "function disputed(uint256 jobId) view returns (bool)",
+  "function rejectVotes(uint256 jobId) view returns (uint256)",
+  "function voteQuorum() view returns (uint256)",
+  "function activeVoterCount() view returns (uint256)",
+]);
 
 export const TOKEN_ABI = parseAbi([
   "function approve(address spender, uint256 amount) returns (bool)",

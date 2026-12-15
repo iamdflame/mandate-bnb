@@ -8,6 +8,7 @@ import { anchors } from "@/components/characters/engine";
 import { marketChain, marketClient } from "@/lib/chain/market";
 import { useWallet } from "@/lib/chain/wallet";
 import { bnbNeed, bnbUp, limitProblem } from "@/lib/view/leash";
+import { WITHDRAW_KEEPS_BNB } from "@/lib/leash/relay-fee";
 import OpenInWallet from "./OpenInWallet";
 import NeedHelp from "./NeedHelp";
 import { activeProvider } from "@/lib/chain/provider";
@@ -213,17 +214,30 @@ export default function LeashWizard({
     });
 
   const eoa = () => createWalletClient({ account: owner as Address, chain: marketChain, transport: custom(activeProvider() as never) });
+  /*
+    Every transaction this page asks for goes on the person's record (the desk's
+    activity): a grant and a revoke already do; a send that funds the wallet and
+    a withdrawal from it are kept here, as the chain shows them. A record that
+    fails to keep does not undo the transaction, so it never stops the step.
+  */
+  const keepMove = (tx: string, to: Address, kind: "fund" | "withdraw", native?: { to: Address; wei: bigint }) =>
+    fetch("/api/leash/moves", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tx, wallet: to, kind, ...(native ? { native: { to: native.to, wei: native.wei.toString() } } : {}) }) }).then(
+      () => undefined,
+      () => undefined,
+    );
   const fundBnb = () =>
     run("bnb", async () => {
       const h = await eoa().sendTransaction({ to: wallet!, value: parseEther(bnbUp(toSend)) } as never);
       await marketClient.waitForTransactionReceipt({ hash: h });
       setDone((d) => ({ ...d, bnb: h }));
+      await keepMove(h, wallet!, "fund");
     });
   const fundUsdt = () =>
     run("usdt", async () => {
       const h = await eoa().writeContract({ address: USDT, abi: ERC20, functionName: "transfer", args: [wallet!, parseUnits(budget, 18)] } as never);
       await marketClient.waitForTransactionReceipt({ hash: h });
       setDone((d) => ({ ...d, usdt: h }));
+      await keepMove(h, wallet!, "fund");
     });
 
   const grant = () =>
@@ -275,7 +289,7 @@ export default function LeashWizard({
       if (v > 0n) await client.execute({ wallet: pk, signer: pk.signer, calls: [{ to: VUSDT, data: encodeFunctionData({ abi: VTOKEN, functionName: "redeem", args: [v] }) }] });
       const u = (await marketClient.readContract({ address: USDT, abi: ERC20, functionName: "balanceOf", args: [pk.address] })) as bigint;
       const bnb = await marketClient.getBalance({ address: pk.address });
-      const back = bnb > parseEther("0.0003") ? bnb - parseEther("0.0003") : 0n;
+      const back = bnb > WITHDRAW_KEEPS_BNB ? bnb - WITHDRAW_KEEPS_BNB : 0n;
       const calls = [
         ...(u > 0n ? [{ to: USDT, data: encodeFunctionData({ abi: ERC20, functionName: "transfer", args: [owner, u] }) }] : []),
         ...(back > 0n ? [{ to: owner, value: back }] : []),
@@ -283,6 +297,7 @@ export default function LeashWizard({
       if (calls.length) {
         const r = await client.execute({ wallet: pk, signer: pk.signer, calls });
         setDone((d) => ({ ...d, withdraw: r.transactionHash ?? null }));
+        if (r.transactionHash) await keepMove(r.transactionHash, pk.address, "withdraw", back > 0n ? { to: owner, wei: back } : undefined);
       }
     });
 

@@ -6,6 +6,7 @@ import { rangeInPrices, showPrice, type RangeInPrices } from "@/lib/diagnose/ran
 import type { Read, WalletCheck } from "./AppData";
 import { Val } from "./HideValues";
 import { Since, Unread } from "./parts";
+import { heldUsd, type EscrowItem } from "@/lib/view/escrow";
 
 type Position = WalletCheck["positions"][number];
 
@@ -111,7 +112,7 @@ export function moneyText(v: number): string {
  * one, PancakeSwap positions in or out of range, and idle cash. Every figure
  * carries where it was read and when; a part that was not read says so.
  */
-export default function Funds({ check, now, onRetry, full = false }: { check: Read<WalletCheck>; now: number | null; onRetry: () => void; full?: boolean }) {
+export default function Funds({ check, now, onRetry, full = false, escrow }: { check: Read<WalletCheck>; now: number | null; onRetry: () => void; full?: boolean; escrow?: Read<EscrowItem[]> }) {
   if (check.state === "loading") {
     return (
       <div className="ap-funds" aria-busy="true" aria-label="Reading your wallet from the chain">
@@ -248,11 +249,59 @@ export default function Funds({ check, now, onRetry, full = false }: { check: Re
         )}
       </div>
 
+      {escrow ? <EscrowTile escrow={escrow} /> : null}
+
       <p className="ap-src ap-funds__src">
         Read from BNB Smart Chain{wallets.length > 1 ? ` across ${wallets.map((w) => (w.who.length ? `the ${w.label.toLowerCase()} ${w.who.join(" and ")} works on` : w.label.toLowerCase())).join(" and ")}` : ""}
         {c.blockNumber ? `, block ${Number(c.blockNumber).toLocaleString("en-GB")}` : ""}, <Since iso={check.at} now={now} />
         {c.unread.length ? `. Not read: ${c.unread.join(", ")}.` : "."}
       </p>
+    </div>
+  );
+}
+
+/**
+ * Money of the person's that sits in the escrow, apart from the account
+ * value: it is theirs until a job pays out, and comes back to them if the
+ * agent does not deliver. Each job, with where it is, is listed under Funds.
+ */
+function EscrowTile({ escrow }: { escrow: Read<EscrowItem[]> }) {
+  if (escrow.state === "loading") return null;
+  if (escrow.state === "unread") {
+    return (
+      <div className="ap-fund" data-kind="escrow">
+        <p className="ap-fund__label">In escrow</p>
+        <p className="ap-fund__note">Not read this time.</p>
+      </div>
+    );
+  }
+  const held = escrow.data.filter((e) => e.held);
+  const unread = escrow.data.some((e) => e.state === "unread");
+  if (!held.length && !unread) return null;
+  const total = heldUsd(escrow.data);
+  return (
+    <div className="ap-fund" data-kind="escrow">
+      <p className="ap-fund__label">In escrow</p>
+      {total !== null ? (
+        <p className="ap-fund__fig">
+          <Val className="k-num">{moneyText(total)}</Val>
+          <span className="ap-fund__unit">
+            for {held.length} {held.length === 1 ? "job" : "jobs"}, not in the account value
+          </span>
+        </p>
+      ) : (
+        <p className="ap-fund__note">{unread ? "One job's escrow was not read this time, so no total is shown." : `${held.length} ${held.length === 1 ? "job holds" : "jobs hold"} money in a token not priced here.`}</p>
+      )}
+      <ul className="ap-fund__chips" role="list">
+        {held.slice(0, 3).map((e) => (
+          <li key={e.jobId}>
+            <span>{e.agentName}</span> {e.word}
+          </li>
+        ))}
+      </ul>
+      <a className="ap-tx" href="/app/funds#escrow">
+        Where each one is
+      </a>
     </div>
   );
 }
