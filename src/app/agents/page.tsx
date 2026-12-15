@@ -110,6 +110,8 @@ export default async function AgentsPage({
   let listed = all.length;
   let byCat = (c: Category) => all.filter((l) => l.category === c).length;
   let readyIn = (c: Category) => all.filter((l) => l.category === c && PRED.hireable(l)).length;
+  // Every door says "N ready of M", All jobs too: "838 listed" beside a list of 26 read as a contradiction (R1b rank 23).
+  let readyAll = all.filter(PRED.hireable).length;
   // Work outside the four jobs, listed while it answers with a price (lib/market/listing).
   const byOther = all.filter((l) => !l.category).length;
   const readyOther = all.filter((l) => !l.category && PRED.hireable(l)).length;
@@ -122,6 +124,7 @@ export default async function AgentsPage({
     listed = m.listed;
     byCat = (c: Category) => jobs.find((j) => j.job === c)?.listed ?? 0;
     readyIn = (c: Category) => jobs.find((j) => j.job === c)?.ready ?? 0;
+    readyAll = jobs.reduce((n, j) => n + j.ready, 0);
   }
 
   // Every active filter as a pill that removes itself, like a shop's.
@@ -279,7 +282,9 @@ export default async function AgentsPage({
               ))}
             </span>
             <span className="mk-door__t">All jobs</span>
-            <span className="mk-door__n k-num">{listed.toLocaleString("en-US")} listed</span>
+            <span className="mk-door__n k-num">
+              {readyAll} ready of {listed.toLocaleString("en-US")}
+            </span>
           </Link>
           {CATEGORIES.map((c) => (
             <Link key={c} href={hrefFor(q, { category: cat === c ? null : c, other: false, n: EMPTY.n })} className="mk-door" data-job={c} aria-current={cat === c ? "page" : undefined} scroll={false}>

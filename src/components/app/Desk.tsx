@@ -36,6 +36,14 @@ function headline(data: AppData, now: number | null, kind: string): { title: str
   const n = data.needs.length;
   // A visitor watching our demo account came to see the agents work; what needs its owner is said after.
   if (data.demo && settled && data.agents.length) return { title: "Our agents at work", lede: `${duty}${n ? ` ${n === 1 ? "One thing needs its owner." : `${n} things need its owner.`}` : ""}`.trim() || "Our four agents, as their records stand." };
+  // Watching someone else's wallet, the desk speaks of its owner, not of "you" (R1b rank 28).
+  if (kind === "watch") {
+    if (n) return { title: n === 1 ? "One thing needs its owner" : `${n} things need its owner`, lede: duty || "The most urgent is first." };
+    if (!settled) return { title: "This wallet", lede: "Reading its agents and its money from the chain." };
+    if (data.check.state === "unread" || data.leashes.state === "unread") return { title: "This wallet", lede: "Part of this wallet was not read just now, so we cannot yet say that nothing needs its owner." };
+    if (!data.agents.length) return { title: "No agent works on this wallet", lede: "Nothing acts on it until its owner signs an agent's limits." };
+    return { title: "Nothing needs its owner", lede: duty || "No agent is acting on this wallet right now." };
+  }
   if (n) return { title: n === 1 ? "One thing needs you" : `${n} things need you`, lede: duty || "The most urgent is first." };
   if (!settled) return { title: "Your desk", lede: "Reading your agents and your money from the chain." };
   if (data.check.state === "unread" || data.leashes.state === "unread") return { title: "Your desk", lede: "Part of your wallet was not read just now, so we cannot yet say that nothing needs you." };
@@ -248,7 +256,7 @@ export default function Desk() {
         <section aria-labelledby="ap-needs-h" className="ap-sec">
           <div className="ap-sec__head">
             <h2 id="ap-needs-h" className="ap-h2">
-              Needs you
+              {id.kind === "watch" ? "Needs its owner" : "Needs you"}
             </h2>
             {data.needs.length > 3 ? (
               <Link href="/app/needs" className="ap-more">

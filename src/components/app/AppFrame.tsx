@@ -7,7 +7,7 @@ import { Eye, EyeOff, PanelLeftClose, PanelLeftOpen, Plus, Search } from "lucide
 import { Mark } from "@/components/x/Brand";
 import PasskeyHost from "@/components/x/PasskeySlot";
 import AskSlot from "@/components/hire/AskSlot";
-import { IdentityProvider } from "@/lib/identity/useIdentity";
+import { IdentityProvider, useIdentity } from "@/lib/identity/useIdentity";
 import type { Identity } from "@/lib/identity/resolve";
 import { APP_MARKET, APP_PLACES, APP_SETTINGS, placeOf } from "./nav";
 import { HideValuesProvider, useHideValues } from "./HideValues";
@@ -26,10 +26,15 @@ function writeSidebarCookie(v: string) {
   }
 }
 
+/** A place's name for whoever is looking: "Needs you" is "Needs its owner" on a wallet being watched. */
+const labelOf = (label: string, watching: boolean) => (watching && label === "Needs you" ? "Needs its owner" : label);
+
 function Sidebar({ collapsed, onToggle, onResize }: { collapsed: boolean; onToggle: () => void; onResize: (w: number) => void }) {
   const path = usePathname() ?? "/app";
   const here = placeOf(path);
   const data = useAppData();
+  // Watching someone else's wallet, its places are said in the third person, as the desk says them (R1b rank 28).
+  const watching = useIdentity().kind === "watch";
   const drag = useRef<{ x: number; w: number } | null>(null);
 
   const onDown = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -61,11 +66,11 @@ function Sidebar({ collapsed, onToggle, onResize }: { collapsed: boolean; onTogg
           const Icon = p.icon;
           const count = p.href === "/app/needs" ? data.needs.length : 0;
           return (
-            <Link key={p.href} href={p.href} className="ap-link" aria-current={here?.href === p.href ? "page" : undefined} data-badge={count ? "1" : undefined} title={collapsed ? p.label : undefined}>
+            <Link key={p.href} href={p.href} className="ap-link" aria-current={here?.href === p.href ? "page" : undefined} data-badge={count ? "1" : undefined} title={collapsed ? labelOf(p.label, watching) : undefined}>
               <Icon size={18} aria-hidden="true" />
-              <span className="ap-link__t">{p.label}</span>
+              <span className="ap-link__t">{labelOf(p.label, watching)}</span>
               {count ? (
-                <span className="ap-badge" aria-label={`${count} need you`}>
+                <span className="ap-badge" aria-label={`${count} ${watching ? "need its owner" : "need you"}`}>
                   {count}
                 </span>
               ) : null}
@@ -79,7 +84,7 @@ function Sidebar({ collapsed, onToggle, onResize }: { collapsed: boolean; onTogg
       </nav>
       {data.agents.length ? (
         <>
-          <p className="ap-nav__h">Your agents</p>
+          <p className="ap-nav__h">{watching ? "Its agents" : "Your agents"}</p>
           <div className="ap-pins">
             {data.agents.slice(0, 8).map((a) => (
               <Link key={a.ref} href={`/app/agents/${encodeURIComponent(a.ref)}`} className="ap-pin">

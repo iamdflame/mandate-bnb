@@ -166,6 +166,17 @@
 .ac-tally strong { font: 600 1.125rem/1 var(--f-display); color: var(--c-text); }
 .ac-tally li[data-s="act"] strong { color: #ff9aa8; }
 .ac-tally li[data-s="watch"] strong { color: #f6c98a; }
+/* The wallet as its desk counts it, and the agents at work on it (app/diagnose, lib/diagnose/whole, 15 Dec). */
+.ac-whole { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px 32px; margin-bottom: 24px; padding: 20px 22px; border-radius: 20px; background: rgba(255, 255, 255, 0.03); box-shadow: inset 0 0 0 1px var(--k-hair); }
+.ac-whole__money, .ac-whole__agents { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ac-whole__agents { align-items: flex-start; }
+.ac-whole__h { margin: 0; font: 600 0.875rem/1.3 var(--f-sans); color: var(--c-text-2); }
+.ac-whole__n { margin: 0; font: 600 2rem/1.05 var(--f-display); letter-spacing: -0.02em; color: var(--c-text); }
+.ac-whole__parts, .ac-whole__list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 0.9375rem; color: var(--c-text-2); }
+.ac-whole__list li { display: flex; flex-direction: column; gap: 2px; }
+.ac-whole__who { color: var(--c-text); overflow-wrap: anywhere; }
+.ac-whole .k-small, .ac-whole .k-src { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 720px) { .ac-whole { grid-template-columns: minmax(0, 1fr); padding: 16px; } }
 
 /* a job's findings, and who can fix them */
 .ac-groups { display: flex; flex-direction: column; gap: 18px; }

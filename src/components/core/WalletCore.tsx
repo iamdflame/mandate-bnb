@@ -458,8 +458,8 @@ export default function WalletCore({ title, focus }: { title: string; focus?: st
         </div>
         <dl className="wc-stats">
           <div>
-            <dt>BNB</dt>
-            <dd className="wc-num">{account?.bnbUsd ? account.bnbUsd.toFixed(2) : <span className="wc-dim">Not read</span>}</dd>
+            <dt>BNB price</dt>
+            <dd className="wc-num">{account?.bnbUsd ? `$${account.bnbUsd.toFixed(2)}` : <span className="wc-dim">Not read</span>}</dd>
           </div>
           {onWallet ? (
             <div>
@@ -777,7 +777,7 @@ function AccountCard({ data }: { data: ReturnType<typeof useAppData> }) {
         </div>
       </dl>
       {a.wallets.length > 1 ? (
-        <ul className="wc-wallets" role="list" aria-label="Your wallets in this total">
+        <ul className="wc-wallets" role="list" aria-label="The wallets in this total">
           {a.wallets.map((w) => (
             <li key={w.address}>
               <b>{w.label}</b> <span className="wc-mono">{`${w.address.slice(0, 6)}…${w.address.slice(-4)}`}</span>

@@ -136,17 +136,25 @@ export default function Palette() {
     const matches = (r: Row) =>
       !term || r.label.toLowerCase().includes(term) || (r.hint ?? "").toLowerCase().includes(term);
 
-    // A bare number is a token id or a mandate id, and both are worth offering.
+    /*
+      A pasted wallet opens that wallet: its money, the agents on it and what
+      they last did, read from the chain (R1b rank 15: an address here said
+      "Nothing matches"). A bare number may also be a PancakeSwap position.
+    */
+    const raw = q.trim();
+    const wallet: Row[] = /^0x[0-9a-fA-F]{40}$/.test(raw) ? [{ kind: "route", label: `Check wallet ${raw.slice(0, 6)}…${raw.slice(-4)}`, hint: "its money, the agents on it and what they did, read from the chain", href: `/diagnose?q=${raw}` }] : [];
+    // A bare number is a token id, a mandate id or a position, and each is worth offering.
     const numeric: Row[] = /^\d+$/.test(term)
       ? [
           { kind: "agent", label: `Agent ${term}`, hint: "open the certificate", href: `/agent/${term}` },
+          ...(term.length <= 10 ? [{ kind: "route" as const, label: `Check position #${term}`, hint: "a PancakeSwap V3 position: in range or not, read from the chain", href: `/diagnose?q=${term}` }] : []),
           { kind: "mandate", label: `Mandate ${term}`, hint: "open the ledger", href: `/mandate/${term}` },
         ]
       : [];
 
     // The app's own places are offered once you are signed in, as the navigation offers them.
     const routes = ROUTES.filter((r) => signedIn || !r.href?.startsWith("/app"));
-    return [...numeric, ...agents, ...routes.filter(matches), ...COMMANDS.filter(matches)];
+    return [...wallet, ...numeric, ...agents, ...routes.filter(matches), ...COMMANDS.filter(matches)];
   }, [q, agents, signedIn]);
 
   useEffect(() => setActive(0), [rows.length]);

@@ -294,19 +294,22 @@ export function venusFinding(v: VenusReading): Finding | null {
 /** A dollar of idle cash is noise; five is a finding. */
 const IDLE_THRESHOLD_USD = 1;
 
+/** "43,352.37": the same grouping the check page's totals use, so one figure never shows two ways. */
+const dollars = (n: number) => n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 function idleFinding(i: IdleReading): Finding | null {
   if (i.totalUsd < IDLE_THRESHOLD_USD) return null;
   const list = i.holdings
     .sort((a, b) => b.usd - a.usd)
-    .map((h) => `${h.symbol} ${h.amount < 0.01 ? h.amount.toFixed(6) : h.amount.toFixed(2)} ($${h.usd.toFixed(2)})`)
+    .map((h) => `${h.symbol} ${h.amount < 0.01 ? h.amount.toFixed(6) : dollars(h.amount)} ($${dollars(h.usd)})`)
     .join(", ");
   return {
     kind: "idle-cash",
     severity: "watch",
     tokenId: null,
     pair: "Wallet",
-    title: `$${i.totalUsd.toFixed(2)} is sitting in the wallet doing nothing`,
-    detail: `${list}. Held, not supplied or pooled anywhere, so it earns nothing. Keep some BNB for gas; the rest is what a yield agent would place. BNB priced at $${i.bnbUsd.toFixed(2)} from the WBNB/USDT pool.`,
+    title: `$${dollars(i.totalUsd)} is sitting in the wallet doing nothing`,
+    detail: `${list}. Held, not supplied or pooled anywhere, so it earns nothing. Keep some BNB for gas; the rest is what a yield agent would place. BNB priced at $${dollars(i.bnbUsd)} from the WBNB/USDT pool.`,
     category: "yield-optimisation",
   };
 }

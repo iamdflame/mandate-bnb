@@ -49,7 +49,8 @@ const JOB_COPY: Record<Category, { want: string; line: string; ask: string }> = 
 };
 
 // A founder whose work is paused says so on the stage, in place of when it last answered.
-const PAUSE: Record<string, string | undefined> = { "344121": pauseForSlug("grid-1") ? "paused, lost to holding" : undefined };
+// "Paused by us", with the why on its page: "lost to holding" was the first thing nine of nine reviewers read on the home page (R1b rank 9).
+const PAUSE: Record<string, string | undefined> = { "344121": pauseForSlug("grid-1") ? "paused by us" : undefined };
 const short = (tx: string) => `${tx.slice(0, 6)}…${tx.slice(-4)}`;
 const since = (iso: string | null) => {
   if (!iso) return null;

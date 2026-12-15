@@ -307,7 +307,7 @@ function capOf(a: YourAgent, job: CoreJob | null, run: CrewRun | null): CoreAgen
   if (a.leash) {
     const daily = num(a.leash.dailyUsdt);
     const moved = num(job === "guard" ? x.repaidToday : x.suppliedToday);
-    return daily === null ? null : { label: "Daily limit you signed", left: moved === null ? null : Math.max(0, daily - moved), of: daily, unit: "USDT" };
+    return daily === null ? null : { label: "Daily limit signed for it", left: moved === null ? null : Math.max(0, daily - moved), of: daily, unit: "USDT" };
   }
   return null;
 }

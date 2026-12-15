@@ -33,20 +33,21 @@ import { Addr, TxLink, Unread, useNow } from "./parts";
 
 export function NeedsSection() {
   const data = useAppData();
+  const watching = useIdentity().kind === "watch";
   const settled = data.leashes.state !== "loading" && data.check.state !== "loading";
   return (
-    <Known title="Needs you" lede="Decisions only, the most urgent first: a loan near the line, an agent that could not act, a leash about to end.">
+    <Known title={watching ? "Needs its owner" : "Needs you"} lede="Decisions only, the most urgent first: a loan near the line, an agent that could not act, a leash about to end.">
       {data.needs.length ? (
         <NeedList items={data.needs} />
       ) : !settled ? (
         <span className="ap-skel" style={{ height: 120 }} aria-label="Reading what needs you" />
       ) : data.check.state === "unread" || data.leashes.state === "unread" ? (
-        <Unread what="Part of your wallet" why="So we cannot say yet that nothing needs you." onRetry={data.refresh} />
+        <Unread what={watching ? "Part of this wallet" : "Part of your wallet"} why={watching ? "So we cannot say yet that nothing needs its owner." : "So we cannot say yet that nothing needs you."} onRetry={data.refresh} />
       ) : (
         <div className="ap-calm">
           <Inbox size={22} aria-hidden="true" />
-          <p className="ap-card__h">Nothing needs you</p>
-          <p className="ap-src">When your loan nears the line, an agent cannot act, or a leash is about to end, it lands here first.</p>
+          <p className="ap-card__h">{watching ? "Nothing needs its owner" : "Nothing needs you"}</p>
+          <p className="ap-src">{watching ? "When its loan nears the line, an agent cannot act, or a leash is about to end, it lands here first." : "When your loan nears the line, an agent cannot act, or a leash is about to end, it lands here first."}</p>
         </div>
       )}
     </Known>
@@ -153,6 +154,7 @@ const FILTERS: { id: string; label: string; keep: (r: ActivityRow) => boolean }[
 
 export function ActivitySection() {
   const data = useAppData();
+  const watching = useIdentity().kind === "watch";
   const now = useNow();
   const [filter, setFilter] = useState("all");
   const read = data.leashes.state !== "loading" && data.hires.state !== "loading";
@@ -160,7 +162,14 @@ export function ActivitySection() {
   // Answers you paid for are listed above with their answers, so the list below does not repeat them.
   const rows = data.activity.filter((r) => !(r.kind === "hire" && (r.hireKind === "paid-call" || r.hireKind === "escrow-job"))).filter(f.keep);
   return (
-    <Known title="Activity" lede="Every answer you paid for, then everything else on your wallet: your agents' turns, the leashes you granted and revoked, and the money you moved for them, newest first, each with the transaction that proves it.">
+    <Known
+      title="Activity"
+      lede={
+        watching
+          ? "Every answer this wallet paid for, then everything else on it: its agents' turns, the leashes its owner granted and revoked, and the money moved for them, newest first, each with the transaction that proves it."
+          : "Every answer you paid for, then everything else on your wallet: your agents' turns, the leashes you granted and revoked, and the money you moved for them, newest first, each with the transaction that proves it."
+      }
+    >
       {data.address ? <Answers address={data.address} /> : null}
       <div className="ap-filters" role="group" aria-label="Show">
         {FILTERS.map((x) => (
@@ -270,13 +279,13 @@ export function PermissionsSection() {
   const now = useNow();
   const leashed = data.agents.filter((a) => a.kind === "leash");
   return (
-    <Known title="Permissions" lede="What each agent may do with your wallet, and the way to take it back. Every change is signed by you.">
+    <Known title="Permissions" lede={id.kind === "watch" ? "What each agent may do with this wallet. Only its owner can change or take it back." : "What each agent may do with your wallet, and the way to take it back. Every change is signed by you."}>
       {data.sessions ? <DemoSessionsBlock read={data.sessions} now={now} onRetry={data.refresh} /> : null}
       {data.demo && !leashed.length ? null : (
       <section className="ap-sec" aria-labelledby="ap-leashes-h">
         <div className="ap-sec__head">
           <h2 id="ap-leashes-h" className="ap-h2">
-            Agents on your leash
+            {id.kind === "watch" ? "Agents on its leash" : "Agents on your leash"}
           </h2>
         </div>
         {data.leashes.state === "loading" ? (
@@ -291,7 +300,7 @@ export function PermissionsSection() {
                 <div className="ap-perm__main">
                   <p className="ap-perm__t">{a.name}</p>
                   <p className="ap-perm__d">
-                    Up to <Val>{dollarText(Number(a.leash?.dailyUsdt ?? 0))}</Val> a day, through the session you granted on your wallet. {leashState(a, now)}.
+                    Up to <Val>{dollarText(Number(a.leash?.dailyUsdt ?? 0))}</Val> a day, {id.kind === "watch" ? "through the session its owner granted on it" : "through the session you granted on your wallet"}. {leashState(a, now)}.
                   </p>
                 </div>
                 {a.group !== "stopped" ? (

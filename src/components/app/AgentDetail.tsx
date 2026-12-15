@@ -72,8 +72,12 @@ function HireReceipts({ hires, now }: { hires: HireIn[]; now: number | null }) {
 }
 
 /** What the agent is to the person, in one line, as its record stands. */
-function ledeOf(a: YourAgent | null): string {
-  if (!a) return "One of your agents.";
+function ledeOf(a: YourAgent | null, watching = false): string {
+  if (!a) return watching ? "One of this wallet's agents." : "One of your agents.";
+  if (watching) {
+    if (a.kind === "hire") return "Hired from this wallet, one job at a time.";
+    if (a.kind === "leash") return a.group !== "stopped" ? "On its owner's leash: it acts on this wallet within the limits its owner signed." : a.leash?.revoked ? "Its leash was revoked: it no longer acts on this wallet." : "Its leash ended: it no longer acts on this wallet.";
+  }
   if (a.kind === "hire") return "Hired by you, one job at a time.";
   if (a.kind === "house") return a.house?.paused ? "Ours, paused by us: it does not act on our demo account until we resume it." : "Ours, at work on our demo account through sessions its owner granted.";
   if (a.group !== "stopped") return "On your leash: it acts on your wallet within the limits you signed.";
@@ -180,7 +184,7 @@ export default function AgentDetail({ agentRef }: { agentRef: string }) {
   );
 
   return (
-    <Known title={a?.name ?? "Agent"} lede={ledeOf(a)}>
+    <Known title={a?.name ?? "Agent"} lede={ledeOf(a, watching)}>
       <Link href="/app/agents" className="ap-back">
         <ArrowLeft size={15} aria-hidden="true" /> All agents
       </Link>

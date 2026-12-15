@@ -466,12 +466,14 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
               <h2 className="k-h3" id="h-record">
                 Track record
               </h2>
-              <span className="k-src">Paid by wallets we do not operate, read from the chain</span>
+              <span className="k-src">Paid by wallets we do not operate</span>
             </div>
             <p className="mk-record__lead" data-state={work.state}>
               {work.line}
               {work.typical ? `, ${work.typical}` : ""}.
             </p>
+            <p className="k-src mk-record__scope">{work.scope}.</p>
+            {here ? <h3 className="k-small mk-record__here">On Mandate only</h3> : null}
             {here ? (
               <dl className="mk-record">
                 {(
@@ -493,7 +495,6 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
             ) : (
               <p className="k-small">Its record on Mandate could not be read just now. It is read again on the next visit; until then nothing here is shown as zero.</p>
             )}
-            {here ? <p className="k-src">The figures above: bought on Mandate by wallets we do not operate.</p> : null}
             {here?.answers.failed ? (
               <p className="k-note k-note--err">
                 It took payment and answered with an error {here.answers.failed === 1 ? "once" : `${here.answers.failed} times`}. Each one is under Activity below.

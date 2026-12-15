@@ -15,9 +15,13 @@ import { heldOn } from "@/lib/diagnose/held";
 import { allLink, atStake, cleanInput, findingMoney, fixLink, inputProblem, nothingFound, verdictWords } from "@/lib/view/check";
 import { answeredAgo, poseOf } from "@/lib/view/state";
 import { shortHex } from "@/lib/view/format";
+import { moneyText } from "@/lib/view/check";
+import { agoText } from "@/lib/hire/words";
+import { wholeWallet } from "@/lib/diagnose/whole";
+import OpenOnDesk from "@/components/account/OpenOnDesk";
 
 export const metadata: Metadata = {
-  title: "Check a position | Mandate",
+  title: "Check a wallet | Mandate",
   description:
     "Paste a wallet or a PancakeSwap V3 position and find out whether it is out of range or close to liquidation, then hire an agent that answered when we called it.",
 };
@@ -37,8 +41,9 @@ const LOOKS: { job: Category; seed: string; name: string; what: string; fix: str
 ];
 
 const GROUP_TITLE: Record<Category, string> = {
-  rebalancing: "Your positions",
-  "health-factor": "Your Venus loan",
+  // Any wallet can be pasted here, so the groups name the thing, not whose it is.
+  rebalancing: "PancakeSwap positions",
+  "health-factor": "Venus loan",
   "yield-optimisation": "Idle money",
   "grid-trading": "Trading",
 };
@@ -132,6 +137,9 @@ export default async function DiagnosePage({
   };
   const primaryJob = groups.find((g) => g.needs && bestFor(g.job))?.job ?? null;
   const stake = result ? atStake(result) : null;
+  // The wallet as its desk reads it: its money with the passkey wallets it owns, and the agents at work on it (lib/diagnose/whole).
+  const whole = result?.kind === "wallet" ? await wholeWallet(result.input, result).catch(() => null) : null;
+  const isDemo = result?.kind === "wallet" && result.input.toLowerCase() === DEMO.toLowerCase();
   const empty = result && result.findings.length === 0 ? nothingFound(result) : null;
 
   return (
@@ -269,6 +277,86 @@ export default async function DiagnosePage({
               </ul>
             ) : null}
           </header>
+
+          {whole ? (
+            <section className="ac-whole k-rise" style={{ ["--i" as string]: 1 }} aria-labelledby="ac-whole-h">
+              <div className="ac-whole__money">
+                <h2 className="ac-whole__h" id="ac-whole-h">
+                  {whole.owned.length ? "With the wallets it owns" : "What it holds in all"}
+                </h2>
+                <p className="ac-whole__n k-num">{whole.totalUsd !== null ? moneyText(whole.totalUsd) : "Not all read"}</p>
+                {whole.owned.length ? (
+                  <ul className="ac-whole__parts" role="list">
+                    <li>
+                      This wallet <span className="k-num">{whole.ownUsd !== null ? moneyText(whole.ownUsd) : "not all read"}</span>
+                    </li>
+                    {whole.owned.map((o) => (
+                      <li key={o.address}>
+                        <Link className="k-link" href={`/diagnose?q=${o.address}`}>
+                          Its passkey wallet <span className="k-mono">{shortHex(o.address)}</span>
+                        </Link>{" "}
+                        <span className="k-num">{o.valueUsd !== null ? moneyText(o.valueUsd) : "not read"}</span>
+                        {o.who.length ? <span className="k-small"> ({o.who.join(", ")} at work)</span> : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <p className="k-src">
+                  {whole.owned.length
+                    ? "Cash, Venus supply less loans, and PancakeSwap positions, added up as its desk does. The findings below are this wallet's alone."
+                    : "Cash, Venus supply less loans, and PancakeSwap positions, as its desk counts them."}
+                  {whole.ownedBy ? (
+                    <>
+                      {" "}
+                      It is a passkey wallet owned by{" "}
+                      <Link className="k-link k-mono" href={`/diagnose?q=${whole.ownedBy}`}>
+                        {shortHex(whole.ownedBy)}
+                      </Link>
+                      , whose desk counts it with their own.
+                    </>
+                  ) : null}
+                </p>
+              </div>
+              <div className="ac-whole__agents">
+                <h2 className="ac-whole__h">Agents at work on it</h2>
+                {isDemo ? (
+                  <p className="k-small">Our own four agents work on this wallet, our demo account, through sessions it granted. Their turns are on the desk.</p>
+                ) : whole.leashesUnread ? (
+                  <p className="k-small">Which agents work on it could not be read just now.</p>
+                ) : whole.agents.length ? (
+                  <ul className="ac-whole__list" role="list">
+                    {whole.agents.map((a) => (
+                      <li key={`${a.slug}-${a.wallet}`}>
+                        <span className="ac-whole__who">
+                          <strong>{a.name}</strong> {a.onThis ? "on this wallet" : <>on its passkey wallet <span className="k-mono">{shortHex(a.wallet)}</span></>}, up to {a.dailyUsdt} USDT a day
+                        </span>
+                        <span className="k-small">{a.last ? `Last turn ${agoText(Date.now() - Date.parse(a.last.at))}: ${a.last.reason}` : "No turn taken yet."}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : whole.ended.length ? (
+                  <>
+                    <p className="k-small">No agent works on it now.</p>
+                    <ul className="ac-whole__list" role="list">
+                      {whole.ended.map((e) => (
+                        <li key={`${e.slug}-${e.wallet}-${e.at}`}>
+                          <span className="ac-whole__who">
+                            <strong>{e.name}</strong> {e.onThis ? "on this wallet" : <>on its passkey wallet <span className="k-mono">{shortHex(e.wallet)}</span></>}
+                          </span>
+                          <span className="k-small">
+                            {e.how === "revoked" ? "Its owner revoked the leash" : "Its leash ended"} {agoText(Date.now() - Date.parse(e.at))}. Its turns before then are on the desk.
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p className="k-small">No agent works on this wallet through Mandate.</p>
+                )}
+                <OpenOnDesk address={result.input} />
+              </div>
+            </section>
+          ) : null}
 
           {result.unread.length ? (
             <div className="k-note k-note--warn" role="status">
