@@ -336,7 +336,7 @@ export default function Ticket({
           The key is scoped per selector, not per contract. An agent allowed to swap
           through the V3 router still cannot call <span className="num">sweepToken</span>{" "}
           on the same address. Registered in the Altana Keystore, and revocable by you
-          from <a className="link-underline" href="/desk">the desk</a> at any time.
+          from <a className="link-underline" href="/app/permissions">your desk</a> at any time.
         </p>
       </div>
 

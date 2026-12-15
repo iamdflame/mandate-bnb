@@ -340,14 +340,14 @@ export function plainLimit(name: string, limit: string): { title: string; detail
 
 const NAME: Record<string, string> = { "guard-1": "Guard-1", "yield-1": "Yield-1" };
 
-/** The one thing a single leash needs, if anything: it failed to act, it is blocked, or it is about to end. */
-function needOfLeash(l: LeashIn, now: number): NeedItem | null {
+/** The one thing a single leash needs, if anything: it failed to act, it is blocked, or it is about to end. Said to the owner, or of the owner while `watching` (R1b rank 28). */
+function needOfLeash(l: LeashIn, now: number, watching = false): NeedItem | null {
   if (l.revokedAt || l.expiry * 1000 <= now) return null;
   const ref = `leash.${l.slug}.${l.wallet.toLowerCase()}`;
   const name = NAME[l.slug] ?? l.slug;
   const latest = l.runs[0];
   if (latest && latest.outcome === "failed") {
-    return { id: `failed.${l.id}`, rank: 2, tone: "danger", title: `${name} could not act on your wallet`, detail: latest.reason, action: { label: "See why", href: `/app/agents/${encodeURIComponent(ref)}` }, agentRef: ref };
+    return { id: `failed.${l.id}`, rank: 2, tone: "danger", title: `${name} could not act on ${watching ? "this" : "your"} wallet`, detail: latest.reason, action: { label: "See why", href: `/app/agents/${encodeURIComponent(ref)}` }, agentRef: ref };
   }
   if (latest && (latest.readings?.blocked === "allowance" || /\ballowance\b|\bnot approved\b|needs an approval/i.test(latest.reason))) {
     return { id: `blocked.${l.id}`, rank: 3, tone: "warn", title: `${name} needs an approval to act`, detail: latest.reason, action: { label: "See what it needs", href: `/app/agents/${encodeURIComponent(ref)}` }, agentRef: ref };
@@ -355,7 +355,7 @@ function needOfLeash(l: LeashIn, now: number): NeedItem | null {
   const left = l.expiry * 1000 - now;
   if (left < 72 * 3_600_000) {
     const hours = Math.max(1, Math.round(left / 3_600_000));
-    return { id: `ending.${l.id}`, rank: 5, tone: "info", title: `${name}'s leash ends in ${hours < 48 ? `${hours} h` : `${Math.round(hours / 24)} days`}`, detail: "After that it stops acting on your wallet. Renewing keeps the same limits, and you sign it.", action: { label: "Renew", href: `/leash?agent=${l.slug}` }, agentRef: ref };
+    return { id: `ending.${l.id}`, rank: 5, tone: "info", title: `${name}'s leash ends in ${hours < 48 ? `${hours} h` : `${Math.round(hours / 24)} days`}`, detail: watching ? "After that it stops acting on this wallet. Only its owner can renew it." : "After that it stops acting on your wallet. Renewing keeps the same limits, and you sign it.", action: { label: "Renew", href: `/leash?agent=${l.slug}` }, agentRef: ref };
   }
   return null;
 }
@@ -366,7 +366,7 @@ function needOfLeash(l: LeashIn, now: number): NeedItem | null {
  * agent works on any more (nothing will use it; withdraw it). A wallet whose
  * balance was not read says nothing, rather than a guess. Pure, for tests.
  */
-export function walletNeedsOf(leashes: LeashIn[], wallets: WalletFunds[], now: number): NeedItem[] {
+export function walletNeedsOf(leashes: LeashIn[], wallets: WalletFunds[], now: number, watching = false): NeedItem[] {
   const out: NeedItem[] = [];
   for (const w of wallets) {
     const a = w.address.toLowerCase();
@@ -385,7 +385,7 @@ export function walletNeedsOf(leashes: LeashIn[], wallets: WalletFunds[], now: n
           rank: days < 1 ? 2 : 3,
           tone: days < 1 ? "danger" : "warn",
           title: days < 1 ? `${names} cannot pay for its next turn` : `${names} runs out of BNB for the relay in about ${Math.max(1, Math.floor(days))} ${Math.floor(days) === 1 ? "day" : "days"}`,
-          detail: `Your passkey wallet ${shortHex(a)} holds ${w.bnb.toFixed(4)} BNB, and each day of turns costs up to ${perDay.toFixed(4)} BNB. Without it, the agent stops acting.`,
+          detail: `${watching ? "The" : "Your"} passkey wallet ${shortHex(a)} holds ${w.bnb.toFixed(4)} BNB, and each day of turns costs up to ${perDay.toFixed(4)} BNB. Without it, the agent stops acting.`,
           action: { label: "Add BNB", href: `/leash?agent=${live[0]!.slug}` },
           agentRef: ref,
         });
@@ -398,8 +398,8 @@ export function walletNeedsOf(leashes: LeashIn[], wallets: WalletFunds[], now: n
         id: `left.${a}`,
         rank: 6,
         tone: "info",
-        title: `$${back.toFixed(2)} is left in your passkey wallet ${shortHex(a)}`,
-        detail: "No agent works there any more, so nothing will use it. Withdraw it to your own wallet.",
+        title: `$${back.toFixed(2)} is left in ${watching ? "the" : "your"} passkey wallet ${shortHex(a)}`,
+        detail: watching ? "No agent works there any more, so nothing will use it. Only its owner can withdraw it." : "No agent works there any more, so nothing will use it. Withdraw it to your own wallet.",
         action: { label: "Withdraw it", href: `/leash?agent=${on[0]!.slug}` },
       });
     }
@@ -407,9 +407,11 @@ export function walletNeedsOf(leashes: LeashIn[], wallets: WalletFunds[], now: n
   return out;
 }
 
-export function needsOf(input: { leashes: LeashIn[]; venus: { healthFactor?: number | null; borrowUsd?: number | null; collateralUsd?: number | null } | null; refunds?: RefundDue[]; wallets?: WalletFunds[]; now: number }): NeedItem[] {
+export function needsOf(input: { leashes: LeashIn[]; venus: { healthFactor?: number | null; borrowUsd?: number | null; collateralUsd?: number | null } | null; refunds?: RefundDue[]; wallets?: WalletFunds[]; now: number; watching?: boolean }): NeedItem[] {
   const out: NeedItem[] = [];
-  out.push(...walletNeedsOf(input.leashes, input.wallets ?? [], input.now));
+  // Someone else's wallet, watched: each need is said of its owner, never to the watcher as "your" (R1b rank 28).
+  const w = input.watching === true;
+  out.push(...walletNeedsOf(input.leashes, input.wallets ?? [], input.now, w));
   const hf = input.venus?.healthFactor;
   if (typeof hf === "number" && hf < HF_BANDS.thin) {
     const guarded = input.leashes.some((l) => l.slug === "guard-1" && !l.revokedAt && l.expiry * 1000 > input.now);
@@ -417,13 +419,13 @@ export function needsOf(input: { leashes: LeashIn[]; venus: { healthFactor?: num
       id: "venus.hf",
       rank: hf < HF_BANDS.danger ? 0 : 1,
       tone: hf < HF_BANDS.danger ? "danger" : "warn",
-      title: hf < HF_BANDS.danger ? `Your Venus loan can be liquidated: health factor ${hf.toFixed(2)}` : `Your Venus loan is close to the line: health factor ${hf.toFixed(2)}`,
-      detail: hf < HF_BANDS.danger ? "One ordinary price move liquidates it. Repaying a little, or adding collateral, moves it back." : "A fall of a third or less in your collateral's price would liquidate it.",
-      action: guarded ? { label: "See your loan", href: "/app/funds" } : { label: "Protect it with Guard-1", href: "/leash?agent=guard-1" },
+      title: `${w ? "Its" : "Your"} Venus loan ${hf < HF_BANDS.danger ? "can be liquidated" : "is close to the line"}: health factor ${hf.toFixed(2)}`,
+      detail: hf < HF_BANDS.danger ? "One ordinary price move liquidates it. Repaying a little, or adding collateral, moves it back." : `A fall of a third or less in ${w ? "its" : "your"} collateral's price would liquidate it.`,
+      action: guarded ? { label: w ? "See the loan" : "See your loan", href: "/app/funds" } : { label: "Protect it with Guard-1", href: "/leash?agent=guard-1" },
     });
   }
   for (const l of input.leashes) {
-    const n = needOfLeash(l, input.now);
+    const n = needOfLeash(l, input.now, w);
     if (n) out.push(n);
   }
   for (const r of input.refunds ?? []) {
@@ -433,8 +435,8 @@ export function needsOf(input: { leashes: LeashIn[]; venus: { healthFactor?: num
       id: `refund.${r.jobId}`,
       rank: 4,
       tone: "warn",
-      title: `A refund is yours to claim${amount ? `: ${amount.main}${amount.token ? ` ${amount.token}` : ""}` : ""} from ${who}`,
-      detail: `Escrowed job #${r.jobId} passed its deadline without a delivery, so the escrow holds your money for you to take back. Claiming it is a transaction you sign.`,
+      title: `A refund is ${w ? "due to its owner" : "yours to claim"}${amount ? `: ${amount.main}${amount.token ? ` ${amount.token}` : ""}` : ""} from ${who}`,
+      detail: w ? `Escrowed job #${r.jobId} passed its deadline without a delivery, so the escrow holds the money for its owner to take back.` : `Escrowed job #${r.jobId} passed its deadline without a delivery, so the escrow holds your money for you to take back. Claiming it is a transaction you sign.`,
       action: { label: "Claim it", href: "/app/agents#hires" },
       agentRef: `hire.${r.agentId}`,
     });

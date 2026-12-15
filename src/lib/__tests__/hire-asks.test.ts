@@ -105,7 +105,7 @@ describe("an escrowed job read back from the kernel (lib/hire/escrow-watch)", ()
 describe("the escrow steps a person watches", () => {
   it("shows four steps and folds the five contract calls under them", () => {
     const s = escrowSteps("Yield-1", "$0.01", false, 259_200);
-    expect(s.filter((x) => !x.minor).map((x) => x.label)).toEqual(["Put $0.01 in escrow", "Yield-1 is working", "Answer delivered", "Paid out to Yield-1 3 days after it delivers"]);
+    expect(s.filter((x) => !x.minor).map((x) => x.label)).toEqual(["Put $0.01 in escrow", "Yield-1 is working", "Answer delivered", "Paid out to Yield-1, 3 days after it delivers"]);
     expect(s.filter((x) => x.minor).map((x) => x.key)).toEqual(["s0", "s1", "s2", "s3", "s4"]);
     expect(escrowSteps("Yield-1", "$0.01", true, null).some((x) => x.key === "swap")).toBe(true);
   });

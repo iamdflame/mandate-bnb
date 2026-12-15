@@ -51,16 +51,38 @@ export function Addr({ address }: { address: string }) {
   );
 }
 
-/** A source the app could not read: said as not read, with why, and a way to try again. Never shown as nothing. */
+/**
+ * A source the app could not read: said as not read, with why, and a way to
+ * try again. Never shown as nothing. A press says it is reading until the
+ * answer comes back (this unmounts, or `why` changes) or 15 s pass: "Read
+ * again" used to leave the same words on screen, so a retry looked like
+ * nothing happened.
+ */
 export function Unread({ what, why, onRetry }: { what: string; why: string; onRetry?: () => void }) {
+  const [reading, setReading] = useState(false);
+  useEffect(() => setReading(false), [why]);
+  useEffect(() => {
+    if (!reading) return;
+    const t = window.setTimeout(() => setReading(false), 15_000);
+    return () => window.clearTimeout(t);
+  }, [reading]);
   return (
     <div className="ap-unread" role="status">
       <p>
         <strong>{what} not read.</strong> {why}
       </p>
       {onRetry ? (
-        <button type="button" className="k-btn k-btn--sm k-btn--ghost" onClick={onRetry}>
-          <RotateCw size={14} aria-hidden="true" /> Read again
+        <button
+          type="button"
+          className="k-btn k-btn--sm k-btn--ghost"
+          aria-disabled={reading || undefined}
+          onClick={() => {
+            if (reading) return;
+            setReading(true);
+            onRetry();
+          }}
+        >
+          <RotateCw size={14} aria-hidden="true" className={reading ? "ap-spin" : undefined} /> {reading ? "Reading again…" : "Read again"}
         </button>
       ) : null}
     </div>

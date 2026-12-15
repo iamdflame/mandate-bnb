@@ -55,7 +55,7 @@ describe("a position in prices, not ticks", () => {
   it("does not guess a price it cannot read", () => {
     expect(rangeInPrices(pos({ decimals1: null }))).toBeNull();
     expect(rangeInPrices(pos({ tick: null, inRange: null }))).toBeNull();
-    expect(positionFinding(pos({ decimals0: null })).detail).toMatch(/ticks outside your range/);
+    expect(positionFinding(pos({ decimals0: null })).detail).toMatch(/ticks outside its range/);
   });
 
   it("adjusts for decimals", () => {
@@ -66,7 +66,7 @@ describe("a position in prices, not ticks", () => {
   });
 
   it("says where the price is in the finding", () => {
-    expect(positionFinding(pos()).detail).toMatch(/^WBNB is at 445\.\d\d USDT, 25\.9% below your range of 600\.\d\d to 612\.\d\d USDT/);
+    expect(positionFinding(pos()).detail).toMatch(/^WBNB is at 445\.\d\d USDT, 25\.9% below its range of 600\.\d\d to 612\.\d\d USDT/);
   });
 });
 

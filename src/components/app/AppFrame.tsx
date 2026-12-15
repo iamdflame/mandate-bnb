@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Eye, EyeOff, PanelLeftClose, PanelLeftOpen, Plus, Search } from "lucide-react";
+import { Ellipsis, Eye, EyeOff, PanelLeftClose, PanelLeftOpen, Plus, Search, X } from "lucide-react";
 import { Mark } from "@/components/x/Brand";
 import PasskeyHost from "@/components/x/PasskeySlot";
 import AskSlot from "@/components/hire/AskSlot";
 import { IdentityProvider, useIdentity } from "@/lib/identity/useIdentity";
 import type { Identity } from "@/lib/identity/resolve";
-import { APP_MARKET, APP_PLACES, APP_SETTINGS, placeOf } from "./nav";
+import { APP_HELP, APP_MARKET, APP_PLACES, APP_SETTINGS, PHONE_MORE, placeOf } from "./nav";
 import { HideValuesProvider, useHideValues } from "./HideValues";
 import { MotionProvider } from "./Motion";
 import WalletChip from "./WalletChip";
@@ -57,7 +57,8 @@ function Sidebar({ collapsed, onToggle, onResize }: { collapsed: boolean; onTogg
 
   return (
     <aside className="ap-side" aria-label="Your app">
-      <Link href="/app" className="ap-side__brand" aria-label="Mandate, your desk">
+      {/* The mark goes home, as it does on every page of the site; the desk is the first place below it. */}
+      <Link href="/" className="ap-side__brand" aria-label="Mandate home">
         <Mark size={26} />
         <span className="ap-side__word">Mandate</span>
       </Link>
@@ -96,6 +97,10 @@ function Sidebar({ collapsed, onToggle, onResize }: { collapsed: boolean; onTogg
         </>
       ) : null}
       <div className="ap-side__foot">
+        <Link href={APP_HELP.href} className="ap-link" title={collapsed ? APP_HELP.label : undefined}>
+          <APP_HELP.icon size={18} aria-hidden="true" />
+          <span className="ap-link__t">{APP_HELP.label}</span>
+        </Link>
         <Link href={APP_SETTINGS.href} className="ap-link" aria-current={here?.href === APP_SETTINGS.href ? "page" : undefined} title={collapsed ? "Settings" : undefined}>
           <APP_SETTINGS.icon size={18} aria-hidden="true" />
           <span className="ap-link__t">Settings</span>
@@ -115,12 +120,13 @@ function Sidebar({ collapsed, onToggle, onResize }: { collapsed: boolean; onTogg
 function TopBar() {
   const path = usePathname() ?? "/app";
   const here = placeOf(path);
+  const watching = useIdentity().kind === "watch";
   const { hidden, toggle } = useHideValues();
   const [mac, setMac] = useState(false);
   useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)), []);
   return (
     <header className="ap-top">
-      <p className="ap-top__title">{here?.label ?? "Your desk"}</p>
+      <p className="ap-top__title">{labelOf(here?.label ?? "Desk", watching)}</p>
       <button type="button" className="ap-top__search" onClick={() => window.dispatchEvent(new Event("mandate:search"))} aria-label="Search agents, places and actions">
         <Search size={16} aria-hidden="true" />
         <span className="ap-top__search-t">Search</span>
@@ -142,21 +148,89 @@ function PhoneBar() {
   const path = usePathname() ?? "/app";
   const here = placeOf(path);
   const data = useAppData();
-  const tabs = [...APP_PLACES.filter((p) => p.phone), APP_MARKET];
+  const watching = useIdentity().kind === "watch";
+  const [more, setMore] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  // Four places in thumb reach; everything else, Permissions first, one tap away under More (R1b rank 21).
+  const tabs = APP_PLACES.filter((p) => p.phone);
+  const inMore = PHONE_MORE.some((p) => !p.out && here?.href === p.href);
+
+  useEffect(() => setMore(false), [path]);
+  useEffect(() => {
+    if (!more) return;
+    sheet.current?.querySelector<HTMLElement>("a, button")?.focus();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMore(false);
+        opener.current?.focus();
+      }
+      if (e.key === "Tab" && sheet.current) {
+        const f = [...sheet.current.querySelectorAll<HTMLElement>("a, button")];
+        if (!f.length) return;
+        const [a, z] = [f[0], f[f.length - 1]];
+        if (e.shiftKey && document.activeElement === a) (e.preventDefault(), z.focus());
+        else if (!e.shiftKey && document.activeElement === z) (e.preventDefault(), a.focus());
+      }
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [more]);
+
   return (
-    <nav className="ap-phonebar" aria-label="Sections">
-      {tabs.map((p) => {
-        const Icon = p.icon;
-        const count = p.href === "/app/needs" ? data.needs.length : 0;
-        return (
-          <Link key={p.href} href={p.href} className="ap-tab" aria-current={!p.out && here?.href === p.href ? "page" : undefined}>
-            <Icon size={20} aria-hidden="true" />
-            <span>{p.label === "Needs you" ? "Needs" : p.label}</span>
-            {count ? <span className="ap-badge">{count}</span> : null}
-          </Link>
-        );
-      })}
-    </nav>
+    <>
+      <nav className="ap-phonebar" aria-label="Sections">
+        {tabs.map((p) => {
+          const Icon = p.icon;
+          const count = p.href === "/app/needs" ? data.needs.length : 0;
+          return (
+            <Link key={p.href} href={p.href} className="ap-tab" aria-current={here?.href === p.href ? "page" : undefined}>
+              <Icon size={20} aria-hidden="true" />
+              <span>{p.label === "Needs you" ? "Needs" : p.label}</span>
+              {count ? (
+                <span className="ap-badge" aria-label={`${count} ${watching ? "need its owner" : "need you"}`}>
+                  {count}
+                </span>
+              ) : null}
+            </Link>
+          );
+        })}
+        <button ref={opener} type="button" className="ap-tab" aria-haspopup="dialog" aria-expanded={more} aria-current={inMore ? "page" : undefined} onClick={() => setMore((v) => !v)}>
+          <Ellipsis size={20} aria-hidden="true" />
+          <span>More</span>
+        </button>
+      </nav>
+      {more ? (
+        <div className="ap-sheet" role="dialog" aria-modal="true" aria-label="More places">
+          <button type="button" className="ap-sheet__scrim" tabIndex={-1} aria-hidden="true" onClick={() => setMore(false)} />
+          <div className="ap-sheet__sheet" ref={sheet}>
+            <div className="ap-sheet__head">
+              <p className="ap-sheet__t">More</p>
+              <button type="button" className="ap-icon-btn" onClick={() => (setMore(false), opener.current?.focus())} aria-label="Close">
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <ul className="ap-sheet__list" role="list">
+              {PHONE_MORE.map((p) => {
+                const Icon = p.icon;
+                const label = p.href === "/app/permissions" && !watching ? "Stop or change an agent" : p.label;
+                return (
+                  <li key={p.href}>
+                    <Link href={p.href} className="ap-sheet__row" aria-current={!p.out && here?.href === p.href ? "page" : undefined} onClick={() => setMore(false)}>
+                      <Icon size={20} aria-hidden="true" />
+                      <span className="ap-sheet__txt">
+                        <span className="ap-sheet__label">{label}</span>
+                        {p.note ? <span className="ap-sheet__note">{p.href === "/app/permissions" && !watching ? "Permissions: each agent's limits, and the revoke" : p.note}</span> : null}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }
 

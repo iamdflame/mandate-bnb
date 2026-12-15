@@ -869,6 +869,13 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
             <Can items={[`Move exactly ${callToken ?? offer.price.exact ?? offer.price.value ?? "the price"} from your wallet to ${short(offer.x402.payTo)}, once`, "Send you its answer"]} />
             <h3 className="x-hire__h">It cannot</h3>
             <Can no items={["Move any other funds", "Act for you after this call", "Charge you again without a new signature"]} />
+            <p className="k-small">
+              Public: like the payment on chain, this hire and the wallet that paid are listed on{" "}
+              <Link className="k-link" href="/record">
+                our record
+              </Link>
+              .
+            </p>
             <dl className="x-kv">
               <div>
                 <dt>Expires</dt>
@@ -904,6 +911,13 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
             <Can items={[`Receive exactly ${escrowPrice} from the escrow, once it delivers and the dispute window passes`, "Send you its answer"]} />
             <h3 className="x-hire__h">It cannot</h3>
             <Can no items={["Move any other funds", "Keep the budget if it does not deliver in time: you take it back", "Act for you after this job"]} />
+            <p className="k-small">
+              Public: like the payment on chain, this hire and the wallet that paid are listed on{" "}
+              <Link className="k-link" href="/record">
+                our record
+              </Link>
+              .
+            </p>
             <dl className="x-kv">
               <div>
                 <dt>Paid to</dt>
@@ -914,7 +928,10 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
               <div>
                 <dt>Token</dt>
                 <dd>
-                  $U, a BEP-20 token (<span className="x-mono">{short(ESCROW_TOKEN)}</span>): you approve exactly the price, never more
+                  $U, a dollar stablecoin on BNB Chain (<span className="x-mono">{short(ESCROW_TOKEN)}</span>): you approve exactly the price, never more.{" "}
+                  <Link className="k-link" href="/help#tokens">
+                    How to get $U
+                  </Link>
                 </dd>
               </div>
             </dl>

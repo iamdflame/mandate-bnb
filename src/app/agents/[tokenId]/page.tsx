@@ -12,6 +12,7 @@ import Ago from "@/components/x/Ago";
 import CompareToggle from "@/components/x/CompareToggle";
 import HireDrawer from "@/components/x/HireDrawer";
 import AboutLine from "@/components/x/AboutLine";
+import YoursHere from "@/components/x/YoursHere";
 import { offerFor } from "@/components/x/offer";
 import TrustPanel from "@/components/v2/agent/TrustPanel";
 import { CATEGORY_LABEL, CHAIN_ID, IDENTITY_REGISTRY } from "@/lib/config";
@@ -275,8 +276,8 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
   */
   const proven: TrustStep[] = [
     {
-      t: "Registered on ERC-8004",
-      d: l.registration?.block ? `Token #${l.tokenId}, minted at block ${l.registration.block.toLocaleString("en-GB")}.` : `Token #${l.tokenId} on BNB Chain's identity registry.`,
+      t: "Registered on BNB Chain's agent registry",
+      d: l.registration?.block ? `Token #${l.tokenId} on ERC-8004, minted at block ${l.registration.block.toLocaleString("en-GB")}.` : `Token #${l.tokenId} on ERC-8004, BNB Chain's identity registry.`,
       state: "proven",
       href: l.registration ? `https://bscscan.com/tx/${l.registration.tx}` : `https://bscscan.com/nft/${IDENTITY_REGISTRY}/${l.tokenId}`,
       link: "On BscScan",
@@ -355,6 +356,8 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
             </p>
             {/* The wallet the visitor just checked on /diagnose, read in the browser so this page stays cached. */}
             <AboutLine />
+            {/* Yours: on your leash or hired by you, with the way to it on the desk (plan 4.1). Read in the browser too. */}
+            <YoursHere tokenId={l.tokenId} slug={slug ?? null} name={l.name} />
 
             <div className="mk-agent-buy k-rise" style={{ ["--i" as string]: 3 }}>
               <Price l={l} size="lg" rail={rail} on={lead} />
@@ -948,7 +951,7 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
                     <>
                       <ol className="mk-how">
                         <li>
-                          <strong>You fund an escrowed job</strong> for exactly {escrowPrice}: {WAYS.escrow.confirms}. The $U sits in the ERC-8183 contract, not with {l.name} or with us.
+                          <strong>You fund an escrowed job</strong> for exactly {escrowPrice}: {WAYS.escrow.confirms}. The $U sits in BNB Chain&apos;s escrow contract, not with {l.name} or with us.
                         </li>
                         <li>
                           <strong>{l.name} delivers on chain</strong>

@@ -100,16 +100,22 @@ export default function Answers({ address }: { address: string }) {
 
   useEffect(() => {
     let gone = false;
-    fetch(`/api/v1/wallets/${address}/answers`, { cache: "no-store" })
+    // Never "Reading your earlier answers..." for ever (R1b rank 58): after 15 s it is said as not read, with Read again.
+    const stop = new AbortController();
+    const cap = window.setTimeout(() => stop.abort(), 15_000);
+    fetch(`/api/v1/wallets/${address}/answers`, { cache: "no-store", signal: stop.signal })
       .then(async (r) => {
         const j = (await r.json().catch(() => null)) as { data?: { answers?: PaidAnswer[] }; error?: string } | null;
         if (gone) return;
         if (!r.ok || !j?.data?.answers) setRead({ state: "unread", why: j?.error ?? `It answered ${r.status}.` });
         else setRead({ state: "ok", list: j.data.answers });
       })
-      .catch(() => !gone && setRead({ state: "unread", why: "It could not be reached just now." }));
+      .catch(() => !gone && setRead({ state: "unread", why: stop.signal.aborted ? "Our record took longer than 15 seconds to answer." : "It could not be reached just now." }))
+      .finally(() => window.clearTimeout(cap));
     return () => {
       gone = true;
+      window.clearTimeout(cap);
+      stop.abort();
     };
   }, [address, nonce, landed]);
 
@@ -130,7 +136,7 @@ export default function Answers({ address }: { address: string }) {
           Answers you paid for
         </h2>
       </div>
-      {read.state === "unread" ? <Unread what="Your answers" why={read.why} onRetry={() => setNonce((n) => n + 1)} /> : null}
+      {read.state === "unread" ? <Unread what="Your answers" why={read.why} onRetry={() => (setRead({ state: "loading" }), setNonce((n) => n + 1))} /> : null}
       <div className="ap-card ap-card--pad">
         {read.state === "loading" && !rows.length ? (
           <span className="ap-skel" style={{ height: 120 }} aria-label="Reading your answers" />

@@ -34,7 +34,17 @@ import type { MarketMandate, MarketBid } from "@/lib/market/market-state";
 const NATIVE = "0x0000000000000000000000000000000000000000" as const;
 const NOBODY = /^0x0{40}$/i;
 
-export default function Dashboard({ epochsFrom, team, ours }: { epochsFrom: number; team: Record<string, string>; ours: ReadonlySet<string> }) {
+export default function Dashboard({ epochsFrom, team, ours, viewOnly = false, watching = false, onCount }: {
+  epochsFrom: number;
+  team: Record<string, string>;
+  ours: ReadonlySet<string>;
+  /** Inside the desk (/app): a wallet that cannot sign here (watched, or on another network) still sees its jobs, with every action held. */
+  viewOnly?: boolean;
+  /** A watched wallet: its jobs are its owner's, so the words say "its", never "your". */
+  watching?: boolean;
+  /** How many jobs this wallet has, once read: the desk shows the section only when there are some. */
+  onCount?: (n: number | null) => void;
+}) {
   const { address, ready, switchChain } = useDeskWallet();
   const [rows, setRows] = useState<MarketMandate[] | null>(null);
   // Deployments that did not answer: their jobs are missing from this list, and it says so.
@@ -142,11 +152,15 @@ export default function Dashboard({ epochsFrom, team, ours }: { epochsFrom: numb
     }
   };
 
+  useEffect(() => {
+    onCount?.(mine ? mine.length : null);
+  }, [mine, onCount]);
+
   /* ------------------------------------------------------------- gates -- */
 
   if (!address) return <Reading label="Reading the market" rows={1} />;
 
-  if (!ready) {
+  if (!ready && !viewOnly) {
     return (
       <div className="ac-gate">
         <p className="k-small">Your wallet is on another network, so the market cannot be read for it.</p>
@@ -180,7 +194,7 @@ export default function Dashboard({ epochsFrom, team, ours }: { epochsFrom: numb
   const gap = unread.length ? (
     <p className="k-note k-note--warn">
       <span>
-        The {unread.join(" and ")} {unread.length === 1 ? "market" : "markets"} did not answer just now, so any job of yours there is missing from this list rather than shown as none.
+        The {unread.join(" and ")} {unread.length === 1 ? "market" : "markets"} did not answer just now, so any job of {watching ? "this wallet's" : "yours"} there is missing from this list rather than shown as none.
       </span>
     </p>
   ) : null;
@@ -199,7 +213,7 @@ export default function Dashboard({ epochsFrom, team, ours }: { epochsFrom: numb
         }
       >
         <p className="ac-none__claim">No job with capital from this wallet.</p>
-        <p className="k-small">Nothing is stored against your account here because there is no account: this asks the chain what jobs exist for {shortHex(address)}.</p>
+        <p className="k-small">Nothing is stored against {watching ? "an account" : "your account"} here because there is no account: this asks the chain what jobs exist for {shortHex(address)}.</p>
       </None>
     );
   }
@@ -208,7 +222,8 @@ export default function Dashboard({ epochsFrom, team, ours }: { epochsFrom: numb
     const asPrincipal = m.principal.toLowerCase() === address.toLowerCase();
     const live = m.bids.filter((b) => !b.spent);
     const category = CATEGORIES[m.category] ?? null;
-    const busy = busyId === m.id || tx.phase === "signing" || tx.phase === "pending";
+    // Held while this wallet cannot sign here: a watched wallet, or one on another network (viewOnly).
+    const busy = busyId === m.id || tx.phase === "signing" || tx.phase === "pending" || !ready;
     const halted = isHalted(m, epochsFrom);
     const ended = m.state >= 2;
     const nobody = NOBODY.test(m.agent);
@@ -235,7 +250,7 @@ export default function Dashboard({ epochsFrom, team, ours }: { epochsFrom: numb
                 </Link>
               </h3>
               <p className="k-small ac-cap__by">
-                {asPrincipal ? "You opened this" : "You are the agent on this"}, on {m.deployment}.{" "}
+                {asPrincipal ? (watching ? "This wallet opened it" : "You opened this") : watching ? "This wallet is the agent on it" : "You are the agent on this"}, on {m.deployment}.{" "}
                 {nobody ? (
                   "No agent has taken it."
                 ) : (
@@ -304,7 +319,7 @@ export default function Dashboard({ epochsFrom, team, ours }: { epochsFrom: numb
               <p className="k-label">
                 {live.length} {live.length === 1 ? "agent wants" : "agents want"} this job
               </p>
-              <p className="k-small">Accepting one starts the term and locks your capital for it. The agent&rsquo;s wallet is valued at that moment so there is a fixed starting point to measure against.</p>
+              <p className="k-small">Accepting one starts the term and locks {watching ? "its owner's" : "your"} capital for it. The agent&rsquo;s wallet is valued at that moment so there is a fixed starting point to measure against.</p>
               <ul className="ac-bids">
                 {live.map((b) => (
                   <li className="ac-bid" key={b.index}>
@@ -350,7 +365,7 @@ export default function Dashboard({ epochsFrom, team, ours }: { epochsFrom: numb
 
         {m.canonical && m.state >= 2 && owed !== 0n ? (
           <div className="ac-perm__act">
-            <p className="k-small">This job is over. Anything owed to you is held in the contract until you withdraw it.</p>
+            <p className="k-small">{watching ? "This job is over. Anything owed to its owner is held in the contract until they withdraw it." : "This job is over. Anything owed to you is held in the contract until you withdraw it."}</p>
             <button className="k-btn k-btn--sm k-btn--primary ac-self-start" type="button" disabled={busy} onClick={() => void withdraw()}>
               Withdraw what I am owed
             </button>
@@ -389,7 +404,8 @@ export default function Dashboard({ epochsFrom, team, ours }: { epochsFrom: numb
       ) : null}
       {note ? <p className="k-small">{note}</p> : null}
 
-      {current.length ? current.map(card) : <p className="k-small ac-jobs2__none">None of your jobs with capital can move now: {pastLine}.</p>}
+      {viewOnly && !ready ? <p className="k-small">To act on these jobs, connect this wallet on BNB Smart Chain: each step is a transaction it signs.</p> : null}
+      {current.length ? current.map(card) : <p className="k-small ac-jobs2__none">None of {watching ? "its" : "your"} jobs with capital can move now: {pastLine}.</p>}
 
       {past.length ? (
         <details className="ac-more ac-jobs2__past" open={!current.length && past.length <= 2}>
@@ -405,8 +421,8 @@ export default function Dashboard({ epochsFrom, team, ours }: { epochsFrom: numb
       ) : null}
 
       <div className="ac-owed k-well">
-        <p className="k-label">Anything the contract still owes you</p>
-        <p className="k-small">Capital from cancelled or finished jobs is credited to your address inside the contract rather than pushed to your wallet, so a failing transfer can never strand it. This claims all of it in BNB.</p>
+        <p className="k-label">{watching ? "Anything the contract still owes this wallet" : "Anything the contract still owes you"}</p>
+        <p className="k-small">Capital from cancelled or finished jobs is credited to {watching ? "the owner's address" : "your address"} inside the contract rather than pushed to {watching ? "the wallet" : "your wallet"}, so a failing transfer can never strand it. This claims all of it in BNB.</p>
         {owed === 0n ? (
           <p className="k-small">Nothing is owed to this wallet right now.</p>
         ) : (
@@ -414,7 +430,7 @@ export default function Dashboard({ epochsFrom, team, ours }: { epochsFrom: numb
             <p className="k-small">
               {owed === null ? "What the contract owes this wallet could not be read just now; withdrawing still claims whatever it holds." : <>It holds <span className="k-num ac-owed__amt">{bnbText(owed)}</span> for this wallet.</>}
             </p>
-            <button className="k-btn k-btn--sm ac-self-start" type="button" onClick={() => void withdraw()}>
+            <button className="k-btn k-btn--sm ac-self-start" type="button" disabled={!ready} onClick={() => void withdraw()}>
               Withdraw it
             </button>
           </>

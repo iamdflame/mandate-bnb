@@ -75,6 +75,11 @@ async function getJson<T>(url: string, pick: (j: unknown) => T): Promise<Read<T>
   try {
     const r = await fetch(url, { cache: "no-store" });
     const j = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+    // The API's own refusal is worded for programs ("rate limited: 10 requests per 60s"); a person gets what it means and what to do.
+    if (r.status === 429) {
+      const after = Number(r.headers.get("retry-after"));
+      return { state: "unread", why: `Too many reads from this browser in the last minute. Read again ${after > 0 && after < 120 ? `in ${Math.ceil(after)} s` : "in a moment"}.` };
+    }
     if (!r.ok || !j || j.ok === false) return { state: "unread", why: j?.error ?? `It answered ${r.status}.` };
     return { state: "ok", data: pick(j.data), at: new Date().toISOString() };
   } catch {
@@ -281,7 +286,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       escrow,
       check,
       agents,
-      needs: [...needsOf({ leashes: ls, venus, refunds, wallets, now }), ...houseNeedsOf(agents)].sort((x, y) => x.rank - y.rank),
+      needs: [...needsOf({ leashes: ls, venus, refunds, wallets, now, watching: id.kind === "watch" }), ...houseNeedsOf(agents)].sort((x, y) => x.rank - y.rank),
       activity: activityOf({ leashes: ls, hires: hs, house: hl, moves: ms, escrow: es, now }),
       // On the demo account its agents' turns come by our agents' own stream: say that stream's state.
       live: demo ? houseLive : live,
@@ -293,7 +298,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       demo,
       refresh,
     };
-  }, [address, leashes, hires, moves, escrow, merged, owned, ownedChecks, now, live, houseLive, beats, house, sessions, testHires, demo, refresh]);
+  }, [address, leashes, hires, moves, escrow, merged, owned, ownedChecks, now, live, houseLive, beats, house, sessions, testHires, demo, refresh, id.kind]);
 
   return (
     <Ctx.Provider value={address ? value : { ...EMPTY, refresh }}>

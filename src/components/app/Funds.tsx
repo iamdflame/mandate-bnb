@@ -112,17 +112,17 @@ export function moneyText(v: number): string {
  * one, PancakeSwap positions in or out of range, and idle cash. Every figure
  * carries where it was read and when; a part that was not read says so.
  */
-export default function Funds({ check, now, onRetry, full = false, escrow }: { check: Read<WalletCheck>; now: number | null; onRetry: () => void; full?: boolean; escrow?: Read<EscrowItem[]> }) {
+export default function Funds({ check, now, onRetry, full = false, escrow, watching = false }: { check: Read<WalletCheck>; now: number | null; onRetry: () => void; full?: boolean; escrow?: Read<EscrowItem[]>; watching?: boolean }) {
   if (check.state === "loading") {
     return (
-      <div className="ap-funds" aria-busy="true" aria-label="Reading your wallet from the chain">
+      <div className="ap-funds" aria-busy="true" aria-label={watching ? "Reading this wallet from the chain" : "Reading your wallet from the chain"}>
         <span className="ap-skel" style={{ height: 64 }} />
         <span className="ap-skel" style={{ height: 64 }} />
         <span className="ap-skel" style={{ height: 64 }} />
       </div>
     );
   }
-  if (check.state === "unread") return <Unread what="Your funds" why={check.why} onRetry={onRetry} />;
+  if (check.state === "unread") return <Unread what={watching ? "Its funds" : "Your funds"} why={check.why} onRetry={onRetry} />;
 
   const c = check.data;
   const v = c.venus;

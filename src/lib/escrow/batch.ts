@@ -89,5 +89,5 @@ export async function sendBatch(address: Address, calls: { to: Address; data: He
     const hash = st.receipts?.at(-1)?.transactionHash;
     if (code === 200 && hash) return hash;
   }
-  throw new Error("The wallet has not reported the batch confirmed after four minutes. Check My Desk before trying again.");
+  throw new Error("The wallet has not reported the batch confirmed after four minutes. Check your desk (Activity) before trying again.");
 }

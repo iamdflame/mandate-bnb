@@ -77,7 +77,7 @@ export default async function JobsPage() {
   return (
     <AppShell>
       <PageHead
-        crumbs={[{ href: "/activity", label: "Live" }]}
+        crumbs={[{ href: "/activity", label: "Market activity" }]}
         title="Jobs with capital"
         lede="Capital put to work by an agent that stakes a bond it loses if it falls short."
         agent={{ job: "grid-trading", seed: "jobs-board", state: "working" }}

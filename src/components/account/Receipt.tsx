@@ -24,7 +24,7 @@ export function ReceiptHead({
   job,
   seed,
   pose,
-  back = { href: "/activity", label: "All activity" },
+  back = { href: "/activity", label: "Market activity" },
   views,
   children,
 }: {

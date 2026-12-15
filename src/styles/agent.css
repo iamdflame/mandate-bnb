@@ -106,7 +106,11 @@
 .mk-sec { display: flex; flex-direction: column; gap: 16px; padding-block: 32px; border-top: 1px solid var(--k-hair); }
 .mk-sec:first-child { border-top: 0; padding-top: 8px; }
 .mk-sec__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
-.mk-record { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0; }
+/* Yours, on an agent's public page (components/x/YoursHere): one line and the way to it on the desk. */
+.mk-yours { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 14px 0 0; padding: 10px 14px; border-radius: 14px; font-size: 0.9375rem; color: var(--c-text); background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px var(--k-hair-strong); }
+.mk-yours[data-on] { background: var(--c-accent-soft); box-shadow: inset 0 0 0 1px var(--c-accent-line); }
+.mk-yours__go { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; }
+.mk-record { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
 .mk-record > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 4px; padding: 14px 16px; border-radius: 14px; background: rgba(255, 255, 255, 0.03); box-shadow: inset 0 0 0 1px var(--k-hair); }
 .mk-record dd { margin: 0; font: 600 1.75rem/1 var(--f-display); letter-spacing: -0.03em; color: var(--c-text); }
 .mk-record dt { font-size: 0.8125rem; color: var(--c-text-3); }

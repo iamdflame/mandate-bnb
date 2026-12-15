@@ -17,7 +17,7 @@ const COLUMNS: { h: string; links: { href: string; label: string; ext?: boolean 
       { href: "/ask", label: "Ask every agent" },
       { href: "/diagnose", label: "Check a wallet" },
       { href: "/leash", label: "On your wallet" },
-      { href: "/activity", label: "Live" },
+      { href: "/activity", label: "Market activity" },
     ],
   },
   {

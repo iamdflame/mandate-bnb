@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import MotionRoot from "@/components/k/MotionRoot";
 import { Analytics } from "@vercel/analytics/next";
 import Palette from "@/components/shell/Palette";
+import { WALLET_BACK_SCRIPT } from "@/components/x/WalletComingBack";
 import Landing from "@/components/x/Landing";
 import { SITE } from "@/lib/site";
 import "./tokens.css";
@@ -88,6 +89,8 @@ export default function RootLayout({
       <head>
         {/* A visitor who closed the Set and Earn strip does not see it flash back on the next page (components/x/CampaignStrip). */}
         <script dangerouslySetInnerHTML={{ __html: `try{if(sessionStorage.getItem("strip:set-and-earn")==="off")document.documentElement.dataset.strip="off"}catch(e){}` }} />
+        {/* A wallet connected here before: the header's stand-in shows it coming back from the first paint, never "Connect wallet" (components/x/WalletComingBack). */}
+        <script dangerouslySetInnerHTML={{ __html: WALLET_BACK_SCRIPT }} />
       </head>
       <body>
         <MotionRoot>{children}</MotionRoot>

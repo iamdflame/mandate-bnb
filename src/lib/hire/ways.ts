@@ -17,7 +17,7 @@ export const WAYS = {
     /** How many times the wallet asks: true of every wallet, batching or not. */
     confirms: "one confirmation where your wallet can batch them, otherwise five",
     signs: "One confirmation where your wallet can batch them, otherwise five, each shown before you sign; about 0.0001 BNB of gas in all",
-    how: "Your money waits in BNB Chain's escrow (ERC-8183), not with the agent or us. It is paid after it delivers, and comes back to you if it does not.",
+    how: "Your money waits in BNB Chain's escrow, not with the agent or us. It is paid after it delivers, and comes back to you if it does not.",
   },
   call: {
     name: "An answer paid now",

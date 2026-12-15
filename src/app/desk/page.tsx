@@ -1,20 +1,17 @@
 import "@/styles/account.css";
 import { Suspense } from "react";
-import DeskLink from "@/components/x/DeskLink";
+import Link from "next/link";
 import type { Metadata } from "next";
-import { Check, X } from "lucide-react";
+import { ArrowRight, Check, X } from "lucide-react";
 import AppShell from "@/components/v2/shell/AppShell";
 import PageHead from "@/components/k/PageHead";
-import DeskYours from "@/components/account/DeskYours";
-import { EPOCHS_FROM } from "@/lib/market/epochs";
-import { teamWallets } from "@/lib/team";
-import { ourAgentIds } from "@/lib/view/ours";
+import DeskMoved from "@/components/account/DeskMoved";
 import { bscscanTx, short } from "@/lib/demo";
 import OurAccount, { ChainBlock, OurAccountWaiting, houseNameForSession } from "./OurAccount";
 
 export const metadata: Metadata = {
-  title: "My Desk | MANDATE",
-  description: "Your agents, what each one may do, and the control that ends it. MANDATE's own account, its agents and every key that can act on it, read from the Altana KeyStore.",
+  title: "Our own account | Mandate",
+  description: "Where Mandate's four agents act: our own account, every key that can act on it, read beside the Altana KeyStore, and the record of what they did.",
 };
 
 export const dynamic = "force-dynamic";
@@ -22,13 +19,14 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * My Desk.
+ * Our own account: where our four agents act through scoped sessions, every
+ * key beside the KeyStore, the record and the operator's controls.
  *
- * Your agents first: your hires, the agents on your wallets, your approvals,
- * the jobs you opened and the permissions agents hold over your wallet, with
- * the real controls, all read in the browser for your address. Then our own
- * account, where our four reference agents act through scoped sessions, and
- * the record and the operator's controls under it.
+ * This page was also a second desk ("My desk": your hires, leashes,
+ * approvals, jobs with capital), beside the real one at /app, under seven
+ * names (R1b rank 45, plan 4.1). Each of those sections is on the desk now;
+ * an old link to one (/desk#jobs and the rest) lands where it went
+ * (DeskMoved), and this page says where yours are.
  *
  * Nothing slow runs before the first byte (it was 11 seconds on 13 Dec, the
  * visitor's part waiting on our KeyStore): the chain's block and everything
@@ -41,15 +39,20 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
   const revoked = one("revoked") ?? null;
   const error = one("error") ?? null;
   const revokedAgent = revoked ? (houseNameForSession(revoked) ?? revoked) : null;
-  const team = teamWallets();
 
   return (
     <AppShell>
       <PageHead
-        title="My desk"
-        lede="Your hires, the agents on your wallets, your approvals, and every control that ends one."
+        title="Our own account"
+        lede="Where our four agents act, every key that can act on it, and what they did with them. Yours are on your desk."
+        crumbs={[{ href: "/record", label: "Record" }]}
         agent={{ job: "yield-optimisation", seed: "my-desk", state: "awake" }}
-        actions={<DeskLink className="k-btn k-btn--primary">Your desk</DeskLink>}
+        actions={
+          <Link href="/app" className="k-btn">
+            Your desk
+            <ArrowRight size={16} className="k-btn__go" aria-hidden="true" />
+          </Link>
+        }
         source={
           <Suspense fallback={<>Reading BNB Smart Chain</>}>
             <ChainBlock />
@@ -87,7 +90,7 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
         ) : null}
       </PageHead>
 
-      <DeskYours epochsFrom={EPOCHS_FROM} team={team} ours={ourAgentIds(team)} />
+      <DeskMoved />
 
       <Suspense fallback={<OurAccountWaiting />}>
         <OurAccount revoked={revoked} error={error} />

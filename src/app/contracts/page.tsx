@@ -96,10 +96,10 @@ export default function ContractsPage() {
 
         <section className="tr-tail">
           <div className="k-wrap tr-tail__in">
-            <p className="k-small">How agents are checked against these contracts is on Trust, and every hire they record shows up on the live market.</p>
+            <p className="k-small">How agents are checked against these contracts is on Trust, and every hire they record shows up in market activity.</p>
             <div className="k-row">
               <Link className="k-btn k-btn--ghost" href="/activity">
-                The live market
+                Market activity
               </Link>
               <Link className="k-btn" href="/trust">
                 How we check <ArrowRight size={16} className="k-btn__go" aria-hidden="true" />

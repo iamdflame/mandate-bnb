@@ -7,6 +7,16 @@ import { useEffect, useRef, useState } from "react";
 import { useWallet, fmtBnb } from "@/lib/chain/wallet";
 import { marketChain } from "@/lib/chain/market";
 import { chainName, ownHires } from "@/lib/view/desk";
+import { readLastWallet } from "@/lib/identity/browser";
+import WalletComingBack from "@/components/x/WalletComingBack";
+
+/*
+  What this button last showed connected, kept for the page's life. A page
+  that streams in draws its header again (each page renders its own shell),
+  and a new button used to flick back to "Reconnecting" for a moment after
+  the wallet had answered; it shows this until its own reading arrives.
+*/
+let shownLast: { address: string; balance: string } | null = null;
 
 /**
  * The wallet control, in the header, on every page.
@@ -16,13 +26,20 @@ import { chainName, ownHires } from "@/lib/view/desk";
  * the network and balance, the way to this wallet's desk, a way to switch
  * network when needed, and a way to disconnect. It used to be a label with
  * nothing behind it, so a person who had connected had no way to stop the
- * site reading their wallet.
+ * site reading their wallet. A wallet connected here before shows its
+ * address while it answers again (WalletComingBack).
  *
  * The panel is a native disclosure, so it opens with scripting off; with
  * scripting on it also closes on an outside click and on Escape.
  */
 export default function WalletButton() {
-  const { address, ready, available, chainId, balanceWei, connect, connectError, switchChain, disconnect } = useWallet();
+  const { address, ready, available, chainId, balanceWei, reconnecting, connect, connectError, switchChain, disconnect } = useWallet();
+  // This button loads after the page (WalletSlot, no server render), so the browser's own storage is there to read at once.
+  const [last, setLast] = useState<string | null>(() => readLastWallet());
+  useEffect(() => setLast(readLastWallet()), [reconnecting]);
+  // The first frame, before the wallet hook has started bringing a wallet back, counts as bringing it back.
+  const [first, setFirst] = useState(true);
+  useEffect(() => setFirst(false), []);
   const ref = useRef<HTMLDetailsElement>(null);
   const [copied, setCopied] = useState(false);
   /*
@@ -68,6 +85,8 @@ export default function WalletButton() {
     same button explains, in place, that no wallet was found and that nothing
     on the site needs one until the moment you pay.
   */
+  if (!address && last && (reconnecting || first)) return <WalletComingBack address={last} balance={shownLast && shownLast.address.toLowerCase() === last.toLowerCase() ? shownLast.balance : undefined} />;
+
   if (!available) {
     return (
       <details className="k-wallet" ref={ref}>
@@ -105,6 +124,8 @@ export default function WalletButton() {
   }
 
   const short = `${address.slice(0, 6)}…${address.slice(-4)}`;
+  // Remembered for a header drawn again a moment from now (shownLast, above). Only a right-network reading: the chip shows its balance then.
+  if (ready) shownLast = { address, balance: `${fmtBnb(balanceWei)} BNB` };
   const explorer = marketChain.blockExplorers?.default?.url ?? "https://bscscan.com";
   const count = hires && hires.of === address.toLowerCase() ? hires.n : null;
   const close = () => {
@@ -152,7 +173,7 @@ export default function WalletButton() {
         </dl>
 
         <Link className="k-wallet__desk" href="/app" onClick={close}>
-          <span className="k-wallet__desk-t">Open my desk</span>
+          <span className="k-wallet__desk-t">Your desk</span>
           <span className="k-small">
             {count === null ? "Your hires, leashes, approvals and jobs" : count === 0 ? "No hires from this wallet yet" : `${count} ${count === 1 ? "hire" : "hires"} from this wallet`}
           </span>

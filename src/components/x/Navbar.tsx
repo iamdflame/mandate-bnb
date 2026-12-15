@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
-import { Menu, Search, X } from "lucide-react";
+import { CircleHelp, Menu, Search, X } from "lucide-react";
 import Brand from "./Brand";
 import WalletButton from "@/components/x/WalletSlot";
 import NetworkBadge from "./NetworkBadge";
@@ -18,13 +18,13 @@ import DeskLink from "./DeskLink";
 export const PLACES = [
   { href: "/agents", label: "Agents", note: "Hire an agent for one of four jobs", match: ["/agents", "/categories", "/compare", "/hire", "/hires"] },
   { href: "/diagnose", label: "Check a wallet", note: "Paste any wallet: what is drifting, at risk or idle, and who can fix it", match: ["/diagnose", "/alerts", "/pool-gaps"] },
-  { href: "/leash", label: "On your wallet", note: "Let an agent act on your wallet, with limits you can revoke", match: ["/leash", "/desk"] },
-  { href: "/record", label: "Record", note: "Who paid, what was delivered, how agents are checked, what failed", match: ["/record", "/activity", "/jobs", "/receipts", "/mandate", "/ledger", "/trust", "/verify", "/standard", "/assay", "/bench", "/evidence", "/proof", "/graveyard", "/contracts", "/status", "/adopt"] },
+  { href: "/leash", label: "On your wallet", note: "Let an agent act on your wallet, with limits you can revoke", match: ["/leash"] },
+  { href: "/record", label: "Record", note: "Who paid, what was delivered, how agents are checked, what failed", match: ["/record", "/desk", "/activity", "/jobs", "/receipts", "/mandate", "/ledger", "/trust", "/verify", "/standard", "/assay", "/bench", "/evidence", "/proof", "/graveyard", "/contracts", "/status", "/adopt"] },
   { href: "/build", label: "Builders", note: "List, check and build an agent; the API", match: ["/build", "/check", "/list", "/api", "/brand", "/quest"] },
 ] as const;
 
 const SECONDARY = [
-  { href: "/activity", label: "Live" },
+  { href: "/activity", label: "Market activity" },
   { href: "/trust", label: "How we check" },
   { href: "/help", label: "Help" },
   { href: "/status", label: "Status" },
@@ -109,8 +109,13 @@ export default function Navbar() {
             <span className="k-nav__search-t">Search</span>
             <kbd className="k-kbd">{mac ? "⌘K" : "Ctrl K"}</kbd>
           </button>
-          {/* Your own agents, money and permissions, in the app (/app): offered once you are signed in, never to a visitor who is not. */}
-          <DeskLink className="k-nav__desk">Your desk</DeskLink>
+          {/* Help, one press from every page (R1b rank 14: the desktop header had none). */}
+          <Link href="/help" className="k-nav__help" aria-label="Help" aria-current={path === "/help" ? "page" : undefined}>
+            <CircleHelp size={17} aria-hidden="true" />
+            <span className="k-nav__help-t">Help</span>
+          </Link>
+          {/* The desk, for everyone: your agents, money and permissions once a wallet is connected, the ways in before. */}
+          <DeskLink className="k-nav__desk" />
           <span className="k-nav__wallet">
             <WalletButton />
           </span>
@@ -142,6 +147,11 @@ export default function Navbar() {
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
           >
+            {/* The wallet first: on the phone the header has no room for it, so Connect and Disconnect are the first thing the menu shows (R1b rank 52). */}
+            <div className="k-sheet__wallet">
+              <WalletButton />
+              <NetworkBadge />
+            </div>
             <nav className="k-sheet__places" aria-label="Main">
               {PLACES.map((p, i) => (
                 <m.div
@@ -156,16 +166,16 @@ export default function Navbar() {
                   </Link>
                 </m.div>
               ))}
-              {/* Your own desk, as a place: the app, once you are signed in. */}
+              {/* The desk, as a place, for everyone. */}
               <DeskLink className="k-sheet__place">
-                <span className="k-sheet__t">Your desk</span>
-                <span className="k-sheet__n">Your agents at work, what needs you, your money and permissions</span>
+                {(mine) => (
+                  <>
+                    <span className="k-sheet__t">{mine ? "Your desk" : "Desk"}</span>
+                    <span className="k-sheet__n">{mine ? "Your agents at work, what needs you, your money and permissions" : "Where your agents work: connect a wallet, watch one, or see ours"}</span>
+                  </>
+                )}
               </DeskLink>
             </nav>
-            <div className="k-sheet__wallet">
-              <WalletButton />
-              <NetworkBadge />
-            </div>
             <nav className="k-sheet__more" aria-label="More">
               {SECONDARY.map((s) => (
                 <Link key={s.href} href={s.href} className="k-chip">

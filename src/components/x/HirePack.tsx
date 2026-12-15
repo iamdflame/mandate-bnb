@@ -129,7 +129,7 @@ export default function HirePack({ agents }: { agents: PackAgent[] }) {
       setPhase("confirming");
       const receipt = await marketClient.waitForTransactionReceipt({ hash });
       const funded = parseEventLogs({ abi: COMMERCE_ABI, eventName: "JobFunded", logs: receipt.logs }).filter((l) => l.args.client.toLowerCase() === address.toLowerCase());
-      if (funded.length < agents.length) throw new Error("The batch went through, but not every job in it was funded. Check My Desk before trying again.");
+      if (funded.length < agents.length) throw new Error("The batch went through, but not every job in it was funded. Check your desk (Activity) before trying again.");
       // The batch is atomic, so each funded job has the number it was planned with.
       const made = funded.map((l) => {
         const a = agents[ids.findIndex((id) => id === l.args.jobId)] ?? agents.find((x) => x.provider.toLowerCase() === l.args.provider.toLowerCase()) ?? agents[0]!;

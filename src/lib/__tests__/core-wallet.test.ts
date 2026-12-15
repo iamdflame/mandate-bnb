@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import checkEnvelope from "../../../design/lab-data/check.json";
 import { snapshotAction, snapshotTurns } from "@/lib/lab/fixture";
-import { houseAgentsOf, type HireIn, type YourAgent } from "@/lib/view/yours";
+import { agentsOf, houseAgentsOf, type HireIn, type YourAgent } from "@/lib/view/yours";
 import { accountOf, agentsOn, eventOfHire, eventsOf, pointOf, poolOf, positionAmounts, shortAmount, timelapse, venusOf, type CheckIn } from "@/lib/core/wallet";
 import { bnbAtTick } from "@/lib/scenes/inputs";
 import { mergeChecks, ownedWallets, type WalletCheck } from "@/lib/core/checks";
@@ -247,6 +247,15 @@ describe("the person's wallets, read as one", () => {
     expect(ownedWallets([leash({ owner: "0x1111111111111111111111111111111111111111" })], ME)).toEqual([]);
     // A revoked or ended leash leaves the wallet theirs, with no agent working on it.
     expect(ownedWallets([leash({ revokedAt: "2026-12-13T10:00:00Z" }), leash({ id: "2", slug: "guard-1", agent: "Guard-1", expiry: now / 1000 - 60 })], ME, {}, now)).toEqual([{ address: AGENT, label: "Passkey wallet", who: [] }]);
+  });
+
+  it("says a stopped leash is revoked or ended on the stage, never asleep", () => {
+    const now = Date.parse(at);
+    const word = (l: LeashIn) => agentsOn(agentsOf({ leashes: [l], hires: [], now }), {}, now)[0]!.word;
+    expect(word(leash({ revokedAt: "2026-12-14T05:27:45Z" }))).toBe("revoked");
+    expect(word(leash({ expiry: now / 1000 - 60 }))).toBe("ended");
+    // A live leash is neither; with no turn yet it is dozing (not answering), which is its true pose.
+    expect(word(leash({}))).not.toMatch(/revoked|ended/);
   });
 
   it("adds both wallets into one account, and says which they are", () => {

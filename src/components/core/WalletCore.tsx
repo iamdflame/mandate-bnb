@@ -459,7 +459,7 @@ export default function WalletCore({ title, focus }: { title: string; focus?: st
         <dl className="wc-stats">
           <div>
             <dt>BNB price</dt>
-            <dd className="wc-num">{account?.bnbUsd ? `$${account.bnbUsd.toFixed(2)}` : <span className="wc-dim">Not read</span>}</dd>
+            <dd className="wc-num">{account?.bnbUsd ? `$${account.bnbUsd.toFixed(2)}` : <span className="wc-dim">{data.check.state === "loading" || account?.reading ? "Reading" : "Not read"}</span>}</dd>
           </div>
           {onWallet ? (
             <div>
@@ -556,7 +556,7 @@ export default function WalletCore({ title, focus }: { title: string; focus?: st
           {layout.nodes.pool ? (
             <div className="wc-dial" style={{ left: pct(layout.nodes.pool.x, layout.w), top: pct(layout.nodes.pool.y, layout.h) }}>
               <span className="wc-dial__k">bnb</span>
-              <span className="wc-dial__v">{g.pool?.price != null ? g.pool.price.toFixed(1) : "not read"}</span>
+              <span className="wc-dial__v">{g.pool?.price != null ? g.pool.price.toFixed(1) : data.check.state === "loading" ? "reading" : "not read"}</span>
             </div>
           ) : null}
           {layout.nodes.venus ? (
@@ -610,7 +610,18 @@ export default function WalletCore({ title, focus }: { title: string; focus?: st
                 onMouseLeave={() => setHover(null)}
               >
                 <b style={{ color }}>{a.name}</b>
-                <span className={`wc-word wc-word--${playing ? "ok" : STATE_TONE[a.state]}`}>{playing ? (playing.p.e.kind === "act" ? "acting" : playing.p.e.kind === "hire" ? "on a job" : "looking") : a.word}</span>
+                {/* Present tense only for a turn landing now or one the replay plays at its own clock; the opening replay of the newest turn says its age, so a stopped agent never reads as at work. */}
+                <span className={`wc-word wc-word--${playing ? (playing.p.how === "intro" ? STATE_TONE[a.state] : "ok") : STATE_TONE[a.state]}`}>
+                  {playing
+                    ? playing.p.how === "intro"
+                      ? `${playing.p.e.kind === "act" ? "acted" : playing.p.e.kind === "hire" ? "did a job" : "looked"} ${sinceText(playing.p.e.at, now)}`
+                      : playing.p.e.kind === "act"
+                        ? "acting"
+                        : playing.p.e.kind === "hire"
+                          ? "on a job"
+                          : "looking"
+                    : a.word}
+                </span>
                 {a.figure && !layout.phone && rt === null ? <span className="wc-mono">{hidden && /idle/.test(a.figure) ? MASK : a.figure}</span> : null}
                 {a.nextDue && !layout.phone && rt === null ? <span className="wc-dim">{Date.parse(a.nextDue) <= now ? "due now" : `next ${countdown(a.nextDue, now)}`}</span> : null}
               </Link>
@@ -660,7 +671,13 @@ export default function WalletCore({ title, focus }: { title: string; focus?: st
                     <details className="wc-log__body">
                       <summary>
                         <b style={{ color: a?.job ? COLOR[a.job] : undefined }}>{r.e.name}</b>
-                        {r.n > 1 ? <span className="wc-log__n">{r.n} alike</span> : null}
+                        {/* A real space before the count: "Guard-14 alike" was the name and the count run together for anything that reads the text. */}
+                        {r.n > 1 ? (
+                          <>
+                            {" "}
+                            <span className="wc-log__n">{r.n} times</span>
+                          </>
+                        ) : null}
                         <span className="wc-log__text">{mask(r.e.text)}</span>
                       </summary>
                       {r.e.read.length ? (
@@ -698,7 +715,7 @@ export default function WalletCore({ title, focus }: { title: string; focus?: st
         </aside>
       </div>
       <p className="wc-legend">
-        A look is a scan to the place it reads and the reading back; money moving is a transaction on record, linked. The wallet turning and the leashes flowing are decoration. Figures are read from BNB Smart Chain{account?.block ? ` at block ${Number(account.block).toLocaleString("en-GB")}` : ""}.
+        A line from an agent to a place is that agent checking it; money that moved is a transaction, linked in the log. The turning wallet and the moving leashes are only decoration. Figures are read from BNB Smart Chain{account?.block ? ` at block ${Number(account.block).toLocaleString("en-GB")}` : ""}.
       </p>
 
       <div className="wc-under">
@@ -765,7 +782,8 @@ function AccountCard({ data }: { data: ReturnType<typeof useAppData> }) {
               <i style={{ background: p.c }} aria-hidden="true" />
               {p.k}
             </dt>
-            <dd className="wc-num">{p.v === null ? <span className="wc-dim">Not read</span> : <Val>{moneyText(p.v)}</Val>}</dd>
+            {/* "Reading" while it is read, "Not read" only once a read has failed (R1b rank 56). */}
+            <dd className="wc-num">{p.v === null ? <span className="wc-dim">{a.reading ? "Reading" : "Not read"}</span> : <Val>{moneyText(p.v)}</Val>}</dd>
           </div>
         ))}
         <div>

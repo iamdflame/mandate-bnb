@@ -51,9 +51,12 @@ html[data-strip="off"] .x-strip { display: none; }
 .k-kbd { font: 500 0.6875rem/1 var(--f-mono); padding: 4px 6px; border-radius: 6px; color: var(--c-text-3); background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06); }
 .k-nav__desk { color: var(--c-text-2); font: 500 0.9375rem/1 var(--f-sans); text-decoration: none; padding: 10px 8px; white-space: nowrap; }
 .k-nav__desk:hover, .k-nav__desk[aria-current="page"] { color: var(--c-text); }
+.k-nav__help { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 10px; border-radius: 10px; color: var(--c-text-2); font: 500 0.9375rem/1 var(--f-sans); text-decoration: none; white-space: nowrap; transition: color var(--k-d-ui), background-color var(--k-d-ui); }
+.k-nav__help:hover, .k-nav__help[aria-current="page"] { color: var(--c-text); background: rgba(255, 255, 255, 0.05); }
 .k-nav__menu { display: none; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px var(--k-hair); color: var(--c-text); cursor: pointer; }
 
-@media (max-width: 1180px) { .k-nav__desk, .k-nav__search-t, .k-nav__search .k-kbd { display: none; } .k-nav__search { padding: 0 11px; } .k-nav__in { gap: 18px; } .k-nav__place { padding: 0 10px; } }
+/* The desk stays in the header at every width (R1b rank 45): the search and help words give way first. */
+@media (max-width: 1180px) { .k-nav__help-t, .k-nav__search-t, .k-nav__search .k-kbd { display: none; } .k-nav__help { padding: 0 11px; } .k-nav__search { padding: 0 11px; } .k-nav__in { gap: 18px; } .k-nav__place { padding: 0 10px; } }
 @media (max-width: 1023px) {
   .k-nav__places, .k-nav__search, .k-nav__wallet { display: none; }
   .k-nav__menu { display: grid; }
@@ -129,9 +132,45 @@ html[data-strip="off"] .x-strip { display: none; }
 .k-foot__legal a { color: var(--c-text-3); text-decoration: none; }
 .k-foot__legal a:hover { color: var(--c-text); }
 
-/* The command palette's keys, each its own phrase rather than joined with middle dots. */
-.pal__foot { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+/* Search (components/shell/Palette): agents, a wallet, the desk, pages and help, grouped under plain headings; a close a thumb can reach; full screen on a phone; key hints only where there are keys (R1b ranks 14 and 19). */
+.k-pal { position: fixed; inset: 0; z-index: 90; display: grid; }
+.k-pal__scrim { position: absolute; inset: 0; border: 0; padding: 0; background: rgba(6, 7, 8, 0.74); cursor: default; }
+.k-pal__panel { position: relative; justify-self: center; align-self: start; display: flex; flex-direction: column; width: min(640px, calc(100vw - 32px)); max-height: min(72vh, 640px); margin-top: 12vh; overflow: hidden; border-radius: 20px; background: var(--c-surface-2); box-shadow: var(--k-top-light), 0 0 0 1px var(--k-hair-strong), var(--k-lift-3); animation: k-pop 220ms var(--k-ease) both; }
+.k-pal__bar { display: flex; flex: none; align-items: center; gap: 10px; height: 60px; padding: 0 8px 0 18px; box-shadow: 0 1px 0 var(--k-hair); }
+.k-pal__icon { flex: none; color: var(--c-text-3); }
+.k-pal__input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--c-text); font: 400 1rem/1.2 var(--f-sans); }
+.k-pal__input:focus-visible { outline: 0; }
+.k-pal__input::placeholder { color: var(--c-text-3); }
+.k-pal__close { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--c-text-2); cursor: pointer; transition: background-color var(--k-d-ui), color var(--k-d-ui); }
+.k-pal__close:hover { background: rgba(255, 255, 255, 0.06); color: var(--c-text); }
+.k-pal__rows { margin: 0; padding: 4px 8px 10px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.k-pal__group { margin: 12px 12px 4px; color: var(--c-text-3); font: 500 0.75rem/1.2 var(--f-sans); }
+.k-pal__row { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); align-items: baseline; gap: 2px 16px; min-height: 44px; padding: 11px 12px; border-radius: 12px; cursor: pointer; }
+.k-pal__row[data-on="1"] { background: rgba(255, 255, 255, 0.07); }
+.k-pal__row[data-on="1"] .k-pal__label { color: var(--c-text); }
+.k-pal__label { overflow: hidden; color: var(--c-text); font: 500 0.9375rem/1.3 var(--f-sans); white-space: nowrap; text-overflow: ellipsis; }
+.k-pal__hint { overflow: hidden; color: var(--c-text-3); font-size: 0.8125rem; line-height: 1.35; text-align: right; white-space: nowrap; text-overflow: ellipsis; }
+.k-pal__none, .k-pal__note { margin: 0; padding: 12px 20px; color: var(--c-text-2); font-size: 0.875rem; line-height: 1.45; }
+.k-pal__note { color: var(--c-warn); box-shadow: 0 1px 0 var(--k-hair); }
+.k-pal__keys { display: flex; flex: none; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 10px 20px; box-shadow: 0 -1px 0 var(--k-hair); color: var(--c-text-3); font-size: 0.75rem; }
+@media (hover: none), (pointer: coarse) { .k-pal__keys { display: none; } }
+@media (max-width: 640px) {
+  .k-pal__panel { width: 100vw; height: 100svh; max-height: 100svh; margin-top: 0; border-radius: 0; }
+  .k-pal__row { grid-template-columns: minmax(0, 1fr); }
+  .k-pal__hint { text-align: left; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) { .k-pal__panel { animation: none; } }
 
+/* A wallet this browser connected before, while it answers again: its address, never "Connect wallet" (R1b rank 44). */
+.k-wallet__spin { width: 11px; height: 11px; flex: none; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.18); border-top-color: var(--c-accent); animation: k-wallet-spin 0.9s linear infinite; }
+@keyframes k-wallet-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .k-wallet__spin { animation: none; border-color: var(--c-accent-soft); border-top-color: var(--c-accent); } }
+.k-wallet__chip--back { cursor: progress; color: var(--c-text-2); }
+/* The stand-in while the wallet button loads: Connect, or the wallet coming back when the head script found one (html[data-wallet-back]). */
+.k-wallet__wait-back { display: none; }
+html[data-wallet-back] .k-wallet__wait-back { display: inline-flex; }
+html[data-wallet-back] .k-wallet__wait-go { display: none; }
+.k-wallet__back-addr::before { content: var(--k-wallet-back, ""); }
 /* Connect wallet in the header: a secondary button with the Seal's green edge, so the page's own primary stays the one primary. */
 .k-wallet__go { box-shadow: inset 0 0 0 1px var(--c-accent-line), var(--k-top-light); }
 .k-wallet__go:hover { background: var(--c-accent-soft); }

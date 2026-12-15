@@ -92,6 +92,9 @@
 .ap-chip__dot[data-kind="away"] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--t-bone-2); }
 .ap-chip__spin { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--sg-8); border-top-color: var(--c-accent); animation: ap-spin 0.9s linear infinite; }
 @keyframes ap-spin { to { transform: rotate(360deg); } }
+/* Read again, while it reads: the arrow turns (components/app/parts Unread). */
+.ap-spin { animation: ap-spin 0.9s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .ap-spin { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .ap-chip__spin { animation: none; border-color: var(--c-accent-soft); border-top-color: var(--c-accent); } }
 .ap-chip__dot[data-kind="demo"] { background: var(--c-warn); box-shadow: 0 0 0 3px color-mix(in oklab, var(--c-warn) 22%, transparent); }
 .ap-chip__panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; width: min(340px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; background: var(--sg-2); box-shadow: var(--k-top-light), 0 0 0 1px var(--k-hair-strong), var(--k-lift-2); }
@@ -128,7 +131,7 @@
 /* One mask everywhere: the same dots in the same face, whatever the figure's own type. */
 .ap-val--hidden { font-family: var(--f-sans, Inter, system-ui, sans-serif) !important; font-weight: 600; letter-spacing: 0.12em; color: var(--c-text-2); }
 
-/* the phone: a floating bar of five, in thumb reach */
+/* the phone: a floating bar of four places and More, in thumb reach */
 .ap-phonebar { display: none; }
 @media (max-width: 767px) {
   .ap-frame, .ap-frame[data-collapsed="1"] { grid-template-columns: minmax(0, 1fr); background: none; }
@@ -142,7 +145,26 @@
   .ap-tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 16px; color: var(--c-text-3); font-size: 0.75rem; font-weight: 500; text-decoration: none; }
   .ap-tab[aria-current="page"] { color: var(--c-text); background: rgba(236, 238, 237, 0.07); }
   .ap-tab .ap-badge { position: absolute; top: 4px; right: calc(50% - 22px); min-width: 18px; height: 18px; font-size: 0.6875rem; }
+  button.ap-tab { border: 0; padding: 0; background: transparent; font-family: inherit; cursor: pointer; }
+  button.ap-tab[aria-expanded="true"] { color: var(--c-text); background: rgba(236, 238, 237, 0.07); }
+  /* More: every place the four tabs leave out, Permissions first (R1b rank 21), in a sheet that rises above the bar. */
+  .ap-sheet { position: fixed; inset: 0; z-index: 45; }
+  .ap-sheet__scrim { position: absolute; inset: 0; border: 0; padding: 0; background: rgba(6, 7, 8, 0.6); }
+  .ap-sheet__sheet { position: absolute; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); max-height: calc(100svh - 120px); overflow-y: auto; padding: 8px 8px 10px; border-radius: 22px; background: #171918; box-shadow: 0 0 0 1px var(--k-hair-strong), 0 18px 40px -12px rgba(0, 0, 0, 0.7); animation: ap-sheet-in 220ms var(--k-ease) both; }
+  .ap-sheet__head { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 4px 12px; }
+  .ap-sheet__head .ap-icon-btn { width: 44px; height: 44px; }
+  .ap-sheet__t { margin: 0; font: 600 1rem/1.2 var(--f-display); }
+  .ap-sheet__list { margin: 0; padding: 0; list-style: none; }
+  .ap-sheet__row { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 8px 12px; border-radius: 14px; color: var(--c-text-2); text-decoration: none; }
+  .ap-sheet__row:active { background: rgba(236, 238, 237, 0.07); }
+  .ap-sheet__row[aria-current="page"] { color: var(--c-text); background: rgba(236, 238, 237, 0.07); }
+  .ap-sheet__row > svg { flex: none; }
+  .ap-sheet__txt { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; white-space: normal; }
+  .ap-sheet__label { color: var(--c-text); font-weight: 500; font-size: 0.9375rem; }
+  .ap-sheet__note { color: var(--c-text-3); font-size: 0.8125rem; line-height: 1.35; overflow-wrap: anywhere; }
 }
+@keyframes ap-sheet-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ap-sheet__sheet { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .ap-skel { animation: none; } .ap-skip { transition: none; } }
 
 .ap-top__kbd { font: 500 0.75rem/1 var(--f-sans); padding: 3px 6px; border-radius: 6px; color: var(--c-text-3); background: rgba(236, 238, 237, 0.06); box-shadow: inset 0 0 0 1px var(--k-hair); }

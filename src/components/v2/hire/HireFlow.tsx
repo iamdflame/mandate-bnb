@@ -263,7 +263,7 @@ export default function HireFlow({ tokenId, name, category, what }: Props) {
         </p>
         <p className="m-body" style={{ marginTop: "1rem" }}>
           Until you accept one you can cancel and take the capital straight back.{" "}
-          <a className="m-link" href="/desk#jobs">
+          <a className="m-link" href="/app/funds#jobs">
             Accept a bid on your desk
           </a>
           .
@@ -315,8 +315,8 @@ export default function HireFlow({ tokenId, name, category, what }: Props) {
           </div>
         </dl>
         <div className="m-btns" style={{ marginTop: "1.5rem" }}>
-          <Link className="m-btn m-btn--primary" href="/desk#yours">
-            {keeper.at === "bid" ? "Accept the bid →" : "Go to your dashboard →"}
+          <Link className="m-btn m-btn--primary" href="/app/funds#jobs">
+            {keeper.at === "bid" ? "Accept the bid on your desk" : "See it on your desk"}
           </Link>
           {openedId !== null ? (
             <Link className="m-btn" href={`/receipts/${openedId}`}>

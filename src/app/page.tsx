@@ -21,6 +21,7 @@ import { isTeam } from "@/lib/team";
 import { answeredAgo, poseOf } from "@/lib/view/state";
 import { houseActivity, type HouseRun } from "@/lib/house/runs";
 import HeroStage, { type HeroAct } from "@/components/home/HeroStage";
+import HomeDesk from "@/components/home/HomeDesk";
 import { usdText } from "@/lib/view/agent";
 import { WAYS } from "@/lib/hire/ways";
 
@@ -47,6 +48,15 @@ const JOB_COPY: Record<Category, { want: string; line: string; ask: string }> = 
   "yield-optimisation": { want: "Optimise my stablecoin yield", line: "Idle USDT earns nothing. An agent supplies it where the rate is, credited to your wallet.", ask: "Find better stablecoin yield" },
   "health-factor": { want: "Protect my lending position", line: "Before your loan can be liquidated, an agent repays a little of it from your own wallet.", ask: "Protect my Venus loan" },
 };
+
+/** "a minute later", "12 minutes later", "3 hours later": never "1 minutes later" (R1b rank 40). */
+function minutesLater(ms: number): string {
+  const m = Math.max(1, Math.round(ms / 60_000));
+  if (m === 1) return "a minute later";
+  if (m < 120) return `${m} minutes later`;
+  const h = Math.round(m / 60);
+  return h < 48 ? `${h} hours later` : `${Math.round(h / 24)} days later`;
+}
 
 // A founder whose work is paused says so on the stage, in place of when it last answered.
 // "Paused by us", with the why on its page: "lost to holding" was the first thing nine of nine reviewers read on the home page (R1b rank 9).
@@ -162,6 +172,8 @@ export default async function Home() {
               </p>
               {home.censusMinutes !== null ? <span className="h-live__age k-src">checked {home.censusMinutes < 60 ? `${Math.max(1, home.censusMinutes)} min` : `${Math.round(home.censusMinutes / 60)} h`} ago</span> : null}
             </div>
+            {/* Someone who has been here: their desk, one press away (plan 4.1). Nothing for a first visit. */}
+            <HomeDesk />
             {/* On a phone the stage falls below the fold, so our four stand here, small, in the poses their last calls show (13 Dec). */}
             <ul className="h-cast" aria-label="Our four agents">
               {FOUNDERS.map((f) => {
@@ -490,7 +502,7 @@ export default async function Home() {
                 <a href={`https://bscscan.com/tx/${receipt.revokeTx}`} target="_blank" rel="noreferrer">
                   revoked it in one transaction
                 </a>
-                {receipt.revokedAt && receipt.firstActAt ? `, ${Math.max(1, Math.round((Date.parse(receipt.revokedAt) - Date.parse(receipt.firstActAt)) / 60_000))} minutes later` : ""}.
+                {receipt.revokedAt && receipt.firstActAt ? `, ${minutesLater(Date.parse(receipt.revokedAt) - Date.parse(receipt.firstActAt))}` : ""}.
               </p>
             ) : null}
             <div className="k-row">

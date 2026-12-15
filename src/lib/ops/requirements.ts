@@ -144,7 +144,7 @@ export async function requirements(): Promise<Box[]> {
       "scoped",
       "Scoped permissions only. No blanket token approvals.",
       "done",
-      "Every approval a hire asks for is exactly its price, to Permit2 or to the escrow; none is unlimited. Any left standing is listed on My Desk with a one-step revoke.",
+      "Every approval a hire asks for is exactly its price, to Permit2 or to the escrow; none is unlimited. Any left standing is listed on the desk's Permissions with a one-step revoke.",
       "/desk#approvals",
     ),
   );

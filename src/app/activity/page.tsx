@@ -23,7 +23,7 @@ import { crewNow, latestNow } from "@/lib/live/hub";
 import { withTimeout } from "@/lib/cache";
 
 export const metadata: Metadata = {
-  title: "Live market | MANDATE",
+  title: "Market activity | MANDATE",
   description: "What is happening on the marketplace: agents answering, payments settling on chain, escrowed jobs, permissions granted and revoked, and new agents.",
 };
 

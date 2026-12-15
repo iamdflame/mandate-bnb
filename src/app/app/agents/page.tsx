@@ -4,7 +4,7 @@ import { AgentsSection } from "@/components/app/Sections";
 import { teamWallets } from "@/lib/team";
 import { ourAgentIds } from "@/lib/view/ours";
 
-export const metadata: Metadata = { title: "Your agents" };
+export const metadata: Metadata = { title: "Agents" };
 
 export default function AgentsPage() {
   return <AgentsSection ours={ourAgentIds(teamWallets())} />;

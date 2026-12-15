@@ -196,15 +196,16 @@ export function ActivitySection() {
 
 /* ---------------------------------------------------------------- funds */
 
-export function FundsSection() {
+export function FundsSection({ children }: { children?: React.ReactNode }) {
   const data = useAppData();
   const now = useNow();
   const c = data.check.state === "ok" ? data.check.data : null;
   const markets = c?.venus?.markets?.filter((m) => m.collateralUsd > 0 || m.borrowUsd > 0) ?? [];
+  const watching = useIdentity().kind === "watch";
   return (
-    <Known title="Funds" lede="Your loan, your positions and your idle cash, read from BNB Smart Chain. Each figure says where and when it was read.">
+    <Known title="Funds" lede={watching ? "Its loan, its positions and its idle cash, read from BNB Smart Chain. Each figure says where and when it was read." : "Your loan, your positions and your idle cash, read from BNB Smart Chain. Each figure says where and when it was read."}>
       <div className="ap-card ap-card--pad">
-        <Funds check={data.check} now={now} onRetry={data.refresh} full escrow={data.escrow} />
+        <Funds check={data.check} now={now} onRetry={data.refresh} full escrow={data.escrow} watching={watching} />
       </div>
       <section className="ap-sec" aria-labelledby="ap-escrow-h" id="escrow">
         <div className="ap-sec__head">
@@ -213,23 +214,23 @@ export function FundsSection() {
           </h2>
         </div>
         {data.escrow.state === "loading" ? (
-          <span className="ap-skel" style={{ height: 96 }} aria-label="Reading your escrowed jobs" />
+          <span className="ap-skel" style={{ height: 96 }} aria-label={watching ? "Reading its escrowed jobs" : "Reading your escrowed jobs"} />
         ) : data.escrow.state === "unread" ? (
-          <Unread what="Your escrowed jobs" why={data.escrow.why} onRetry={data.refresh} />
+          <Unread what={watching ? "Its escrowed jobs" : "Your escrowed jobs"} why={data.escrow.why} onRetry={data.refresh} />
         ) : data.escrow.data.length ? (
           <div className="ap-card ap-card--pad">
             <EscrowList items={[...data.escrow.data].sort((a, b) => Number(b.held) - Number(a.held))} />
             <p className="ap-src">Escrowed jobs from the last eight days, and any not yet delivered, read from the escrow on BNB Smart Chain.</p>
           </div>
         ) : (
-          <p className="ap-quiet">No money in escrow. When you hire an agent with escrow, the money waits here until it delivers, with the date it pays out.</p>
+          <p className="ap-quiet">{watching ? "No money in escrow from this wallet. A job it funds shows here until the agent delivers, with the date it pays out." : "No money in escrow. When you hire an agent with escrow, the money waits here until it delivers, with the date it pays out."}</p>
         )}
       </section>
       {markets.length ? (
         <section className="ap-sec" aria-labelledby="ap-markets-h">
           <div className="ap-sec__head">
             <h2 id="ap-markets-h" className="ap-h2">
-              Your Venus markets
+              {watching ? "Its Venus markets" : "Your Venus markets"}
             </h2>
           </div>
           <div className="k-table-wrap">
@@ -260,6 +261,7 @@ export function FundsSection() {
           </div>
         </section>
       ) : null}
+      {children}
     </Known>
   );
 }
@@ -300,7 +302,7 @@ export function PermissionsSection() {
                 <div className="ap-perm__main">
                   <p className="ap-perm__t">{a.name}</p>
                   <p className="ap-perm__d">
-                    Up to <Val>{dollarText(Number(a.leash?.dailyUsdt ?? 0))}</Val> a day, {id.kind === "watch" ? "through the session its owner granted on it" : "through the session you granted on your wallet"}. {leashState(a, now)}.
+                    Up to <Val>{dollarText(Number(a.leash?.dailyUsdt ?? 0))}</Val> a day, {id.kind === "watch" ? "within the limit its owner signed" : "within the limit you signed"}. {leashState(a, now)}.
                   </p>
                 </div>
                 {a.group !== "stopped" ? (
@@ -323,7 +325,7 @@ export function PermissionsSection() {
             Token approvals
           </h2>
         </div>
-        <p className="ap-src">What a hire here can leave behind, read from the chain: USDT approved to Permit2 when you pay for a call in USDT, $U approved to the escrow when you fund a job. Each with what it still allows, and a revoke you sign.</p>
+        <p className="ap-src">What paying here can leave behind, read from the chain: USDT you let the payment contract spend when you paid for an answer in USDT, and $U you let the escrow spend when you funded a job. Each with what it still allows, and a revoke you sign.</p>
         <div className="ap-card ap-card--pad ap-legacy">
           <AppDeskWallet>
             <YourApprovals />
@@ -335,7 +337,7 @@ export function PermissionsSection() {
   );
 }
 
-/** The sessions at a glance: how many are live, which ends next, and whether the KeyStore agrees with each. */
+/** The sessions at a glance: how many are live, which ends next, and whether the chain (Altana's KeyStore) agrees with each. */
 function SessionSummary({ agents, now }: { agents: AgentSession[]; now: number | null }) {
   const live = agents.filter((s) => s.state === "live" && (now === null || (s.expiry ?? 0) * 1000 > now));
   const next = [...live].filter((s) => s.expiry).sort((a, b) => (a.expiry ?? 0) - (b.expiry ?? 0))[0];
@@ -354,7 +356,7 @@ function SessionSummary({ agents, now }: { agents: AgentSession[]; now: number |
         <dd>{next ? `${next.name}, ${new Date((next.expiry ?? 0) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}` : "None live"}</dd>
       </div>
       <div>
-        <dt>KeyStore agrees</dt>
+        <dt>Confirmed on chain</dt>
         <dd className="k-num">
           {agree} <span>of {read} read</span>
         </dd>
@@ -363,14 +365,14 @@ function SessionSummary({ agents, now }: { agents: AgentSession[]; now: number |
   );
 }
 
-/** What the KeyStore says of a session now, in words. */
+/** What the chain (Altana's KeyStore, named once in the section's source line) says of a session now, in plain words (R1b rank 33). */
 const VERDICT: Record<string, { word: string; tone: "ok" | "warn" | "err" }> = {
-  matches: { word: "KeyStore agrees", tone: "ok" },
-  "registry says expired": { word: "Ended, KeyStore agrees", tone: "warn" },
-  "registry says revoked": { word: "Revoked, KeyStore agrees", tone: "warn" },
-  "expiry differs": { word: "KeyStore gives another end date", tone: "err" },
-  "not registered": { word: "Not in the KeyStore", tone: "err" },
-  unreadable: { word: "KeyStore not read", tone: "warn" },
+  matches: { word: "Confirmed on chain", tone: "ok" },
+  "registry says expired": { word: "Ended, confirmed on chain", tone: "warn" },
+  "registry says revoked": { word: "Revoked, confirmed on chain", tone: "warn" },
+  "expiry differs": { word: "The chain gives another end date", tone: "err" },
+  "not registered": { word: "Not found on chain", tone: "err" },
+  unreadable: { word: "Not read from the chain just now", tone: "warn" },
 };
 
 const HOUSE_JOB: Record<string, string> = { "range-1": "rebalancing", "grid-1": "grid-trading", "yield-1": "yield-optimisation", "guard-1": "health-factor" };

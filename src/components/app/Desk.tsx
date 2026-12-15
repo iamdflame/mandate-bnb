@@ -287,7 +287,7 @@ export default function Desk() {
               <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
-          <Funds check={data.check} now={now} onRetry={data.refresh} escrow={data.escrow} />
+          <Funds check={data.check} now={now} onRetry={data.refresh} escrow={data.escrow} watching={id.kind === "watch"} />
         </section>
         <section aria-labelledby="ap-latest-h" className="ap-card ap-card--pad ap-sec">
           <div className="ap-sec__head">

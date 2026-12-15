@@ -177,8 +177,8 @@ export function positionFinding(p: PositionReading): Finding {
       ticksOut: p.ticksOut,
       title: `Position #${p.tokenId} is out of range and earning nothing`,
       detail: r
-        ? `${r.base} is at ${showPrice(r.now)} ${r.quote}, ${Math.max(0.1, r.outBy * 100).toFixed(1)}% ${r.side} your range of ${showPrice(r.low)} to ${showPrice(r.high)} ${r.quote}. Liquidity outside the range collects no fees.`
-        : `The ${pair} pool is trading ${p.ticksOut.toLocaleString("en-GB")} ticks outside your range of ${p.tickLower.toLocaleString("en-GB")} to ${p.tickUpper.toLocaleString("en-GB")}. Liquidity outside the range collects no fees.`,
+        ? `${r.base} is at ${showPrice(r.now)} ${r.quote}, ${Math.max(0.1, r.outBy * 100).toFixed(1)}% ${r.side} its range of ${showPrice(r.low)} to ${showPrice(r.high)} ${r.quote}. Liquidity outside the range collects no fees.`
+        : `The ${pair} pool is trading ${p.ticksOut.toLocaleString("en-GB")} ticks outside its range of ${p.tickLower.toLocaleString("en-GB")} to ${p.tickUpper.toLocaleString("en-GB")}. Liquidity outside the range collects no fees.`,
       category: "rebalancing",
     };
   }
@@ -189,8 +189,8 @@ export function positionFinding(p: PositionReading): Finding {
     pair,
     title: `Position #${p.tokenId} is in range`,
     detail: r
-      ? `${r.base} is at ${showPrice(r.now)} ${r.quote}, inside your range of ${showPrice(r.low)} to ${showPrice(r.high)} ${r.quote}, so it is earning fees. A rebalancer would watch it rather than move it.`
-      : `The ${pair} pool is inside your range, so it is earning fees. A rebalancer would watch it rather than move it.`,
+      ? `${r.base} is at ${showPrice(r.now)} ${r.quote}, inside its range of ${showPrice(r.low)} to ${showPrice(r.high)} ${r.quote}, so it is earning fees. A rebalancer would watch it rather than move it.`
+      : `The ${pair} pool is inside its range, so it is earning fees. A rebalancer would watch it rather than move it.`,
     category: "rebalancing",
   };
 }
@@ -212,7 +212,7 @@ export function venusFinding(v: VenusReading): Finding | null {
       tokenId: null,
       pair: "Venus",
       title: "This Venus position is already liquidatable",
-      detail: `It is $${v.shortfallUsd.toFixed(2)} underwater. Anybody can liquidate it right now, and the penalty comes out of your collateral.${hfLine(v)}`,
+      detail: `It is $${v.shortfallUsd.toFixed(2)} underwater. Anybody can liquidate it right now, and the penalty comes out of its collateral.${hfLine(v)}`,
       category: "health-factor",
     };
   }
@@ -265,7 +265,7 @@ export function venusFinding(v: VenusReading): Finding | null {
       tokenId: null,
       pair: "Venus",
       title: "This Venus loan is close to liquidation",
-      detail: `A small move against you makes it liquidatable, and liquidation is automatic.${hfLine(v)}`,
+      detail: `A small move in the wrong direction makes it liquidatable, and liquidation is automatic.${hfLine(v)}`,
       category: "health-factor",
     };
   }

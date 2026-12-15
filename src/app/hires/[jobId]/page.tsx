@@ -146,7 +146,7 @@ export default async function HirePage({ params }: { params: Promise<{ jobId: st
   const verified = row ? (row.outside ? row.sellerVerified : row.deliverableHash && committed ? row.deliverableHash.toLowerCase() === committed.toLowerCase() : null) : null;
 
   const steps: Step[] = [
-    { t: "Paid into escrow", d: `${budget} $U held by BNB Chain's ERC-8183 contract, not by the agent and not by us.`, state: "done", tx: row?.fundedTx },
+    { t: "Paid into escrow", d: `${budget} $U held by BNB Chain's escrow contract, not by the agent and not by us.`, state: "done", tx: row?.fundedTx },
     {
       t: delivered ? "Delivered on chain" : refunded ? "Not delivered" : expired ? "Missed its deadline" : "Working on it",
       d: delivered

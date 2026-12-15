@@ -26,7 +26,7 @@ import { whenUtc } from "@/lib/view/format";
 import { DEMO_ADDRESS, bscscanAddress, bscscanTx, passkeyRecord, recenterRecord, short } from "@/lib/demo";
 
 /*
-  Our own account on My desk: our four agents at work, the record of what
+  Our own account: our four agents at work, the record of what
   they did with their keys, and the operator's controls.
 
   Every reading here is of our account (the KeyStore, our sessions, Grid-1's

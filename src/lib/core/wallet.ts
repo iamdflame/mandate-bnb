@@ -338,7 +338,8 @@ export function agentsOn(agents: YourAgent[], history: Record<string, CrewRun[]>
       node: a.kind === "hire" || !job ? "market" : NODE_OF[job],
       state,
       // Its own word first when it needs its owner or stopped; else what its reading says.
-      word: state === "awake" && "word" in f && f.word ? f.word : state === "dozing" && a.state?.late ? "late" : WORD[state],
+      // A leash revoked or ended says so ("revoked", "ended"), never "asleep": asleep reads as resting and coming back.
+      word: a.group === "stopped" && a.leash && !a.house?.paused ? (a.leash.revoked ? "revoked" : "ended") : state === "awake" && "word" in f && f.word ? f.word : state === "dozing" && a.state?.late ? "late" : WORD[state],
       figure: f.figure,
       big: f.big,
       need,
