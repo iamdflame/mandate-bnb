@@ -13,15 +13,7 @@ import { MOTION_KEY } from "@/components/app/prepaint";
  */
 export default function MotionSwitch() {
   const [off, setOff] = useState(false);
-  // Follows the page's other pause controls (the front door's live panel sets the same attribute).
-  useEffect(() => {
-    const root = document.documentElement;
-    const read = () => setOff(root.getAttribute("data-motion") === "off");
-    read();
-    const mo = new MutationObserver(read);
-    mo.observe(root, { attributes: true, attributeFilter: ["data-motion"] });
-    return () => mo.disconnect();
-  }, []);
+  useEffect(() => setOff(document.documentElement.getAttribute("data-motion") === "off"), []);
   const flip = () => {
     const next = !off;
     try {

@@ -1,26 +1,28 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowRight, Wallet } from "lucide-react";
+import { formatUnits } from "viem";
+import { ArrowRight, Check, Play, Search } from "lucide-react";
 import AppShell from "@/components/v2/shell/AppShell";
 import Agent from "@/components/characters/Agent";
+import { anchors } from "@/components/characters/engine";
 import InView from "@/components/k/InView";
 import AgentCard from "@/components/k/AgentCard";
-import type { Category } from "@/lib/config";
+import { CATEGORY_LABEL, type Category } from "@/lib/config";
 import { LEASH_POLICIES, LIMITS } from "@/lib/leash/policy";
 import { viewHome } from "@/lib/view/home";
-import { viewJobs, viewMarket } from "@/lib/view/market";
+import { viewAgent, viewJobs, viewMarket } from "@/lib/view/market";
+import { pauseForSlug } from "@/lib/market/paused";
 import { withTimeout } from "@/lib/cache";
+import { warm } from "@/lib/data/snapshots";
+import { testnetListings } from "@/lib/testnet/sellers";
 import { viewGraveCounts } from "@/lib/view/trust";
 import { recentLeashes } from "@/lib/leash/store";
 import { isTeam } from "@/lib/team";
+import { answeredAgo, poseOf } from "@/lib/view/state";
+import { houseActivity, type HouseRun } from "@/lib/house/runs";
+import HeroStage, { type HeroAct } from "@/components/home/HeroStage";
 import HomeDesk from "@/components/home/HomeDesk";
-import LiveFront, { type FrontSeed, type TickItem } from "@/components/home/LiveFront";
-import { BotCanvas } from "@/components/lab/core/BotCanvas";
-import { COLOR as BOT_COLOR, JOB_OF } from "@/components/lab/core/bot";
-import { pulseNow } from "@/lib/live/pulse-now";
-import { FRONT_AGENTS, FRONT_ORDER, censusOf, lookOf, tickerLine } from "@/lib/view/front";
 import { usdText } from "@/lib/view/agent";
-import { shortHex } from "@/lib/view/format";
 import { WAYS } from "@/lib/hire/ways";
 
 export const metadata: Metadata = {
@@ -30,9 +32,6 @@ export const metadata: Metadata = {
 
 export const revalidate = 300;
 export const maxDuration = 60;
-
-/** Our demo account: a real wallet our own agents work on, offered as a first read (the same one /diagnose offers). */
-const DEMO = "0x54c06cC2623aAA2Dcc38B17fA07aD2e99b363C90";
 
 /** Mandate's own four, the founders of each job's family. */
 const FOUNDERS: { id: string; job: Category; name: string; verb: string }[] = [
@@ -59,6 +58,16 @@ function minutesLater(ms: number): string {
   return h < 48 ? `${h} hours later` : `${Math.round(h / 24)} days later`;
 }
 
+// A founder whose work is paused says so on the stage, in place of when it last answered.
+// "Paused by us", with the why on its page: "lost to holding" was the first thing nine of nine reviewers read on the home page (R1b rank 9).
+const PAUSE: Record<string, string | undefined> = { "344121": pauseForSlug("grid-1") ? "paused by us" : undefined };
+const short = (tx: string) => `${tx.slice(0, 6)}…${tx.slice(-4)}`;
+const since = (iso: string | null) => {
+  if (!iso) return null;
+  const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  return m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
+};
+
 /**
  * The front door: paste a wallet and see what needs doing. Beside it, the
  * agents themselves are on the stage: Mandate's four, each posed by what the
@@ -67,14 +76,16 @@ function minutesLater(ms: number): string {
  * with its own transactions, the leash, and what failed.
  */
 export default async function Home() {
-  const [home, market, jobs, graves, leashes, pulse] = await Promise.all([
+  const [home, market, jobs, graves, founders, leashes, activity] = await Promise.all([
     viewHome(),
     viewMarket({ view: "ready", limit: 50 }),
     viewJobs(),
     viewGraveCounts(),
+    // Each founder as the marketplace last read it. They used to be looked up in the first fifty ready agents, so one further down was drawn "not answering" while it answered.
+    Promise.all(FOUNDERS.map((f) => withTimeout(viewAgent(f.id).catch(() => null), 4_000))),
     withTimeout(recentLeashes(20).catch(() => null), 4_000),
-    // The live panel's first paint: the same reading its 30 s poll makes (lib/live/pulse-now).
-    withTimeout(pulseNow().catch(() => null), 12_000),
+    // The hero's stage is drawn from this read: given the market reading's patience, so a slow database does not fall back to the old cast (13 Dec).
+    withTimeout(houseActivity().catch(() => null), 12_000),
   ]);
   /*
     The receipt a leash is worth: a wallet we do not operate gave an agent a
@@ -84,115 +95,256 @@ export default async function Home() {
   const outsideLeashes = (leashes ?? []).filter((l) => !isTeam(l.wallet) && !(l.owner && isTeam(l.owner)) && l.firstActTx && l.revokeTx);
   // The section pitches Guard-1, so its proof is Guard-1's where one exists; another agent's is said as that agent's (13 Dec).
   const receipt = outsideLeashes.find((l) => l.slug === "guard-1") ?? outsideLeashes[0] ?? null;
+  await withTimeout(warm(["testnet-sellers"]).catch(() => undefined), 4_000);
+  // Agents a visitor can hire free on BNB's testnet, in test $U: counted apart, never added to mainnet's figure.
+  const testnetReady = testnetListings().filter((a) => a.hireable).length;
   const ready = market.agents;
   const byReady = [...jobs].sort((a, b) => b.ready - a.ready);
+  const byId = new Map(FOUNDERS.map((f, i) => [f.id, founders[i] ?? ready.find((a) => a.tokenId === f.id)] as const));
   const hireable = home.stages.find((s) => s.key === "hireable")?.n ?? market.ready;
-  // The latest hire, for the ticker, said with its own age however old it is.
+  /*
+    The hero shows a hire only while it is news: under 48 hours old. An older
+    one read as a dead market ("Latest hire, 11 days ago" under a pulsing live
+    dot, 13 Dec), so it moves to the record and the hero shows what our
+    agents last did instead, from their own run records. A dot pulses only
+    for something under 15 minutes old.
+  */
+  const ageMin = (iso: string | null | undefined) => (iso ? (Date.now() - Date.parse(iso)) / 60_000 : Infinity);
   const latestHire = home.receipt;
-  // How a hire works shows the latest hire's own transactions while it is news, under 48 hours old.
-  const r = latestHire && Date.now() - Date.parse(latestHire.at) < 48 * 3_600_000 ? latestHire : null;
+  const r = latestHire && ageMin(latestHire.at) < 48 * 60 ? latestHire : null;
+  const SLUG_ID: Record<string, string> = { "range-1": "344119", "grid-1": "344121", "yield-1": "344122", "guard-1": "344123" };
+  const beats = Object.entries(activity ?? {})
+    .map(([slug, a]) => ({ slug, id: SLUG_ID[slug], run: a.last as HouseRun | null }))
+    .filter((b): b is { slug: string; id: string; run: HouseRun } => Boolean(b.id && b.run && b.run.mode === "live" && b.run.outcome !== "skipped"))
+    .sort((a, b) => Date.parse(b.run.at) - Date.parse(a.run.at))
+    .slice(0, 3);
+  /*
+    The stage, when no hire is news: our agents one at a time, each replaying
+    its last real action from its own record, dated. Grid-1 is paused by us and
+    is not put on the stage. The judges of 13 Dec all asked for one staged scene
+    in place of a log card over a loose cluster of characters.
+  */
+  const STAGE_ORDER = ["guard-1", "range-1", "yield-1"] as const;
+  const acts: HeroAct[] = STAGE_ORDER.flatMap((slug) => {
+    const run = activity?.[slug]?.action ?? null;
+    const f = FOUNDERS.find((x) => x.id === SLUG_ID[slug]);
+    return run && f ? [{ slug, id: f.id, name: f.name, job: f.job, run }] : [];
+  }).sort((x, y) => Date.parse(y.run.at) - Date.parse(x.run.at));
+  // Someone is on a leash only while a hire is news; otherwise every founder stands in its own pose.
+  const hiredId = r?.tokenId ?? null;
+
+  // The stage, in a 640 x 560 box: founders on a lit floor, the latest hire holding one on the leash.
+  const SPOTS: Record<string, { x: number; y: number; size: number; z: number }> = {
+    // Grid-1 stands clear of Range-1: closer, Range-1 hid the end of its caption (9 Dec).
+    "344121": { x: 6, y: 228, size: 168, z: 1 },
+    "344122": { x: 422, y: 176, size: 150, z: 1 },
+    "344119": { x: 204, y: 286, size: 226, z: 3 },
+    "344123": { x: 446, y: 330, size: 172, z: 2 },
+  };
+  const hired = (hiredId && SPOTS[hiredId]) || SPOTS["344119"]!;
+  const hiredJob = FOUNDERS.find((f) => f.id === hiredId)?.job ?? "rebalancing";
+  const ring = anchors({ job: hiredJob, seed: hiredId ?? "344119", state: "leashed", house: true, size: hired.size }).ring as [number, number];
+  const collar = { x: hired.x + ((ring[0] - 8) / 104) * hired.size, y: hired.y + ((ring[1] - 10) / 104) * hired.size };
+  const leashFrom = { x: 236, y: 178 };
+  const leash = `M ${leashFrom.x} ${leashFrom.y} C ${leashFrom.x + 70} ${leashFrom.y + 170}, ${collar.x + 190} ${collar.y + 30}, ${collar.x} ${collar.y}`;
 
   const featured = ready.slice(0, 8);
-
-  /*
-    The front door's live parts, from one reading. The ticker: our agents'
-    newest looks, the agents that answered our call most recently, and the
-    latest hire, newest first, each with its own time. Never padded: with
-    nothing read, there is no ticker.
-  */
-  const nowMs = pulse ? Date.parse(pulse.readAt) : Date.now();
-  const clip = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
-  const BOT_JOB = (c: Category | null) => (c ? JOB_OF[c] : null);
-  const tickLooks: TickItem[] = FRONT_ORDER.flatMap((slug) => {
-    const l = lookOf(slug, pulse?.crew?.find((c) => c.slug === slug));
-    const line = tickerLine(l);
-    const m = FRONT_AGENTS[slug];
-    return line && l.at ? [{ key: `look-${slug}`, kind: "look" as const, job: m.job, who: m.name, href: `/agents/${m.id}`, what: line.what, fig: line.fig, at: l.at }] : [];
-  });
-  const tickAnswers: TickItem[] = ready
-    .filter((a) => !a.ours && a.answeredMinutesAgo !== null && a.answeredMinutesAgo !== undefined)
-    .sort((a, b) => (a.answeredMinutesAgo ?? 0) - (b.answeredMinutesAgo ?? 0))
-    .slice(0, 14)
-    .map((a) => ({
-      key: `answer-${a.tokenId}`,
-      kind: "answer" as const,
-      id: a.tokenId,
-      job: BOT_JOB(a.job),
-      who: clip(a.name, 34),
-      href: `/agents/${a.tokenId}`,
-      what: "answered our call",
-      fig: a.priceUsd !== null && a.priceUsd !== undefined ? `${usdText(a.priceUsd)} a call` : undefined,
-      at: new Date(nowMs - (a.answeredMinutesAgo ?? 0) * 60_000).toISOString(),
-    }));
-  const tickHire: TickItem[] = latestHire
-    ? [{
-        key: `hire-${latestHire.jobId}`,
-        kind: "hire" as const,
-        job: BOT_JOB((ready.find((a) => a.tokenId === latestHire.tokenId)?.job as Category | null | undefined) ?? null),
-        who: latestHire.agent,
-        href: `/hires/${latestHire.jobId}`,
-        what: latestHire.team ? "was hired from one of our wallets and delivered" : "was hired by a buyer and delivered",
-        fig: latestHire.deliveredInSeconds !== null ? `in ${latestHire.deliveredInSeconds} s` : undefined,
-        at: latestHire.at,
-      }]
-    : [];
-  const frontSeed: FrontSeed = {
-    readAt: new Date(nowMs).toISOString(),
-    crew: pulse?.crew ?? null,
-    answered: pulse ? censusOf(pulse.agents).answered : null,
-    lastCallAt: pulse ? censusOf(pulse.agents).lastCallAt : null,
-    hireable: pulse?.hireable ?? hireable ?? null,
-    listed: pulse?.listed ?? null,
-    ticker: [...tickLooks, ...tickAnswers, ...tickHire].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)),
-  };
 
   return (
     <AppShell>
       {/* ---------------------------------------------------------------- the front door */}
-      <section className="h-hero h-hero--live" aria-labelledby="h-hero">
+      <section className="h-hero" aria-labelledby="h-hero">
         <div className="h-hero__pool" aria-hidden="true" />
-        <LiveFront seed={frontSeed}>
-          {/* Someone who has been here: their desk, one press away (plan 4.1). Nothing for a first visit. */}
-          <HomeDesk />
-          <h1 className="h-front__h" id="h-hero">
-            Hire an agent for your wallet.
-            <span>Watch every move it makes.</span>
-          </h1>
-          <p className="k-lede h-front__lede">
-            Paste any BNB Chain wallet and we read it free: what needs doing, and which agents can do it. Each works on a leash you set, and every step lands on chain.
-          </p>
-          <form className="h-front__ask" action="/go" method="get" role="search">
-            <label htmlFor="home-q" className="h-front__label">
-              Your wallet
-            </label>
-            <div className="k-field h-front__field">
-              <Wallet size={20} aria-hidden="true" />
-              <input id="home-q" name="q" placeholder="Paste a wallet address, 0x…" autoComplete="off" spellCheck={false} />
-              <button type="submit" className="k-btn k-btn--primary">
-                Read it free <ArrowRight size={16} className="k-btn__go" aria-hidden="true" />
-              </button>
+        <div className="k-wrap k-wrap--wide h-hero__grid">
+          <div className="h-hero__copy">
+            {/*
+              The count in the pill, its age beside it in small type: inside the pill, the age wrapped to a
+              second line at 1440 with its divider leading it (13 Dec). The testnet count is plain text: the
+              list it linked to (/quest#testnet) went with the campaign, and no other page lists them.
+            */}
+            <div className="h-live k-rise" style={{ ["--i" as string]: 0 }}>
+              <p className="h-live__pill">
+                <span className={`k-dot ${home.censusMinutes !== null && home.censusMinutes <= 15 ? "k-dot--live" : "k-dot--ready"}`} aria-hidden="true" />
+                {/* With the testnet count beside it, "on mainnet" goes without saying, and the line fits at 1440 beside its age. */}
+                <span>
+                  <strong className="k-num">{hireable}</strong> agents ready to hire{testnetReady ? `, ${testnetReady} more free on testnet` : " on mainnet"}
+                </span>
+              </p>
+              {home.censusMinutes !== null ? <span className="h-live__age k-src">checked {home.censusMinutes < 60 ? `${Math.max(1, home.censusMinutes)} min` : `${Math.round(home.censusMinutes / 60)} h`} ago</span> : null}
             </div>
-            <p className="k-src h-front__try">
-              No wallet to hand? <Link href={`/diagnose?q=${DEMO}`}>Read our demo account</Link>, where our own agents work.
+            {/* Someone who has been here: their desk, one press away (plan 4.1). Nothing for a first visit. */}
+            <HomeDesk />
+            {/* On a phone the stage falls below the fold, so our four stand here, small, in the poses their last calls show (13 Dec). */}
+            <ul className="h-cast" aria-label="Our four agents">
+              {FOUNDERS.map((f) => {
+                const a = byId.get(f.id);
+                return (
+                  <li key={f.id}>
+                    <Link href={`/agents/${f.id}`} className="h-cast__a" data-job={f.job}>
+                      <Agent job={f.job} seed={f.id} house size={52} state={a ? poseOf(a) : "dozing"} slot="cast" />
+                      <span>{f.name}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            {/* The brief's front door (docs/frontendprompt.md 8): what the place is, then one box for what you need. */}
+            <h1 className="k-mega h-hero__h k-rise" id="h-hero" style={{ ["--i" as string]: 1 }}>
+              Find an agent.
+              <br />
+              Put it to work.
+            </h1>
+            <p className="k-lede h-hero__lede k-rise" style={{ ["--i" as string]: 2 }}>
+              Agents on BNB Chain that rebalance, trade, earn and protect. We call every one before we list it as ready, and most can be tried free.
             </p>
-          </form>
-          <ul className="h-front__jobs" aria-label="Or start from a job">
-            {byReady.map((j) => {
-              const f = FOUNDERS.find((x) => x.job === j.job)!;
-              return (
-                <li key={j.job}>
-                  <Link href={`/agents?q=${encodeURIComponent(JOB_COPY[j.job].ask)}`} className="h-front__job" data-job={j.job} style={{ ["--a" as string]: BOT_COLOR[JOB_OF[j.job]] }}>
-                    <BotCanvas job={JOB_OF[j.job]} seed={f.id} state="awake" size={26} ours />
-                    <span>{JOB_COPY[j.job].want}</span>
-                    <span className="h-front__n k-num" aria-label={`${j.ready} ready to hire`}>
-                      {j.ready}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </LiveFront>
+
+            <form className="h-ask k-rise" style={{ ["--i" as string]: 3 }} action="/go" method="get" role="search">
+              <label htmlFor="home-q" className="h-ask__q">
+                What do you want an agent to do?
+              </label>
+              <div className="k-field h-ask__field">
+                <Search size={20} aria-hidden="true" />
+                <input id="home-q" name="q" placeholder="Protect my Venus loan, or paste a wallet" autoComplete="off" spellCheck={false} />
+                <button type="submit" className="k-btn k-btn--primary">
+                  Find agents <ArrowRight size={16} className="k-btn__go" aria-hidden="true" />
+                </button>
+              </div>
+              <ul className="h-ask__jobs" aria-label="Or start from a job">
+                {byReady.map((j) => {
+                  const f = FOUNDERS.find((x) => x.job === j.job)!;
+                  return (
+                    <li key={j.job}>
+                      <Link href={`/agents?q=${encodeURIComponent(JOB_COPY[j.job].ask)}`} className="h-job-chip" data-job={j.job}>
+                        <Agent job={j.job} seed={f.id} house size={30} state="ready" slot="chip" />
+                        <span>{JOB_COPY[j.job].want}</span>
+                        <span className="h-job-chip__n k-num" aria-label={`${j.ready} ready to hire`}>
+                          {j.ready} ready
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </form>
+            <Link className="h-hero__guide k-rise" style={{ ["--i" as string]: 5 }} href="/guide">
+              <span className="h-hero__play" aria-hidden="true">
+                <Play size={13} />
+              </span>
+              Watch the guide <span className="k-num h-hero__len">0:55</span>
+            </Link>
+          </div>
+
+          {/* The stage */}
+          {!r && acts.length ? (
+            <div className="h-stage h-stage--scene">
+              <HeroStage acts={acts} priceRun={activity?.["range-1"]?.last ?? null} />
+            </div>
+          ) : (
+          <div className="h-stage" aria-label="Mandate's four agents, and the latest hire">
+            <div className="h-stage__box">
+              {/*
+                The card first, in flow, and the cast under it: laid over the cast, it covered Grid-1 and
+                Range-1's antenna (13 Dec). The cast's empty top band slides under the card (home.css), so
+                the stage is no taller than it needs to be and the leash still leaves from the card's edge.
+              */}
+              {r ? (
+                <article className="h-receipt k-panel k-panel--float" aria-label="The latest hire">
+                  <p className="h-receipt__k">
+                    <span className={`k-dot ${ageMin(r.at) <= 15 ? "k-dot--live" : "k-dot--ready"}`} aria-hidden="true" /> Latest hire, {since(r.at) ?? "recently"}
+                  </p>
+                  <p className="h-receipt__who">
+                    <Link href={`/agents/${r.tokenId}`}>{r.agent}</Link>
+                    <span className="h-receipt__price k-num">{/^\d+$/.test(String(r.budget)) ? usdText(Number(formatUnits(BigInt(r.budget), 18))) : r.budget}</span>
+                  </p>
+                  <ol className="h-receipt__steps">
+                    {r.steps.map((s, i) => (
+                      <li key={s.tx} style={{ ["--i" as string]: i }}>
+                        <span className="h-receipt__tick" aria-hidden="true">
+                          <Check size={12} strokeWidth={3} />
+                        </span>
+                        <span>{s.label}</span>
+                        <a className="k-mono h-receipt__tx" href={`https://bscscan.com/tx/${s.tx}`} target="_blank" rel="noreferrer" aria-label={`${s.label} transaction on BscScan`}>
+                          {short(s.tx)}
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="h-receipt__note">
+                    {r.deliveredInSeconds !== null ? `Delivered ${r.deliveredInSeconds} s after payment. ` : ""}
+                    {r.team ? "Paid from one of our own wallets: a real mainnet hire, not counted as a customer." : "Paid by a buyer from their own wallet."}{" "}
+                    <Link className="k-link" href={`/hires/${r.jobId}`}>
+                      See this hire
+                    </Link>
+                  </p>
+                </article>
+              ) : beats.length ? (
+                <article className="h-receipt h-beat k-panel k-panel--float" aria-label="What our agents last did">
+                  <p className="h-receipt__k">
+                    <span className={`k-dot ${ageMin(beats[0]!.run.at) <= 15 ? "k-dot--live" : "k-dot--ready"}`} aria-hidden="true" /> Our agents, last at work
+                  </p>
+                  <ol className="h-beat__runs">
+                    {beats.map((b) => {
+                      const f = FOUNDERS.find((x) => x.id === b.id)!;
+                      const tx = b.run.txs[0]?.tx ?? null;
+                      return (
+                        <li key={b.slug}>
+                          <span className="h-beat__who">
+                            <Link href={`/agents/${b.id}`}>{f.name}</Link>
+                            <span className="h-beat__at">{since(b.run.at)}</span>
+                          </span>
+                          <span className="h-beat__what">{b.run.reason}</span>
+                          {tx ? (
+                            <a className="k-mono h-receipt__tx" href={`https://bscscan.com/tx/${tx}`} target="_blank" rel="noreferrer" aria-label={`${f.name}'s transaction on BscScan`}>
+                              {short(tx)}
+                            </a>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  <p className="h-receipt__note">
+                    On our demo account, from their own run records.{" "}
+                    {latestHire ? (
+                      <Link className="k-link" href={`/hires/${latestHire.jobId}`}>
+                        Latest hire: {since(latestHire.at)}
+                      </Link>
+                    ) : null}
+                  </p>
+                </article>
+              ) : null}
+              <div className="h-stage__cast">
+              <div className="h-stage__floor" aria-hidden="true" />
+              {hiredId ? (
+                <svg className="h-stage__leash" viewBox="0 0 640 560" aria-hidden="true" focusable="false">
+                  <path className="h-stage__case" d={leash} pathLength={1} />
+                  <path d={leash} pathLength={1} />
+                  <circle cx={collar.x} cy={collar.y} r="4.5" />
+                </svg>
+              ) : null}
+              {FOUNDERS.map((f, i) => {
+                const s = SPOTS[f.id];
+                const a = byId.get(f.id);
+                const state = f.id === hiredId ? "leashed" : a ? poseOf(a) : "dozing";
+                return (
+                  <figure key={f.id} className="h-founder" data-job={f.job} style={{ left: `${(s.x / 640) * 100}%`, top: `${(s.y / 560) * 100}%`, width: `${(s.size / 640) * 100}%`, zIndex: s.z, ["--i" as string]: i }}>
+                    <Link href={`/agents/${f.id}`} className="h-founder__link" aria-label={`${f.name}, ${CATEGORY_LABEL[f.job]}`}>
+                      <Agent job={f.job} seed={f.id} house size={s.size} state={state} slot="stage" omit={f.id === hiredId ? ["leash"] : undefined} />
+                    </Link>
+                    <figcaption className="h-founder__tag">
+                      <span className="h-founder__name">{f.name}</span>
+                      <span className="h-founder__state">
+                        <span className={`k-dot ${a && poseOf(a) === "awake" ? "k-dot--live" : a?.hireable ? "k-dot--ready" : ""}`} aria-hidden="true" />
+                        {f.id === hiredId ? "on a buyer's leash" : PAUSE[f.id] ? PAUSE[f.id] : (answeredAgo(a?.answeredMinutesAgo) ?? "not answering")}
+                      </span>
+                    </figcaption>
+                  </figure>
+                );
+              })}
+              </div>
+            </div>
+          </div>
+          )}
+        </div>
       </section>
 
       {/* ---------------------------------------------------------------- the four jobs */}
@@ -287,7 +439,7 @@ export default async function Home() {
                 <p className="k-small h-flow__d">{s.d}</p>
                 {s.tx ? (
                   <a className="h-flow__tx k-mono" href={`https://bscscan.com/tx/${s.tx}`} target="_blank" rel="noreferrer">
-                    Latest: {shortHex(s.tx)}
+                    Latest: {short(s.tx)}
                   </a>
                 ) : null}
               </li>
