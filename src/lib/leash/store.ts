@@ -6,13 +6,15 @@
  * user chose. A revoke is recorded only once the chain shows the key invalid.
  */
 
-import type { Address } from "viem";
+import { formatUnits, parseAbi, type Address } from "viem";
 import { sql as pg } from "@/lib/db/client";
 import { ensureTables } from "@/lib/db/tables";
 import { KEYSTORE, readKey } from "@/lib/chain/keystore";
 import { marketClient } from "@/lib/chain/market";
 import type { Hex } from "viem";
 import { sessionPublicFor } from "./keys";
+import { USDT } from "@/lib/chain/leash";
+import { VUSDT } from "@/lib/chain/house";
 import type { LeashSlug } from "./policy";
 
 export interface UserLeash {
@@ -29,6 +31,8 @@ export interface UserLeash {
   revokeTx: string | null;
   /** The grant's transaction, when the wallet sent it and the chain shows it touched the KeyStore. */
   grantTx: string | null;
+  /** The USDT the wallet had approved Venus to take when the grant was recorded, read from the chain: the leash's cap. Null when not read. */
+  budgetUsdt: string | null;
 }
 
 export interface LeashRun {
@@ -52,6 +56,7 @@ type Row = {
   revoked_at: Date | string | null;
   revoke_tx: string | null;
   grant_tx?: string | null;
+  budget_usdt?: string | null;
 };
 // The driver can hand back a timestamp as Postgres prints it ("2026-09-25 16:46:09+00"): always ISO out.
 const iso = (d: Date | string) => new Date(d).toISOString();
@@ -68,7 +73,15 @@ const toLeash = (r: Row): UserLeash => ({
   revokedAt: r.revoked_at ? iso(r.revoked_at) : null,
   revokeTx: r.revoke_tx,
   grantTx: r.grant_tx ?? null,
+  budgetUsdt: r.budget_usdt ?? null,
 });
+
+const ALLOWANCE = parseAbi(["function allowance(address owner, address spender) view returns (uint256)"]);
+/** What the wallet has approved Venus to take, in USDT, as the chain shows it now; null when the read fails. */
+async function approvedUsdt(wallet: Address): Promise<string | null> {
+  const a = (await marketClient.readContract({ address: USDT, abi: ALLOWANCE, functionName: "allowance", args: [wallet, VUSDT] }).catch(() => null)) as bigint | null;
+  return a === null ? null : formatUnits(a, 18);
+}
 
 export const leashId = (wallet: string, slug: string) => `${slug}:${wallet.toLowerCase()}`;
 
@@ -106,12 +119,16 @@ export async function recordLeash(opts: { wallet: Address; slug: LeashSlug; owne
   await ensureTables();
   const id = leashId(opts.wallet, opts.slug);
   // A hash the browser sends is kept only when the chain shows a transaction that landed and touched the KeyStore.
-  const grantTx = opts.grantTx ? ((await grantLanded(opts.grantTx).catch(() => false)) ? opts.grantTx.toLowerCase() : null) : null;
+  const [grantTx, budget] = await Promise.all([
+    opts.grantTx ? grantLanded(opts.grantTx).then((ok) => (ok ? opts.grantTx!.toLowerCase() : null), () => null) : Promise.resolve(null),
+    // The cap, from the chain: what the wallet approved Venus to take, read as the grant is recorded (before the agent's first supply spends from it).
+    approvedUsdt(opts.wallet),
+  ]);
   await pg`
-    insert into user_leashes (id, wallet, slug, owner, key_id, public_key, daily_usdt, expiry, grant_tx)
-    values (${id}, ${opts.wallet.toLowerCase()}, ${opts.slug}, ${opts.owner?.toLowerCase() ?? null}, ${pub.keyId}, ${pub.publicKey}, ${String(opts.dailyUsdt)}, ${entry.expiry}, ${grantTx})
+    insert into user_leashes (id, wallet, slug, owner, key_id, public_key, daily_usdt, expiry, grant_tx, budget_usdt)
+    values (${id}, ${opts.wallet.toLowerCase()}, ${opts.slug}, ${opts.owner?.toLowerCase() ?? null}, ${pub.keyId}, ${pub.publicKey}, ${String(opts.dailyUsdt)}, ${entry.expiry}, ${grantTx}, ${budget})
     on conflict (id) do update set expiry = excluded.expiry, daily_usdt = excluded.daily_usdt, owner = coalesce(excluded.owner, user_leashes.owner),
-      granted_at = now(), revoked_at = null, revoke_tx = null, grant_tx = excluded.grant_tx
+      granted_at = now(), revoked_at = null, revoke_tx = null, grant_tx = excluded.grant_tx, budget_usdt = excluded.budget_usdt
   `;
   return { leash: (await leashById(id))! };
 }

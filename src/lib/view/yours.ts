@@ -40,6 +40,8 @@ export interface LeashIn {
   /** The transactions that granted and revoked it, when the chain showed them. */
   grantTx?: string | null;
   revokeTx?: string | null;
+  /** The USDT the wallet approved Venus to take, read from the chain when the grant was recorded; null when not read or older than the record. */
+  budgetUsdt?: string | null;
   agent?: string;
   runs: { at: string; outcome: string; reason: string; readings: Record<string, unknown>; txs: { step: string; tx: string }[] }[];
 }
@@ -131,7 +133,7 @@ export interface YourAgent {
   nextDue: string | null;
   state: CrewState | null;
   /** For a leash: its wallet, daily cap, and end. For a hire: how many and the latest. */
-  leash?: { id: string; wallet: string; dailyUsdt: string; expiry: number; revoked: boolean; runs: CrewRun[] };
+  leash?: { id: string; wallet: string; dailyUsdt: string; budgetUsdt: string | null; expiry: number; revoked: boolean; revokedAt: string | null; revokeTx: string | null; runs: CrewRun[] };
   hires?: { count: number; latest: HireIn };
   /** For one of ours on the demo account: its turns, newest first, and whether we paused it. */
   house?: { runs: CrewRun[]; paused: boolean };
@@ -229,7 +231,8 @@ export function agentsOf(input: { leashes: LeashIn[]; hires: HireIn[]; house?: H
     // Only an agent that could not act, or is blocked, needs the person; a leash ending soon is on Needs you, but its agent is still on duty.
     const need = needOfLeash(l, input.now);
     const blocked = need !== null && need.rank <= 3;
-    const pose: YourAgent["pose"] = !stopped && blocked ? "needs-you" : state.pose;
+    // A stopped leash is drawn stopped: never on duty or acting, whatever its last turn was.
+    const pose: YourAgent["pose"] = stopped ? "asleep" : blocked ? "needs-you" : state.pose;
     out.push({
       ref: `leash.${l.slug}.${l.wallet.toLowerCase()}`,
       kind: "leash",
@@ -241,11 +244,11 @@ export function agentsOf(input: { leashes: LeashIn[]; hires: HireIn[]; house?: H
       group: stopped ? "stopped" : pose === "needs-you" || pose === "failed" ? "needs" : "working",
       pose,
       poseWord: stopped ? (l.revokedAt ? "Revoked" : "Ended") : POSE_WORD[pose],
-      why: state.why,
+      why: l.revokedAt ? `You revoked its leash on ${whenUtc(l.revokedAt)}. It can no longer act on this wallet.` : stopped ? "Its leash ended. It can no longer act on this wallet." : state.why,
       lastAt: state.lastAt,
       nextDue: stopped ? null : state.nextDue,
-      state,
-      leash: { id: l.id, wallet: l.wallet, dailyUsdt: l.dailyUsdt, expiry: l.expiry, revoked: Boolean(l.revokedAt), runs },
+      state: stopped ? { ...state, pose: "asleep", nextDue: null } : state,
+      leash: { id: l.id, wallet: l.wallet, dailyUsdt: l.dailyUsdt, budgetUsdt: l.budgetUsdt ?? null, expiry: l.expiry, revoked: Boolean(l.revokedAt), revokedAt: l.revokedAt, revokeTx: l.revokeTx ?? null, runs },
       lastAction: runs.find(sent) ?? null,
     });
   }

@@ -30,6 +30,17 @@ describe("your agents, from your own records (13 Dec)", () => {
     expect(agentsOf({ leashes: [revoked], hires: [], now: NOW })[0]).toMatchObject({ group: "stopped", poseWord: "Revoked", nextDue: null });
   });
 
+  it("draws a revoked agent asleep, says when it was revoked, and keeps the revoke and the budget on its leash (14 Dec: on duty after a revoke)", () => {
+    const acted = { at: ago(40), outcome: "acted", reason: "Supplied 0.5 USDT to Venus.", readings: {}, txs: [{ step: "supply", tx: "0xabc" }] };
+    const [a] = agentsOf({ leashes: [leash({ slug: "yield-1", revokedAt: "2026-12-13T07:30:00Z", revokeTx: "0x208eff", budgetUsdt: "5", runs: [acted] })], hires: [], now: NOW });
+    expect(a).toMatchObject({ group: "stopped", pose: "asleep", poseWord: "Revoked", nextDue: null, state: { pose: "asleep", nextDue: null } });
+    expect(a.why).toBe("You revoked its leash on 13 Dec, 07:30 UTC. It can no longer act on this wallet.");
+    expect(a.leash).toMatchObject({ budgetUsdt: "5", revokedAt: "2026-12-13T07:30:00Z", revokeTx: "0x208eff", revoked: true });
+    const ended = agentsOf({ leashes: [leash({ expiry: Math.floor(NOW / 1000) - 60 })], hires: [], now: NOW })[0];
+    expect(ended).toMatchObject({ group: "stopped", pose: "asleep", poseWord: "Ended" });
+    expect(ended.why).toBe("Its leash ended. It can no longer act on this wallet.");
+  });
+
   it("groups hires by agent, newest first, names each as the rest of the site does, and leaves sponsored calls out", () => {
     const hires = [
       { kind: "paid-call", agentId: "344119", agentName: "Mandate Range-1", category: "rebalancing", tx: "0x1", amount: "0.05", asset: "USD1", completed: true, onChain: true, at: ago(100), sponsored: false },

@@ -95,9 +95,11 @@ export interface OwnedWallet {
  * The wallets the person owns besides the one they came with: each leash's
  * wallet that they granted from their own (its owner) and that is not that
  * wallet. Revoked leashes count, because the money in a passkey wallet stays
- * theirs. Lowercase, each once, in the order the leashes came.
+ * theirs; only a leash in force names its agent as working there (15 Dec: a
+ * revoked Yield-1 still "works here"). Lowercase, each once, in the order the
+ * leashes came.
  */
-export function ownedWallets(leashes: LeashIn[], address: string, names: Record<string, string> = {}): OwnedWallet[] {
+export function ownedWallets(leashes: LeashIn[], address: string, names: Record<string, string> = {}, now = Date.now()): OwnedWallet[] {
   const me = address.toLowerCase();
   const by = new Map<string, string[]>();
   for (const l of leashes) {
@@ -105,7 +107,7 @@ export function ownedWallets(leashes: LeashIn[], address: string, names: Record<
     if (!w || w === me || l.owner?.toLowerCase() !== me) continue;
     const who = by.get(w) ?? [];
     const name = l.agent ?? names[l.slug] ?? l.slug;
-    if (!who.includes(name)) who.push(name);
+    if (!l.revokedAt && l.expiry * 1000 > now && !who.includes(name)) who.push(name);
     by.set(w, who);
   }
   const list = [...by.entries()];

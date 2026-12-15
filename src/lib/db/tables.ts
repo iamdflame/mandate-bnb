@@ -403,6 +403,11 @@ const STATEMENTS: { name: string; run: () => Promise<unknown> }[] = [
     run: () => pg!`alter table user_leashes add column if not exists grant_tx text`,
   },
   {
+    // The budget a leash's wallet approved Venus to take, read from the chain when the grant was recorded: the cap beside the daily limit.
+    name: "user_leashes_budget",
+    run: () => pg!`alter table user_leashes add column if not exists budget_usdt text`,
+  },
+  {
     // Money a person moved for a leash: sends that funded a passkey wallet, and withdrawals from it (lib/leash/moves).
     name: "user_moves",
     run: async () => {

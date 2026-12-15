@@ -59,7 +59,8 @@ export function AgentScene({ agent: a, kind, size, replayAsk = 0 }: { agent: You
   const motion = useMotion();
   const mask = useMask();
   const reduced = !!useReducedMotion();
-  const beat = beats[a.ref];
+  // A stopped agent plays nothing: no turn lands for it, and none is shown as if it had.
+  const beat = a.group === "stopped" ? undefined : beats[a.ref];
   // The scene shows now. Its last real action replays only when the person asks (the Replay button under it),
   // marked on the stage with its date, then it comes back to now.
   const [intro, setIntro] = useState<CrewRun | null>(null);
@@ -101,7 +102,8 @@ export function Station({ agent: a, now, slot, size = 112, i = 0 }: { agent: You
   // Its last action however far back (its runs API reads it apart from the page of turns), else the newest in that page.
   const acted = a.lastAction ? { at: a.lastAction.at, txs: a.lastAction.txs } : (a.state?.lastAction ?? null);
   const actedRun = a.lastAction ?? (acted && a.leash ? a.leash.runs.find((r) => r.at === acted.at) : null);
-  const beat = useAppData().beats[a.ref];
+  const beats = useAppData().beats;
+  const beat = a.group === "stopped" ? undefined : beats[a.ref];
   const mask = useMask();
   const kind = sceneOfAgent(a);
   const [replayAsk, setReplayAsk] = useState(0);

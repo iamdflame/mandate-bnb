@@ -127,10 +127,28 @@ export default function AgentDetail({ agentRef }: { agentRef: string }) {
                   <Val>{dollarText(Number(a.leash.dailyUsdt))}</Val>
                 </dd>
               </div>
-              <div>
-                <dt>{a.leash.revoked ? "Revoked" : now && a.leash.expiry * 1000 <= now ? "Ended" : "Leash ends"}</dt>
-                <dd>{whenUtc(new Date(a.leash.expiry * 1000).toISOString())}</dd>
-              </div>
+              {/* The cap the wallet approved, as the chain showed it at the grant: never the form's default. */}
+              {a.leash.budgetUsdt !== null ? (
+                <div>
+                  <dt>Budget approved</dt>
+                  <dd className="k-num">
+                    <Val>{`${Number(a.leash.budgetUsdt)} USDT`}</Val>
+                  </dd>
+                </div>
+              ) : null}
+              {a.leash.revoked && a.leash.revokedAt ? (
+                <div>
+                  <dt>Revoked</dt>
+                  <dd>
+                    {whenUtc(a.leash.revokedAt)} {a.leash.revokeTx ? <TxLink tx={a.leash.revokeTx} label="tx" /> : null}
+                  </dd>
+                </div>
+              ) : (
+                <div>
+                  <dt>{now && a.leash.expiry * 1000 <= now ? "Ended" : "Leash ends"}</dt>
+                  <dd>{whenUtc(new Date(a.leash.expiry * 1000).toISOString())}</dd>
+                </div>
+              )}
             </>
           ) : a.hires ? (
             <div>

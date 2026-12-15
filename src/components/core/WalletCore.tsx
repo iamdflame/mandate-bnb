@@ -862,8 +862,9 @@ function AgentCard({ a, now, head, onReplay }: { a: CoreAgent; now: number; head
               <div>
                 <dt>{a.cap.label}</dt>
                 <dd className={`wc-num${a.cap.left === 0 ? " wc-amber" : ""}`}>
-                  <Val>{a.cap.left === null ? "not read" : `${a.cap.left} ${a.cap.unit}`}</Val>
-                  {a.cap.of !== null ? <small> of {a.cap.of}</small> : null}
+                  {/* What is left today when its turns report it; otherwise the limit itself, which is known (never "not read"). */}
+                  <Val>{a.cap.left !== null ? `${a.cap.left} ${a.cap.unit}` : a.cap.of !== null ? `${a.cap.of} ${a.cap.unit} a day` : "not read"}</Val>
+                  {a.cap.of !== null && a.cap.left !== null ? <small> of {a.cap.of}</small> : null}
                 </dd>
               </div>
             ) : null}

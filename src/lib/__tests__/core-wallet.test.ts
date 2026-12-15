@@ -229,7 +229,7 @@ describe("the person's wallets, read as one", () => {
     idle: { holdings: [{ symbol: "USDT", amount: 0.000807, usd: 0.000807 }], totalUsd: 0.000807, bnbUsd: 600 },
     unread: [],
   };
-  const leash = (over: Partial<LeashIn>): LeashIn => ({ id: "1", wallet: AGENT, slug: "yield-1", owner: ME, dailyUsdt: "1", expiry: 0, grantedAt: "2026-12-12T10:00:00Z", revokedAt: null, agent: "Yield-1", runs: [], ...over });
+  const leash = (over: Partial<LeashIn>): LeashIn => ({ id: "1", wallet: AGENT, slug: "yield-1", owner: ME, dailyUsdt: "1", expiry: Date.parse("2026-12-19T10:00:00Z") / 1000, grantedAt: "2026-12-12T10:00:00Z", revokedAt: null, agent: "Yield-1", runs: [], ...over });
   const at = "2026-12-14T09:00:00.000Z";
 
   it("counts a supply that is not collateral, on its own wallet", () => {
@@ -240,10 +240,13 @@ describe("the person's wallets, read as one", () => {
   });
 
   it("finds the passkey wallets the person owns through their leashes, each once", () => {
-    expect(ownedWallets([leash({}), leash({ id: "2", slug: "guard-1", agent: "Guard-1" })], ME)).toEqual([{ address: AGENT, label: "Passkey wallet", who: ["Yield-1", "Guard-1"] }]);
+    const now = Date.parse(at);
+    expect(ownedWallets([leash({}), leash({ id: "2", slug: "guard-1", agent: "Guard-1" })], ME, {}, now)).toEqual([{ address: AGENT, label: "Passkey wallet", who: ["Yield-1", "Guard-1"] }]);
     // A leash on their own wallet, or one someone else granted, is not another wallet of theirs.
     expect(ownedWallets([leash({ wallet: ME })], ME)).toEqual([]);
     expect(ownedWallets([leash({ owner: "0x1111111111111111111111111111111111111111" })], ME)).toEqual([]);
+    // A revoked or ended leash leaves the wallet theirs, with no agent working on it.
+    expect(ownedWallets([leash({ revokedAt: "2026-12-13T10:00:00Z" }), leash({ id: "2", slug: "guard-1", agent: "Guard-1", expiry: now / 1000 - 60 })], ME, {}, now)).toEqual([{ address: AGENT, label: "Passkey wallet", who: [] }]);
   });
 
   it("adds both wallets into one account, and says which they are", () => {
