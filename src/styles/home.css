@@ -460,6 +460,5 @@
 /* Two columns: the panel fills its row and keeps one height whichever agent it shows, so nothing under the hero moves as it cycles. */
 @media (min-width: 1101px) {
   .h-run { align-self: stretch; min-height: 724px; display: flex; flex-direction: column; }
-  /* The spare height goes under everything, above the source line, never between the reading and its transactions. */
-  .h-run__src { margin-top: auto; }
+  .h-run__body { flex: 1; align-content: start; }
 }
