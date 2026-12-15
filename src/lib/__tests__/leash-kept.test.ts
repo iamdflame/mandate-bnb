@@ -47,7 +47,7 @@ describe("what a failed passkey action says", () => {
     const closed = Object.assign(new Error("The operation either timed out or was not allowed."), { name: "NotAllowedError" });
     expect(wordsFor("create", closed)).toMatch(/^No passkey was made, so there is no wallet yet/);
     expect(wordsFor("unlock", closed)).toMatch(/^No passkey was used, so no wallet was opened/);
-    expect(wordsFor("revoke:yield-1:0xabc", closed)).toBe("The passkey prompt was closed, so nothing was signed.");
+    expect(wordsFor("revoke:yield-1:0xabc", closed)).toMatch(/^No passkey answered, so nothing was signed\. If you closed the prompt, try again\. If this device does not hold this wallet's passkey/);
     expect(wordsFor("top", new Error("User rejected the request. (4001)"))).toBe("You cancelled in your wallet. Nothing was sent.");
     expect(wordsFor("grant", new Error("PASSKEY_TIMEOUT"))).toMatch(/^Your passkey did not answer/);
   });

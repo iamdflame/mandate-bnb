@@ -25,7 +25,7 @@ import { ownerKind, ownerWords } from "@/lib/chain/safe";
 import { spanUtc } from "@/lib/view/format";
 
 export const metadata: Metadata = {
-  title: "Status | Mandate",
+  title: "Status | MANDATE",
   description: "Whether every part of MANDATE works right now, checked from the inside, with the providers, clocks and roles behind it.",
 };
 

@@ -21,7 +21,7 @@ import { wholeWallet } from "@/lib/diagnose/whole";
 import OpenOnDesk from "@/components/account/OpenOnDesk";
 
 export const metadata: Metadata = {
-  title: "Check a wallet | Mandate",
+  title: "Check a wallet | MANDATE",
   description:
     "Paste a wallet or a PancakeSwap V3 position and find out whether it is out of range or close to liquidation, then hire an agent that answered when we called it.",
 };

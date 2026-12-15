@@ -449,7 +449,9 @@ export default function LeashWizard({
   */
   const agentDay = parseEther(policy?.[slug]?.relay ?? "0.0005");
   const approveNeeded = !bal || limit !== null || bal.allowance < parseUnits(budget, 18);
-  const need = bnbNeed({ fee, passkeyRecorded: bal?.passkeyRecorded ?? false, approveNeeded, agentDay });
+  // The whole term's relay up front: funded for one day, a 7-day leash asked for more the moment it was granted (R2).
+  const termDays = limit === null ? Number(days) : 1;
+  const need = bnbNeed({ fee, passkeyRecorded: bal?.passkeyRecorded ?? false, approveNeeded, agentDay, days: termDays });
   const toSend = bal && bal.bnb < need.ask ? need.ask - bal.bnb : need.ask;
   const ready2 = (() => {
     if (limit) return limit.words;
@@ -735,6 +737,12 @@ export default function LeashWizard({
           </label>
         ))}
       </div>
+      {/* What is signed, in words, right under the limits: on a phone the drawn label is a screen away (R1b rank 41). */}
+      {!limit ? (
+        <p className="ac-echo" aria-live="polite">
+          You sign: {AGENTS[slug].name} may use at most <span className="k-num">{daily.trim()}</span> USDT a day and <span className="k-num">{budget.trim()}</span> USDT in all, for <span className="k-num">{days.trim()}</span> {days.trim() === "1" ? "day" : "days"}. Then the leash ends by itself.
+        </p>
+      ) : null}
       {/* A limit typed wrong is said beside the fields, at body size in the warning colour; what the wallet still needs, beside the grant. */}
       {limit ? (
         <p className="ac-limit-err" id="ac-limit-err" role="alert">
@@ -936,7 +944,7 @@ export default function LeashWizard({
               <div className="ac-step__body">
                 <p className="ac-step__t">Put in what the agent may use</p>
                 <p className="ac-step__d">
-                  {measured ? `About ${bnbUp(need.ask)} BNB pays` : "A little BNB pays"} the key registry&apos;s fee, the relay, and the agent&apos;s first day.{" "}
+                  {measured ? `About ${bnbUp(need.ask)} BNB pays` : "A little BNB pays"} the key registry&apos;s fee, the relay, and the agent&apos;s turns for {termDays === 1 ? "its day" : `all ${termDays} days`}.{" "}
                   {slug === "yield-1" ? "Then the USDT you want put to work." : "Guard-1 repays from USDT held in this wallet, against this wallet's own Venus loan."}
                 </p>
                 {wallet ? fundRow : <p className="k-small">Once the wallet is made, its address and what it holds show here.</p>}
@@ -949,7 +957,7 @@ export default function LeashWizard({
               </span>
               <div className="ac-step__body">
                 <p className="ac-step__t">Set its limits, and grant</p>
-                <p className="ac-step__d">The label with the drawing is exactly what you sign. Change a limit and it changes there.</p>
+                <p className="ac-step__d">The line under the limits, and the label with the drawing, say exactly what you sign. Change a limit and both change.</p>
                 {limitsForm}
                 {grantControl(false)}
               </div>

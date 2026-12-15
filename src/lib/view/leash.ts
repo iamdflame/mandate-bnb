@@ -54,16 +54,17 @@ export const FEE_FALLBACK = 1_500_000_000_000_000n;
 export interface BnbNeed {
   /** Below this the grant fails: each key still to record, and the relay for each transaction left. */
   grant: bigint;
-  /** What to ask for: the grant, plus a day of the agent's own relay fees so it can act once granted. */
+  /** What to ask for: the grant, plus the agent's own relay fees for the whole term (a day when no term is given), so a 7-day leash is not funded for one (R2). */
   ask: bigint;
   /** How many keys the registry will still charge for: 2 on a new wallet, 1 once the passkey is recorded. */
   keys: 1 | 2;
 }
 
-export function bnbNeed(o: { fee: bigint | null; passkeyRecorded: boolean; approveNeeded: boolean; agentDay: bigint }): BnbNeed {
+export function bnbNeed(o: { fee: bigint | null; passkeyRecorded: boolean; approveNeeded: boolean; agentDay: bigint; days?: number }): BnbNeed {
   const keys = o.passkeyRecorded ? 1 : 2;
   const grant = (o.fee ?? FEE_FALLBACK) * BigInt(keys) + RELAY_PER_TX * (o.approveNeeded ? 2n : 1n);
-  return { grant, ask: grant + o.agentDay, keys };
+  const term = o.days && Number.isFinite(o.days) && o.days >= 1 ? BigInt(Math.min(30, Math.ceil(o.days))) : 1n;
+  return { grant, ask: grant + o.agentDay * term, keys };
 }
 
 /** A BNB amount in wei as words, rounded up to 4 decimals so a top-up is never short. */

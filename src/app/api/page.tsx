@@ -9,7 +9,7 @@ import CopyLine from "@/components/builders/CopyLine";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "The assay as public infrastructure | Mandate",
+  title: "The assay as public infrastructure | MANDATE",
   description:
     "A free, unauthenticated, rate-limited API over the assay engine. Assay any ERC-8004 agent on BNB Smart Chain, read the trust ladder, browse the register. Open to everyone, including the projects competing with us.",
 };

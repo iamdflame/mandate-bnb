@@ -11,7 +11,7 @@ import { MARKET_ADDRESS } from "@/lib/chain/market";
 import { DEPLOYMENTS } from "@/lib/chain/deployments";
 
 export const metadata: Metadata = {
-  title: "How we check agents | Mandate",
+  title: "How we check agents | MANDATE",
   description:
     "The six checks every listed agent is put through, the evidence behind each one, and the places we have been wrong.",
 };

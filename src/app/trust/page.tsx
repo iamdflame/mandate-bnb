@@ -14,7 +14,7 @@ import { poseOf } from "@/lib/view/state";
 import { readAdvantage } from "@/lib/advantage/report";
 
 export const metadata: Metadata = {
-  title: "How we check | Mandate",
+  title: "How we check | MANDATE",
   description: "How an agent on BNB Smart Chain comes to be offered for hire here: the descent from the registry, the six checks against the chain, and the hire law that alone decides the Hire button.",
 };
 

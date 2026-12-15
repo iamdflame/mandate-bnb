@@ -11,7 +11,7 @@ import { EXPLORER } from "@/lib/config";
 import restatement from "@/data/restatement.json";
 
 export const metadata: Metadata = {
-  title: "Where we were wrong | Mandate",
+  title: "Where we were wrong | MANDATE",
   description:
     "We measured our own agents wrong and slashed their bonds for it. Every settled epoch, re-run through the corrected gauge, including what we still cannot prove.",
 };

@@ -16,7 +16,7 @@ import type { AgentSession } from "@/lib/view/altana";
 import { dollarText } from "@/lib/view/desk";
 import { moneyText } from "./Funds";
 import type { ActivityRow, AgentGroup, YourAgent } from "@/lib/view/yours";
-import { useAppData } from "./AppData";
+import { needsRead, useAppData } from "./AppData";
 import ActivityList from "./ActivityList";
 import { EscrowList } from "./Escrow";
 import Answers from "./Answers";
@@ -34,14 +34,15 @@ import { Addr, TxLink, Unread, useNow } from "./parts";
 export function NeedsSection() {
   const data = useAppData();
   const watching = useIdentity().kind === "watch";
-  const settled = data.leashes.state !== "loading" && data.check.state !== "loading";
+  const read = needsRead(data);
+  const settled = read !== "loading";
   return (
     <Known title={watching ? "Needs its owner" : "Needs you"} lede="Decisions only, the most urgent first: a loan near the line, an agent that could not act, a leash about to end.">
       {data.needs.length ? (
         <NeedList items={data.needs} />
       ) : !settled ? (
         <span className="ap-skel" style={{ height: 120 }} aria-label="Reading what needs you" />
-      ) : data.check.state === "unread" || data.leashes.state === "unread" ? (
+      ) : read === "unread" ? (
         <Unread what={watching ? "Part of this wallet" : "Part of your wallet"} why={watching ? "So we cannot say yet that nothing needs its owner." : "So we cannot say yet that nothing needs you."} onRetry={data.refresh} />
       ) : (
         <div className="ap-calm">

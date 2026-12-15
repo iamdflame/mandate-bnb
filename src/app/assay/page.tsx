@@ -10,7 +10,7 @@ import TrustHead from "@/components/trust/TrustHead";
 import { HALLMARK_LADDER } from "@/lib/assay/types";
 
 export const metadata: Metadata = {
-  title: "The method in full | Mandate",
+  title: "The method in full | MANDATE",
   description:
     "The six tests, what each is worth, and the fineness ladder they produce. Assay any agent on BSC, including one you are being asked to trust somewhere else.",
 };

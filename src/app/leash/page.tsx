@@ -38,7 +38,11 @@ export default async function LeashPage({ searchParams }: { searchParams: Promis
             <p className="k-lede k-rise" style={{ ["--i" as string]: 1 }}>
               It acts on a wallet you own, within limits you set, until you say stop.
             </p>
-            <p className="k-small k-rise" style={{ ["--i" as string]: 2 }}>
+            {/* Said before step 1: three reviewers expected their connected wallet to be the one acted on (R2). */}
+            <p className="k-body k-rise" style={{ ["--i" as string]: 2 }}>
+              That wallet is a new one, opened with a passkey on this device: you move into it only what the agent may use, and the wallet you connected is never touched.
+            </p>
+            <p className="k-small k-rise" style={{ ["--i" as string]: 3 }}>
               Yield-1 and Guard-1 only, on Venus&apos;s USDT market.
             </p>
           </div>

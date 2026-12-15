@@ -79,7 +79,8 @@ export function wordsFor(label: string, e: unknown): string {
   const closed = /NotAllowedError|not allowed|cancel|abort/i.test(m);
   if (closed && label === "create") return "No passkey was made, so there is no wallet yet. Try again, and choose where to keep the passkey when asked.";
   if (closed && label === "unlock") return "No passkey was used, so no wallet was opened. If you made yours on another device, its passkey is there: open this page on that device, or choose your phone in the passkey prompt.";
-  if (closed && (label === "grant" || label === "withdraw" || label.startsWith("revoke"))) return "The passkey prompt was closed, so nothing was signed.";
+  // The browser says the same NotAllowedError for a closed prompt and for a device with no passkey for this wallet (R2: a phone without one was told it "closed" it).
+  if (closed && (label === "grant" || label === "withdraw" || label.startsWith("revoke"))) return "No passkey answered, so nothing was signed. If you closed the prompt, try again. If this device does not hold this wallet's passkey, open this page on the device where you made it, or choose that device in the passkey prompt.";
   // The relay's refusal names nothing; its usual cause is a wallet short of BNB for its fees.
   if (/An error occurred while executing calls/i.test(m)) return "The relay refused it, so nothing moved. The usual cause is too little BNB in the wallet for its fees.";
   if ((label === "bnb" || label === "top" || label === "usdt") && /reject|denied|4001/i.test(m)) return "You cancelled in your wallet. Nothing was sent.";

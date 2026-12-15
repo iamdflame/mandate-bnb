@@ -51,6 +51,16 @@ export default function Navbar() {
 
   // The sheet closes on navigation and on Escape, holds focus while open, and locks the page behind it.
   useEffect(() => setOpen(false), [path]);
+  // A tap on the menu before this mounted was kept by MENU_EARLY_SCRIPT: honour it now.
+  useEffect(() => {
+    const w = window as Window & { __navReady?: boolean; __menuTap?: number };
+    w.__navReady = true;
+    opener.current?.removeAttribute("data-waking");
+    if (w.__menuTap) {
+      delete w.__menuTap;
+      setOpen(true);
+    }
+  }, []);
   useEffect(() => {
     if (!open) return;
     // The sheet starts where the nav ends: lower while the Set and Earn strip is on screen above it.

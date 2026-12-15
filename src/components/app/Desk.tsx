@@ -7,7 +7,7 @@ import { FOUNDERS } from "@/components/builders/house";
 import { useIdentity } from "@/lib/identity/useIdentity";
 import { untilText } from "@/lib/view/format";
 import { foldChecks, type YourAgent } from "@/lib/view/yours";
-import { useAppData, type AppData } from "./AppData";
+import { needsRead, useAppData, type AppData } from "./AppData";
 import ActivityList from "./ActivityList";
 import Funds, { moneyText } from "./Funds";
 import { Val } from "./HideValues";
@@ -29,7 +29,8 @@ const names = (list: YourAgent[]) => {
  */
 function headline(data: AppData, now: number | null, kind: string): { title: string; lede: string } {
   const whose = data.demo ? "our demo account" : kind === "watch" ? "this wallet" : "your wallet";
-  const settled = data.leashes.state !== "loading" && data.hires.state !== "loading" && data.check.state !== "loading" && (!data.demo || (data.house !== null && data.house.state !== "loading"));
+  const read = needsRead(data);
+  const settled = read !== "loading";
   const working = data.agents.filter((a) => a.group === "working");
   const next = working.map((a) => a.nextDue).filter((d): d is string => Boolean(d)).sort()[0];
   const duty = working.length ? `${names(working)} ${working.length === 1 ? "is" : "are"} on duty on ${whose}${next && now ? `, next look ${untilText(next, now)}` : ""}.` : "";
@@ -40,13 +41,13 @@ function headline(data: AppData, now: number | null, kind: string): { title: str
   if (kind === "watch") {
     if (n) return { title: n === 1 ? "One thing needs its owner" : `${n} things need its owner`, lede: duty || "The most urgent is first." };
     if (!settled) return { title: "This wallet", lede: "Reading its agents and its money from the chain." };
-    if (data.check.state === "unread" || data.leashes.state === "unread") return { title: "This wallet", lede: "Part of this wallet was not read just now, so we cannot yet say that nothing needs its owner." };
+    if (read === "unread") return { title: "This wallet", lede: "Part of this wallet was not read just now, so we cannot yet say that nothing needs its owner." };
     if (!data.agents.length) return { title: "No agent works on this wallet", lede: "Nothing acts on it until its owner signs an agent's limits." };
     return { title: "Nothing needs its owner", lede: duty || "No agent is acting on this wallet right now." };
   }
   if (n) return { title: n === 1 ? "One thing needs you" : `${n} things need you`, lede: duty || "The most urgent is first." };
   if (!settled) return { title: "Your desk", lede: "Reading your agents and your money from the chain." };
-  if (data.check.state === "unread" || data.leashes.state === "unread") return { title: "Your desk", lede: "Part of your wallet was not read just now, so we cannot yet say that nothing needs you." };
+  if (read === "unread") return { title: "Your desk", lede: "Part of your wallet was not read just now, so we cannot yet say that nothing needs you." };
   if (!data.agents.length) return { title: "Put an agent to work", lede: "Three steps, each one real. Nothing acts on your wallet until you sign its limits." };
   return { title: "Nothing needs you", lede: duty || "No agent is acting on your wallet right now. The agents you hired work one hire at a time." };
 }
@@ -250,8 +251,7 @@ export default function Desk() {
       <ViewOnly />
       {core ? null : <DeskFigures data={data} />}
 
-      {/* With a core, it comes first: the wallet and its agents are the reason the desk exists. What needs the owner follows, and the stage marks it too. */}
-      {core ? floor : null}
+      {/* What needs the owner leads: it is a decision. The stage follows; on a phone it is taller than the screen and pushed the need below the fold (R2). */}
       {data.needs.length ? (
         <section aria-labelledby="ap-needs-h" className="ap-sec">
           <div className="ap-sec__head">
@@ -269,7 +269,7 @@ export default function Desk() {
         </section>
       ) : null}
 
-      {core ? null : floor}
+      {floor}
       {data.leashes.state === "unread" ? <Unread what="Your leashes" why={data.leashes.why} onRetry={data.refresh} /> : null}
       {data.hires.state === "unread" ? <Unread what="Your hires" why={data.hires.why} onRetry={data.refresh} /> : null}
       {data.house?.state === "unread" ? <Unread what="Our agents' record" why={data.house.why} onRetry={data.refresh} /> : null}

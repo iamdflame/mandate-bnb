@@ -9,7 +9,7 @@ import { readAgentIndex } from "@/lib/data/agents";
 import { CHAIN_ID } from "@/lib/config";
 
 export const metadata: Metadata = {
-  title: "Run a check yourself | Mandate",
+  title: "Run a check yourself | MANDATE",
   description:
     "Paste any agent registered on BNB Smart Chain and watch six tests run against it live. No wallet, no account, no permission from us.",
 };

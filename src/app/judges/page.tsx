@@ -31,7 +31,7 @@ import { viewAgent } from "@/lib/view/market";
 import { answeredAgo, poseOf } from "@/lib/view/state";
 
 export const metadata: Metadata = {
-  title: "Judge walk | Mandate",
+  title: "Judge walk | MANDATE",
   description: "Six beats, each a live control on BNB Smart Chain mainnet. Paste one address and follow it.",
 };
 

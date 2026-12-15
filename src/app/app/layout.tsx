@@ -6,7 +6,7 @@ import { PREPAINT_SCRIPT } from "@/components/app/prepaint";
 import { IDENTITY_COOKIE, parseIdentityCookie } from "@/lib/identity/resolve";
 
 export const metadata: Metadata = {
-  title: { default: "Desk | Mandate", template: "%s | Mandate" },
+  title: { default: "Desk | MANDATE", template: "%s | MANDATE" },
   robots: { index: false, follow: false },
 };
 

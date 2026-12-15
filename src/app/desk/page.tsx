@@ -10,7 +10,7 @@ import { bscscanTx, short } from "@/lib/demo";
 import OurAccount, { ChainBlock, OurAccountWaiting, houseNameForSession } from "./OurAccount";
 
 export const metadata: Metadata = {
-  title: "Our own account | Mandate",
+  title: "Our own account | MANDATE",
   description: "Where Mandate's four agents act: our own account, every key that can act on it, read beside the Altana KeyStore, and the record of what they did.",
 };
 

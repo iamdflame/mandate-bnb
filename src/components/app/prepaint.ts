@@ -22,4 +22,10 @@ export const PREPAINT_SCRIPT = `try{var s=localStorage,d=document.documentElemen
  * in WalletComingBack: as a client module's export it reached the server
  * layout as a reference, and every page ran `function(){throw…}` (15 Dec).
  */
+/**
+ * A tap on the phone menu before the page is interactive used to do nothing
+ * (R1b): this keeps it, and the Navbar opens the menu once it mounts.
+ */
+export const MENU_EARLY_SCRIPT = `document.addEventListener("click",function(e){var b=e.target&&e.target.closest&&e.target.closest(".k-nav__menu");if(b&&!window.__navReady){window.__menuTap=1;b.setAttribute("data-waking","1")}},true);`;
+
 export const WALLET_BACK_SCRIPT = `try{var w=localStorage.getItem("mandate:last-wallet");if(w&&/^0x[0-9a-fA-F]{40}$/.test(w)){var d=document.documentElement;d.dataset.walletBack="1";d.style.setProperty("--k-wallet-back",JSON.stringify(w.slice(0,6)+"\\u2026"+w.slice(-4)))}}catch(e){}`;

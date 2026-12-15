@@ -32,7 +32,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   return {
-    title: `Mandate ${id}, the full record | Mandate`,
+    title: `Mandate ${id}, the full record | MANDATE`,
     description: `Every measurement mandate ${id} was settled against, committed on chain before the outcome was known, with the command that re-derives them.`,
   };
 }

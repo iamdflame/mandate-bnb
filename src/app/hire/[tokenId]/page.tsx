@@ -23,7 +23,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { tokenId } = await params;
   const a = findAgent(tokenId);
-  return { title: `Hire ${a?.name?.trim() || `agent ${tokenId}`} | Mandate` };
+  return { title: `Hire ${a?.name?.trim() || `agent ${tokenId}`} | MANDATE` };
 }
 
 export default async function HirePage({

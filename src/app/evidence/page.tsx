@@ -14,7 +14,7 @@ import { getAgentIndex } from "@/lib/data/agents";
 import { live } from "@/lib/data/live";
 
 export const metadata: Metadata = {
-  title: "Evidence | Mandate",
+  title: "Evidence | MANDATE",
   description:
     "The Agent Advantage Report, the Sybil finding, session-scope proofs, and the measurements that went against us. Every one with the command that reproduces it.",
 };

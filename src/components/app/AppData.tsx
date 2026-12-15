@@ -371,3 +371,19 @@ function HouseLiveBridge({ onTurn, onStatus }: { onTurn: (slug: string, id: numb
 }
 
 export const useAppData = () => useContext(Ctx);
+
+/**
+ * Whether "nothing needs you" can be said yet. Everything a need rests on must
+ * be read: the leashes, the hires, the wallet and each passkey wallet beside it
+ * (the relay's BNB lives there), and the escrow (a refund due). A merged check
+ * is "ok" while a passkey wallet is still reading, so its parts are asked too:
+ * the desk said "Nothing needs you" a minute before the relay need landed (R2).
+ */
+export function needsRead(data: Pick<AppData, "leashes" | "hires" | "check" | "escrow" | "demo" | "house">): "loading" | "unread" | "ok" {
+  const parts = data.check.state === "ok" ? (data.check.data.wallets ?? []) : [];
+  if (data.leashes.state === "loading" || data.hires.state === "loading" || data.check.state === "loading" || data.escrow.state === "loading") return "loading";
+  if (data.demo && (data.house === null || data.house.state === "loading")) return "loading";
+  if (parts.some((w) => w.state === "loading")) return "loading";
+  if (data.check.state === "unread" || data.leashes.state === "unread" || data.escrow.state === "unread" || parts.some((w) => w.state === "unread")) return "unread";
+  return "ok";
+}
