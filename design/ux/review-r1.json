@@ -1,0 +1,2013 @@
+{
+ "round": "R1b",
+ "problems": 292,
+ "groups": [
+  {
+   "id": "passkey-unlock",
+   "theme": "leash",
+   "max": 4,
+   "who": [
+    "content",
+    "defi",
+    "interaction",
+    "mobile",
+    "newcomer",
+    "power",
+    "product",
+    "trust"
+   ],
+   "n": 9,
+   "score": 32,
+   "tasks": [
+    "T14"
+   ],
+   "saw": "On the phone, Unlock does nothing three times with no message; the error box runs off a 390 px screen in developer words.",
+   "cause": "LeashWizard.tsx unlock path, src/components/x/Passkey.tsx; partly the harness (the phone had no passkey), but a person on a new device meets the same silence.",
+   "fix": "A timeout and a plain message: 'This passkey is on another device. Use that device, or ...'. Wrap the error.",
+   "shots": [
+    "R1b-content-007-t14-phone-unlock-stuck.png",
+    "R1b-defi-008-t14-unlock2.png",
+    "R1b-interaction-023-p-unlock2.png"
+   ],
+   "rank": 1
+  },
+  {
+   "id": "leash-readback",
+   "theme": "leash",
+   "max": 4,
+   "who": [
+    "content",
+    "defi",
+    "interaction",
+    "newcomer",
+    "power",
+    "trust"
+   ],
+   "n": 9,
+   "score": 24,
+   "tasks": [
+    "T7",
+    "T8",
+    "T9",
+    "T10"
+   ],
+   "saw": "The card beside a live leash granted at 5 USDT says 'never more than the 1 USDT you approve' (the form default); 'Daily limit you signed: not read'; 'idle 5.00' when 4.50 is held.",
+   "cause": "The total cap is not stored: user_leashes keeps daily_usdt and expiry only (src/lib/db/tables.ts:132). The card follows the form state (LeashWizard.tsx).",
+   "fix": "Store the cap at grant. With a live leash, show its terms from the record and the chain; the form appears only under 'Change'.",
+   "shots": [
+    "R1b-content-018-t10-leash-page.png",
+    "R1b-defi-022-t10-unlock-to-revoke.png",
+    "R1b-defi-016-t9-desk2.png"
+   ],
+   "rank": 2
+  },
+  {
+   "id": "connect-keyboard",
+   "theme": "access",
+   "max": 4,
+   "who": [
+    "a11y"
+   ],
+   "n": 1,
+   "score": 4,
+   "tasks": [
+    "T3"
+   ],
+   "saw": "In the connect modal Tab never leaves Close and focus is not visible, so a keyboard user cannot pick a wallet.",
+   "cause": "src/components/wallet/pick.tsx. From the tool's report; confirm with a real keyboard.",
+   "fix": "Focus order through the wallets, a visible focus ring.",
+   "shots": [
+    "R1b-a11y-009-t3-connect-focus.png"
+   ],
+   "rank": 3
+  },
+  {
+   "id": "passkey-new",
+   "theme": "leash",
+   "max": 4,
+   "who": [
+    "mobile"
+   ],
+   "n": 1,
+   "score": 4,
+   "tasks": [
+    "T14"
+   ],
+   "saw": "'Make a new one instead' replaced a funded passkey wallet with no warning; after reload the old one and its money left the page.",
+   "cause": "LeashWizard.tsx:480 and remember(), which keeps one address; src/components/x/Passkey.tsx:103.",
+   "fix": "Keep every wallet made here; warn before setting a funded one aside.",
+   "shots": [
+    "R1b-mobile-012-t14-new-wallet2.png"
+   ],
+   "rank": 4
+  },
+  {
+   "id": "hire-reopens",
+   "theme": "hire",
+   "max": 3,
+   "who": [
+    "a11y",
+    "content",
+    "defi",
+    "interaction",
+    "mobile",
+    "newcomer",
+    "power",
+    "product",
+    "trust"
+   ],
+   "n": 10,
+   "score": 27,
+   "tasks": [
+    "T4"
+   ],
+   "saw": "'Hire for $0.01 a job' reopens the earlier answer; 'Ask again' then selects '$0.05 an answer, paid now', not the escrow that was pressed.",
+   "cause": "src/components/x/HireDrawer.tsx:244-254 opens the last ask; the rail default (own finding 6).",
+   "fix": "A hire button opens a fresh form on the rail its label names; the last answer sits a link away ('Your last answer').",
+   "shots": [
+    "R1b-a11y-005-t4-escrow-default-answer.png",
+    "R1b-a11y-004-t4-hire-shows-old-answer.png",
+    "R1b-content-005-t4-escrow-panel.png"
+   ],
+   "rank": 5
+  },
+  {
+   "id": "counts",
+   "theme": "figures",
+   "max": 3,
+   "who": [
+    "a11y",
+    "content",
+    "defi",
+    "interaction",
+    "mobile",
+    "newcomer",
+    "power",
+    "product",
+    "trust"
+   ],
+   "n": 10,
+   "score": 27,
+   "tasks": [
+    "T2",
+    "T3"
+   ],
+   "saw": "One page: 'all 17 jobs for 13 outside buyers since 26 Sept', 'Outside buyers 24', '36 of 36', 'all 56 paid jobs for 24 outside buyers'; 'Answers: Not measured yet' beside '629 of 692'.",
+   "cause": "The 'since 26 Sept' line is the kernel-wide record (src/lib/view/record.ts); the others count this market, live. Not labelled.",
+   "fix": "Name each scope ('on the ERC-8183 kernel since 26 Sept', 'here'); one definition per figure.",
+   "shots": [
+    "R1b-a11y-005-t2-guard1-full.png",
+    "R1b-content-006-t2-guard1-full.png",
+    "R1b-content-007-t3-answer-panel.png"
+   ],
+   "rank": 6
+  },
+  {
+   "id": "precheck",
+   "theme": "hire",
+   "max": 3,
+   "who": [
+    "a11y",
+    "content",
+    "defi",
+    "interaction",
+    "mobile",
+    "newcomer",
+    "power",
+    "product",
+    "trust"
+   ],
+   "n": 9,
+   "score": 27,
+   "tasks": [
+    "T3"
+   ],
+   "saw": "People paid up to four times to be told 'This wallet has no Venus position', though the site reads that for free.",
+   "cause": "src/components/hire/AskView.tsx; the free read exists: readVenus in src/lib/diagnose/positions.ts.",
+   "fix": "A free check before paying: 'This wallet has no Venus loan, so Guard-1 has nothing to read. Pay anyway?' Warn on a repeat question.",
+   "shots": [
+    "R1b-a11y-013-t3-answer.png",
+    "R1b-content-011-t3-after-pay.png",
+    "R1b-defi-010-t3-answer.png"
+   ],
+   "rank": 7
+  },
+  {
+   "id": "activity-gaps",
+   "theme": "money",
+   "max": 3,
+   "who": [
+    "a11y",
+    "content",
+    "defi",
+    "interaction",
+    "mobile",
+    "newcomer",
+    "power",
+    "product",
+    "trust"
+   ],
+   "n": 9,
+   "score": 27,
+   "tasks": [
+    "T11"
+   ],
+   "saw": "Your activity leaves out the leash grant, the revoke and the funding sends to the passkey wallet, though it promises 'every hire ... with the transaction'.",
+   "cause": "src/app/app/activity/page.tsx, src/components/app/ActivityList.tsx; grants and revokes are in user_leashes (granted_at, revoked_at, revoke_tx); funding sends are recorded nowhere (LeashWizard sends them).",
+   "fix": "One per-wallet record that every page reads: answers, escrow held and released, grants, cap changes, revokes, funding sends, agent turns, each with its state, amount, deadline, action and transaction.",
+   "shots": [
+    "R1b-a11y-015-t11-activity.png",
+    "R1b-content-022-t11-activity.png",
+    "R1b-defi-027-t11-activity.png"
+   ],
+   "rank": 8
+  },
+  {
+   "id": "home-status",
+   "theme": "figures",
+   "max": 3,
+   "who": [
+    "a11y",
+    "content",
+    "defi",
+    "interaction",
+    "mobile",
+    "newcomer",
+    "power",
+    "product",
+    "trust"
+   ],
+   "n": 9,
+   "score": 27,
+   "tasks": [
+    "T1"
+   ],
+   "saw": "The first screen labels our own agents 'not answering' and Grid-1 'paused, lost to holding'; '35 min ago' beside 'called every 5 min'.",
+   "cause": "'Not answering' and the ages are copy artifacts (census refresh off; production shows it 0 times). 'Paused, lost to holding' is real (production shows it twice).",
+   "fix": "Keep the truth, but the first screen should not open on a failure label: show a working agent first.",
+   "shots": [
+    "R1b-a11y-001-t1-home.png",
+    "R1b-content-001-t1-home.png",
+    "R1b-defi-001-t1-home.png"
+   ],
+   "rank": 9
+  },
+  {
+   "id": "escrow-funds",
+   "theme": "money",
+   "max": 3,
+   "who": [
+    "a11y",
+    "defi",
+    "interaction",
+    "mobile",
+    "newcomer",
+    "power",
+    "product",
+    "trust"
+   ],
+   "n": 8,
+   "score": 24,
+   "tasks": [
+    "T3",
+    "T4"
+   ],
+   "saw": "Funds and the account value leave out $U and the money held in escrow.",
+   "cause": "src/lib/core/wallet.ts (accountOf's token list has no $U), src/components/app/Funds.tsx; escrow held is in src/lib/escrow/jobs.ts.",
+   "fix": "Count $U. Add an 'In escrow' line: amount, job, release date, and its action.",
+   "shots": [
+    "R1b-a11y-011-t4-funds.png",
+    "R1b-defi-016-t4-funds.png",
+    "R1b-interaction-019-t4-funds.png"
+   ],
+   "rank": 10
+  },
+  {
+   "id": "leash-after-grant",
+   "theme": "leash",
+   "max": 3,
+   "who": [
+    "a11y",
+    "content",
+    "interaction",
+    "mobile",
+    "newcomer",
+    "power",
+    "product",
+    "trust"
+   ],
+   "n": 8,
+   "score": 24,
+   "tasks": [
+    "T8"
+   ],
+   "saw": "Right after 'Yield-1 is on a leash', step 3 says 'Add about 0.0012 BNB first' with a bright green Send: an invitation to pay the registry fee twice.",
+   "cause": "LeashWizard.tsx:307 toSend, and the fee check still counting the first-action fee once it is paid (own finding 1).",
+   "fix": "After a grant the steps fold into the live leash card; Send shows only when the balance is short.",
+   "shots": [
+    "R1b-a11y-010-t8-granted.png",
+    "R1b-content-013-t8-granted.png",
+    "R1b-interaction-020-t8-granted.png"
+   ],
+   "rank": 11
+  },
+  {
+   "id": "two-readings",
+   "theme": "wallet",
+   "max": 3,
+   "who": [
+    "a11y",
+    "defi",
+    "interaction",
+    "mobile",
+    "newcomer",
+    "power",
+    "product",
+    "trust"
+   ],
+   "n": 8,
+   "score": 24,
+   "tasks": [
+    "T7",
+    "T9"
+   ],
+   "saw": "Check a wallet: '$1.65 idle, one thing needs doing'. The desk, same address: '$3.27 across 2 wallets', Yield-1 on duty, 'Nothing needs you'.",
+   "cause": "/diagnose reads one wallet's idle cash; the desk adds the owned passkey wallet and the Venus supply (src/lib/core/wallet.ts).",
+   "fix": "One reading of a wallet behind both pages; when the scope differs, say so.",
+   "shots": [
+    "R1b-a11y-005-t7-diagnose.png",
+    "R1b-defi-004-t7-diagnose-result.png",
+    "R1b-interaction-037-t7-watch.png"
+   ],
+   "rank": 12
+  },
+  {
+   "id": "a11y-names",
+   "theme": "access",
+   "max": 3,
+   "who": [
+    "a11y",
+    "content",
+    "defi",
+    "interaction",
+    "mobile",
+    "power",
+    "product",
+    "trust"
+   ],
+   "n": 8,
+   "score": 24,
+   "tasks": [
+    "T2",
+    "T3",
+    "T4",
+    "T7",
+    "T8",
+    "T14"
+   ],
+   "saw": "Payment radios are named 'on'; limit inputs by their values; header icons, BscScan links and filters have no names.",
+   "cause": "AskView radios, LeashWizard inputs, AppFrame/WalletChip icons, TxLink (src/components/app/parts.tsx:31) (own finding 9).",
+   "fix": "Name every control.",
+   "shots": [
+    "R1b-a11y-005-t7-diagnose.png",
+    "R1b-content-004-t2-agents-scrolled.png",
+    "R1b-defi-010-t4-escrow-form.png"
+   ],
+   "rank": 13
+  },
+  {
+   "id": "help",
+   "theme": "nav",
+   "max": 3,
+   "who": [
+    "a11y",
+    "content",
+    "defi",
+    "interaction",
+    "newcomer",
+    "power",
+    "product",
+    "trust"
+   ],
+   "n": 8,
+   "score": 24,
+   "tasks": [
+    "T12"
+   ],
+   "saw": "No Help or Contact in the desk, its search or the desktop top nav; searching 'help' says 'Nothing matches'.",
+   "cause": "src/components/app/nav.ts, AppFrame.tsx, src/components/shell/Palette.tsx.",
+   "fix": "'Get help' in the desk, the top nav and search, with who answers and when.",
+   "shots": [
+    "R1b-a11y-016-t12-settings-nohelp.png",
+    "R1b-content-024-t12-search-help2.png",
+    "R1b-defi-029-t12-search-help.png"
+   ],
+   "rank": 14
+  },
+  {
+   "id": "watch",
+   "theme": "wallet",
+   "max": 3,
+   "who": [
+    "content",
+    "defi",
+    "interaction",
+    "mobile",
+    "newcomer",
+    "power",
+    "product",
+    "trust"
+   ],
+   "n": 8,
+   "score": 24,
+   "tasks": [
+    "T7"
+   ],
+   "saw": "To see the agents on a shared wallet: 'Check a wallet' shows idle money only, both searches say 'Nothing matches' for an address, and the watch box exists only on the desk while disconnected.",
+   "cause": "src/components/app/WaysIn.tsx:39, src/components/shell/Palette.tsx, src/app/diagnose/page.tsx.",
+   "fix": "Any pasted address, anywhere, leads to one view of that wallet: value, agents on it, their last actions.",
+   "shots": [
+    "R1b-content-005-t7-search-addr.png",
+    "R1b-defi-008-t7-desk-search.png",
+    "R1b-interaction-007-t7-result.png"
+   ],
+   "rank": 15
+  },
+  {
+   "id": "dispute",
+   "theme": "money",
+   "max": 3,
+   "who": [
+    "content",
+    "defi",
+    "interaction",
+    "mobile",
+    "newcomer",
+    "power",
+    "product",
+    "trust"
+   ],
+   "n": 8,
+   "score": 24,
+   "tasks": [
+    "T4"
+   ],
+   "saw": "Every screen says 'unless you dispute'; there is no Dispute button anywhere, and Help does not say how.",
+   "cause": "Copy: src/lib/hire/escrow-watch.ts:59-61, src/lib/hire/escrow.ts:110, src/app/agents/[tokenId]/page.tsx:943, src/app/help/page.tsx:241, src/app/page.tsx:418. The policy (0x9C01…6dE5, not ours) has dispute(jobId), client-only, plus 5 voters and a quorum of 3 (read from mainnet 15 Dec). On a throwaway fork the buyer's dispute was accepted, then with no votes the job still paid out after the window.",
+   "fix": "A Dispute button inside the window, worded as it works: it asks the escrow's own reviewers (5, appointed by its admin, not by us) to look; if 3 reject the work before the window closes, the money comes back, otherwise it pays out. Replace every bare 'unless you dispute'.",
+   "shots": [
+    "R1b-content-015-t4-job-page.png",
+    "R1b-defi-019-t4-jobpage.png",
+    "R1b-interaction-017-t4-readit.png"
+   ],
+   "rank": 16
+  },
+  {
+   "id": "disconnect-leash",
+   "theme": "leash",
+   "max": 2,
+   "who": [
+    "a11y",
+    "content",
+    "defi",
+    "interaction",
+    "mobile",
+    "newcomer",
+    "power",
+    "product",
+    "trust"
+   ],
+   "n": 9,
+   "score": 18,
+   "tasks": [
+    "T13"
+   ],
+   "saw": "After Disconnect, /leash still shows the passkey wallet, its balances and history, and offers 'Withdraw to my connected wallet' with none connected.",
+   "cause": "LeashWizard.tsx remember() (localStorage).",
+   "fix": "Hide it behind the wallet that owns it; offer 'Forget on this browser'.",
+   "shots": [
+    "R1b-a11y-002-t4-hire-page.png",
+    "R1b-content-028-t13-leash-after.png",
+    "R1b-defi-033-t13-leash-after-disconnect.png"
+   ],
+   "rank": 17
+  },
+  {
+   "id": "revoked-state",
+   "theme": "leash",
+   "max": 3,
+   "who": [
+    "content",
+    "interaction",
+    "mobile",
+    "newcomer",
+    "power",
+    "trust"
+   ],
+   "n": 7,
+   "score": 18,
+   "tasks": [
+    "T10",
+    "T14"
+   ],
+   "saw": "A revoked Yield-1 is drawn 'acting' or 'asleep'; 'Revoked 22 Dec' is the old expiry, not the revoke (15 Dec).",
+   "cause": "src/components/app/AgentDetail.tsx:131 shows expiry; Sections.tsx:239; poseOf has no stopped pose for a revoked leash.",
+   "fix": "Revoked at its real time with its transaction; a 'stopped' state everywhere; no 'acting'.",
+   "shots": [
+    "R1b-content-001-t14-phone-desk.png",
+    "R1b-interaction-019-p-yield3.png",
+    "R1b-mobile-014-t14-desk-final.png"
+   ],
+   "rank": 18
+  },
+  {
+   "id": "palette",
+   "theme": "nav",
+   "max": 3,
+   "who": [
+    "a11y",
+    "content",
+    "interaction",
+    "mobile",
+    "newcomer",
+    "product"
+   ],
+   "n": 6,
+   "score": 18,
+   "tasks": [
+    "T6",
+    "T7",
+    "T14"
+   ],
+   "saw": "Search lists developer commands ('npm run sybil'), has no close on the phone, and shows keyboard hints on a touch screen.",
+   "cause": "src/components/shell/Palette.tsx.",
+   "fix": "Buyer results only; a close button; touch hints on touch.",
+   "shots": [
+    "R1b-a11y-006-t7-search-palette.png",
+    "R1b-content-003-t14-phone-agents.png",
+    "R1b-interaction-010-t7-palette.png"
+   ],
+   "rank": 19
+  },
+  {
+   "id": "stage-truth",
+   "theme": "leash",
+   "max": 2,
+   "who": [
+    "content",
+    "defi",
+    "interaction",
+    "mobile",
+    "newcomer",
+    "power",
+    "product",
+    "trust"
+   ],
+   "n": 9,
+   "score": 16,
+   "tasks": [
+    "T6",
+    "T8",
+    "T9",
+    "T14"
+   ],
+   "saw": "The desk animation puts Guard-1's 0.05 USD1 on Yield-1, stacks labels over each other, and shows Guard-1 'on a job' while its card says 'between hires'.",
+   "cause": "src/components/app/Office.tsx / the desk stage.",
+   "fix": "Each chip on the agent it belongs to; one state per agent from one source; no overlap at 390 px.",
+   "shots": [
+    "R1b-content-001-t14-phone-desk.png",
+    "R1b-defi-002-t14-desk.png",
+    "R1b-interaction-013-p-desk.png"
+   ],
+   "rank": 20
+  },
+  {
+   "id": "tabbar",
+   "theme": "nav",
+   "max": 3,
+   "who": [
+    "a11y",
+    "content",
+    "defi",
+    "power",
+    "trust"
+   ],
+   "n": 5,
+   "score": 15,
+   "tasks": [
+    "T14"
+   ],
+   "saw": "The phone tab bar has no Permissions, so stopping an agent needs search.",
+   "cause": "src/components/app/nav.ts.",
+   "fix": "Permissions (or 'Stop an agent') one tap away.",
+   "shots": [
+    "R1b-a11y-007-t14-phone-wallet-menu.png",
+    "R1b-content-004-t14-phone-permissions.png",
+    "R1b-defi-005-t14-permissions.png"
+   ],
+   "rank": 21
+  },
+  {
+   "id": "second-wallet",
+   "theme": "money",
+   "max": 3,
+   "who": [
+    "a11y",
+    "content",
+    "defi",
+    "newcomer",
+    "product"
+   ],
+   "n": 5,
+   "score": 15,
+   "tasks": [
+    "T8",
+    "T9",
+    "T10"
+   ],
+   "saw": "'Put an agent on your own wallet' makes a second passkey wallet to fund; the desk header names the connected wallet while Yield-1 works on the other.",
+   "cause": "/leash copy (LeashWizard.tsx), src/app/app/page.tsx header.",
+   "fix": "Say it plainly before step 1: 'It works on a new wallet you fund and can empty at any time'. Show both wallets wherever the account is shown.",
+   "shots": [
+    "R1b-a11y-011-t9-desk.png",
+    "R1b-content-010-t8-leash.png",
+    "R1b-defi-010-t8-leash.png"
+   ],
+   "rank": 22
+  },
+  {
+   "id": "agents-list",
+   "theme": "figures",
+   "max": 2,
+   "who": [
+    "content",
+    "defi",
+    "interaction",
+    "mobile",
+    "newcomer",
+    "power",
+    "product"
+   ],
+   "n": 9,
+   "score": 14,
+   "tasks": [
+    "T2",
+    "T14"
+   ],
+   "saw": "'All 838' highlighted while 141 are listed; on the phone the first agent card is two screens down.",
+   "cause": "src/app/agents/page.tsx.",
+   "fix": "Open on 'Ready'; put a card on the phone's first screen.",
+   "shots": [
+    "R1b-content-003-t2-agents-load.png",
+    "R1b-defi-002-t14-agents.png",
+    "R1b-defi-002-t2-agents-empty.png"
+   ],
+   "rank": 23
+  },
+  {
+   "id": "tx-progress",
+   "theme": "leash",
+   "max": 3,
+   "who": [
+    "a11y",
+    "interaction",
+    "mobile",
+    "newcomer"
+   ],
+   "n": 6,
+   "score": 12,
+   "tasks": [
+    "T4",
+    "T8",
+    "T14"
+   ],
+   "saw": "'Sending…' for 35 to 40 s with no hint; the toast says 'confirm in your wallet' through five transactions with no count; closing the escrow panel at the wallet step showed no toast at all.",
+   "cause": "LeashWizard sends; the hire toast in src/lib/hire/asks.ts and AskHost.",
+   "fix": "Show the hash the moment it exists, 'n of 5', and what is being waited on.",
+   "shots": [
+    "R1b-a11y-007-t4-after-close.png",
+    "R1b-interaction-014-t4-toast3.png",
+    "R1b-interaction-016-t8-sendbnb2.png"
+   ],
+   "rank": 24
+  },
+  {
+   "id": "guard-promise",
+   "theme": "hire",
+   "max": 3,
+   "who": [
+    "content",
+    "defi",
+    "newcomer",
+    "product"
+   ],
+   "n": 4,
+   "score": 12,
+   "tasks": [
+    "T2"
+   ],
+   "saw": "Guard-1's headline says it repays your debt; a hire buys a report. Protection is the leash, linked far down the page.",
+   "cause": "The agent page hero, src/app/agents/[tokenId]/page.tsx, and our listing text.",
+   "fix": "Two clear actions: 'Get a report, $0.01' and 'Let it repay for you'.",
+   "shots": [
+    "R1b-content-006-t2-guard1-full.png",
+    "R1b-defi-004-t2-guard1.png",
+    "R1b-newcomer-005-t2-guard1.png"
+   ],
+   "rank": 25
+  },
+  {
+   "id": "needs",
+   "theme": "money",
+   "max": 3,
+   "who": [
+    "content",
+    "interaction",
+    "power",
+    "product"
+   ],
+   "n": 4,
+   "score": 12,
+   "tasks": [
+    "T9"
+   ],
+   "saw": "'Nothing needs you' while the leashed wallet had about a day of relay gas left, and after a revoke with money left in the passkey wallet.",
+   "cause": "src/app/app/needs/page.tsx, src/components/app/NeedList.tsx.",
+   "fix": "Needs: gas runs out in N days (add BNB), money left in a wallet no agent uses (withdraw), escrow inside its dispute window.",
+   "shots": [
+    "R1b-content-015-t9-needs.png",
+    "R1b-interaction-022-t9-needs.png",
+    "R1b-power-018-t9-needs.png"
+   ],
+   "rank": 26
+  },
+  {
+   "id": "rail-words",
+   "theme": "hire",
+   "max": 2,
+   "who": [
+    "a11y",
+    "content",
+    "defi",
+    "interaction",
+    "newcomer"
+   ],
+   "n": 7,
+   "score": 10,
+   "tasks": [
+    "T2",
+    "T3",
+    "T4"
+   ],
+   "saw": "The two ways to pay contradict each other: 'your wallet asks you once' against 'five transactions'; escrow $0.01 against a single answer at $0.05 for the same answer.",
+   "cause": "Home 'How it works', the agent page pay copy, AskView.",
+   "fix": "One explanation of the two ways, the same everywhere, with why the prices differ.",
+   "shots": [
+    "R1b-a11y-006-t4-working.png",
+    "R1b-content-005-t2-guard1-top.png",
+    "R1b-content-006-t4-escrow-chosen.png"
+   ],
+   "rank": 27
+  },
+  {
+   "id": "watch-words",
+   "theme": "wallet",
+   "max": 2,
+   "who": [
+    "a11y",
+    "defi",
+    "interaction",
+    "mobile",
+    "product"
+   ],
+   "n": 5,
+   "score": 10,
+   "tasks": [
+    "T7"
+   ],
+   "saw": "Watching someone else's wallet, the desk says 'Your agents', 'Daily limit you signed', 'Nothing needs you'.",
+   "cause": "src/components/app/Desk.tsx, Sections.tsx.",
+   "fix": "Third-person words when watching.",
+   "shots": [
+    "R1b-a11y-019-t7-watch.png",
+    "R1b-defi-035-t7-watch.png",
+    "R1b-interaction-037-t7-watch.png"
+   ],
+   "rank": 28
+  },
+  {
+   "id": "slow-loads",
+   "theme": "nav",
+   "max": 2,
+   "who": [
+    "a11y",
+    "newcomer",
+    "power",
+    "product",
+    "trust"
+   ],
+   "n": 5,
+   "score": 10,
+   "tasks": [
+    "T4",
+    "T5",
+    "T7"
+   ],
+   "saw": "Grey skeletons for 10 to 17 s on the desk and Funds; nav clicks with no feedback for 3 s.",
+   "cause": "Partly the copy (reads go through the fork); re-measure on the deploy.",
+   "fix": "Measure on the deploy; show what is read first.",
+   "shots": [
+    "R1b-a11y-008-t4-desk.png",
+    "R1b-newcomer-021-t5-reload-after.png",
+    "R1b-power-016-t9-desk.png"
+   ],
+   "rank": 29
+  },
+  {
+   "id": "answer-on-desk",
+   "theme": "money",
+   "max": 2,
+   "who": [
+    "defi",
+    "interaction",
+    "power",
+    "product",
+    "trust"
+   ],
+   "n": 5,
+   "score": 10,
+   "tasks": [
+    "T3",
+    "T6"
+   ],
+   "saw": "'Saved to your desk', but the desk and the agent's desk page show only 'Paid call: it answered'; the link looks like plain text.",
+   "cause": "src/components/app/Desk.tsx log rows, src/components/app/AgentDetail.tsx; the panel's 'Saved to your desk' link.",
+   "fix": "The desk row reads 'Guard-1 answered: {first line}' and opens the answer (Phase A leftover). Style the link as a link.",
+   "shots": [
+    "R1b-defi-004-t3-myagent.png",
+    "R1b-interaction-010-t3-answer.png",
+    "R1b-power-002-t3-desk.png"
+   ],
+   "rank": 30
+  },
+  {
+   "id": "desk-bnb-price",
+   "theme": "figures",
+   "max": 2,
+   "who": [
+    "defi",
+    "newcomer",
+    "power",
+    "product",
+    "trust"
+   ],
+   "n": 5,
+   "score": 10,
+   "tasks": [
+    "T3",
+    "T6"
+   ],
+   "saw": "'BNB 430.15' beside the wallet reads as a balance; it is the price.",
+   "cause": "The desk header strip.",
+   "fix": "'BNB price $430.15', or drop it.",
+   "shots": [
+    "R1b-defi-002-t3-desk.png",
+    "R1b-newcomer-002-t6-desk.png",
+    "R1b-power-002-t6-desk.png"
+   ],
+   "rank": 31
+  },
+  {
+   "id": "tokens-naming",
+   "theme": "words",
+   "max": 3,
+   "who": [
+    "a11y",
+    "content",
+    "trust"
+   ],
+   "n": 3,
+   "score": 9,
+   "tasks": [
+    "T2",
+    "T9",
+    "T10"
+   ],
+   "saw": "One price appears as '$0.01', '0.01 $U', '0.05 USD1', 'USDT', '$0.50 a day'; $U is never explained; dates as '22/12/2026' and '22 Dec, 05:39 UTC'.",
+   "cause": "Site-wide.",
+   "fix": "Dollars first, the token once; one date format.",
+   "shots": [
+    "R1b-a11y-002-t14-phone-desk.png",
+    "R1b-content-016-t9-funds.png",
+    "R1b-trust-007-t4-escrow-form.png"
+   ],
+   "rank": 32
+  },
+  {
+   "id": "jargon",
+   "theme": "words",
+   "max": 3,
+   "who": [
+    "content",
+    "newcomer",
+    "product"
+   ],
+   "n": 3,
+   "score": 9,
+   "tasks": [
+    "T2",
+    "T4",
+    "T7"
+   ],
+   "saw": "x402, ERC-8004, ERC-8183, KeyStore, relay, session, Permit2, EIP-7702 shown to buyers.",
+   "cause": "Agent page, pay panels, Permissions.",
+   "fix": "Plain words in the flow; the standard one tap away.",
+   "shots": [
+    "R1b-content-004-t7-search-palette.png",
+    "R1b-newcomer-005-t2-guard1.png",
+    "R1b-product-014-t4-escrow-progress.png"
+   ],
+   "rank": 33
+  },
+  {
+   "id": "permissions-scope",
+   "theme": "money",
+   "max": 3,
+   "who": [
+    "content",
+    "defi",
+    "power"
+   ],
+   "n": 3,
+   "score": 9,
+   "tasks": [
+    "T10"
+   ],
+   "saw": "Permissions says 'No standing approvals. Nothing ... can move your tokens' while Yield-1 holds a live session on the passkey wallet; the leash row has no total cap and says '$0.50 a day' for 0.5 USDT.",
+   "cause": "src/components/x/YourApprovals.tsx:111, src/app/app/permissions/page.tsx.",
+   "fix": "List every wallet the person owns here, the passkey wallet included, with each session's wallet, cap, daily limit, used and left.",
+   "shots": [
+    "R1b-content-017-t10-permissions.png",
+    "R1b-defi-019-t10-permissions.png",
+    "R1b-power-024-t10-permissions-after.png"
+   ],
+   "rank": 34
+  },
+  {
+   "id": "proof-thin",
+   "theme": "figures",
+   "max": 3,
+   "who": [
+    "newcomer",
+    "power",
+    "trust"
+   ],
+   "n": 3,
+   "score": 9,
+   "tasks": [
+    "T2"
+   ],
+   "saw": "The only proof Guard-1 repays is a repay at health factor 3.00 on our demo account 95 days ago.",
+   "cause": "The agent page Performance section.",
+   "fix": "Say what it proves and what it doesn't; add a near-liquidation case when one exists.",
+   "shots": [
+    "R1b-newcomer-006-t2-guard1-full.png",
+    "R1b-power-003-t2-agents-list.png",
+    "R1b-trust-005-t2-guard-checks.png"
+   ],
+   "rank": 35
+  },
+  {
+   "id": "answer-table",
+   "theme": "hire",
+   "max": 2,
+   "who": [
+    "content",
+    "defi",
+    "mobile",
+    "power"
+   ],
+   "n": 4,
+   "score": 8,
+   "tasks": [
+    "T3",
+    "T14"
+   ],
+   "saw": "The answer shows a row 'Paid: 4 fields'.",
+   "cause": "src/components/k/AnswerView.tsx.",
+   "fix": "Drop or rename the row.",
+   "shots": [
+    "R1b-content-007-t14-phone-answer.png",
+    "R1b-defi-010-t3-answer.png",
+    "R1b-mobile-005-t14-answer-expanded.png"
+   ],
+   "rank": 36
+  },
+  {
+   "id": "panel-connect",
+   "theme": "hire",
+   "max": 2,
+   "who": [
+    "content",
+    "defi",
+    "interaction",
+    "product"
+   ],
+   "n": 4,
+   "score": 8,
+   "tasks": [
+    "T3",
+    "T14"
+   ],
+   "saw": "Disconnected, the panel asks for an address and has no Connect; the header button behind it can't be pressed.",
+   "cause": "AskView / HireDrawer.",
+   "fix": "'Connect your wallet' inside the panel.",
+   "shots": [
+    "R1b-content-007-t3-answer-panel.png",
+    "R1b-defi-004-t14-answer-panel.png",
+    "R1b-interaction-005-t3-panel.png"
+   ],
+   "rank": 37
+  },
+  {
+   "id": "escrow-dates",
+   "theme": "money",
+   "max": 2,
+   "who": [
+    "content",
+    "defi",
+    "interaction",
+    "product"
+   ],
+   "n": 4,
+   "score": 8,
+   "tasks": [
+    "T4",
+    "T5"
+   ],
+   "saw": "Three times for one job: panel 'in escrow until 05:02', job page 'Deadline 05:31', form '30 min'. 'Answered in 5.1 s' after a 40 s wait; home 'Delivered 1 s after payment'.",
+   "cause": "src/lib/hire/escrow-watch.ts (release = submittedAt + window), /hires/[jobId] (expiredAt deadline), the home 'Latest hire' card.",
+   "fix": "Name each clock once: 'pays out on', 'refund if no answer by'. Time from the press, not from the seller's start.",
+   "shots": [
+    "R1b-content-014-t4-activity-expanded.png",
+    "R1b-defi-015-t4-readit.png",
+    "R1b-interaction-001-t5-return.png"
+   ],
+   "rank": 38
+  },
+  {
+   "id": "bnb-moves",
+   "theme": "leash",
+   "max": 2,
+   "who": [
+    "defi",
+    "interaction",
+    "newcomer",
+    "product"
+   ],
+   "n": 4,
+   "score": 8,
+   "tasks": [
+    "T8"
+   ],
+   "saw": "The BNB to send moves 0.0037, 0.0031, 0.0019, 0.0012 as the page reads; Send stays armed after the funds arrive.",
+   "cause": "LeashWizard.tsx need/toSend (own finding 2).",
+   "fix": "Show 'Reading' until balances and the fee are read; disable Send once the balance covers it.",
+   "shots": [
+    "R1b-defi-014-t8-granting.png",
+    "R1b-interaction-017-t8-bnbdone.png",
+    "R1b-newcomer-012-t8-sending.png"
+   ],
+   "rank": 39
+  },
+  {
+   "id": "copy-odd",
+   "theme": "words",
+   "max": 2,
+   "who": [
+    "content",
+    "newcomer",
+    "trust"
+   ],
+   "n": 6,
+   "score": 6,
+   "tasks": [
+    "T1",
+    "T3",
+    "T4",
+    "T6",
+    "T7",
+    "T9"
+   ],
+   "saw": "'1 minutes later'; the desk footnote 'A look is a scan to the place it reads...'; 'Guard-17 days'.",
+   "cause": "Home, desk footnote, escrow step label.",
+   "fix": "Rewrite.",
+   "shots": [
+    "R1b-content-008-t4-working.png",
+    "R1b-content-002-t6-desk.png",
+    "R1b-content-002-t1-home-full.png"
+   ],
+   "rank": 40
+  },
+  {
+   "id": "small-layout",
+   "theme": "access",
+   "max": 2,
+   "who": [
+    "mobile",
+    "power",
+    "product"
+   ],
+   "n": 4,
+   "score": 6,
+   "tasks": [
+    "T2",
+    "T8",
+    "T9",
+    "T14"
+   ],
+   "saw": "The price card's value wraps to six lines; the tab bar covers a filter; a clipped placeholder; the leash label 1000 px above its inputs.",
+   "cause": "Agent page side card, Activity, /diagnose, /leash.",
+   "fix": "Fix each.",
+   "shots": [
+    "R1b-mobile-015-t8-step3.png",
+    "R1b-mobile-020-t9-menu-state.png",
+    "R1b-power-003-p-activity.png"
+   ],
+   "rank": 41
+  },
+  {
+   "id": "activity-rows",
+   "theme": "money",
+   "max": 2,
+   "who": [
+    "a11y",
+    "content",
+    "mobile"
+   ],
+   "n": 3,
+   "score": 6,
+   "tasks": [
+    "T3",
+    "T4",
+    "T14"
+   ],
+   "saw": "Each paid answer listed twice; escrowed jobs listed under 'Answers you paid for' as if paid; rows cut off with no cue to open.",
+   "cause": "src/components/app/Answers.tsx, src/components/app/ActivityList.tsx.",
+   "fix": "One row per event, its money state on the row, an open cue.",
+   "shots": [
+    "R1b-a11y-003-t14-phone-activity.png",
+    "R1b-content-013-t4-activity.png",
+    "R1b-mobile-004-t3-activity.png"
+   ],
+   "rank": 42
+  },
+  {
+   "id": "escrow-steps",
+   "theme": "hire",
+   "max": 2,
+   "who": [
+    "defi",
+    "product",
+    "trust"
+   ],
+   "n": 3,
+   "score": 6,
+   "tasks": [
+    "T4"
+   ],
+   "saw": "A $0.01 escrow asks five confirmations, with steps like 'Bind it to the policy'.",
+   "cause": "src/lib/hire/escrow.ts step labels.",
+   "fix": "One step when the wallet batches; the five folded under Details with plain names.",
+   "shots": [
+    "R1b-defi-010-t4-escrow-form.png",
+    "R1b-product-012-t4-escrow-selected.png",
+    "R1b-trust-008-t4-working.png"
+   ],
+   "rank": 43
+  },
+  {
+   "id": "header-flash",
+   "theme": "nav",
+   "max": 2,
+   "who": [
+    "interaction",
+    "product",
+    "trust"
+   ],
+   "n": 3,
+   "score": 6,
+   "tasks": [
+    "T5",
+    "T8"
+   ],
+   "saw": "For 1 to 3 s after a load the header shows 'Your desk' beside 'Connect wallet'.",
+   "cause": "The public header and the reconnect (Phase 0 leftover).",
+   "fix": "The last-known address with a reconnecting mark.",
+   "shots": [
+    "R1b-interaction-011-t8-leash.png",
+    "R1b-product-020-t5-reload.png",
+    "R1b-trust-001-t8-leash.png"
+   ],
+   "rank": 44
+  },
+  {
+   "id": "two-shells",
+   "theme": "nav",
+   "max": 3,
+   "who": [
+    "content",
+    "product"
+   ],
+   "n": 2,
+   "score": 6,
+   "tasks": [
+    "T7",
+    "T10"
+   ],
+   "saw": "Two desks (/app and /desk) and two shells; desk actions throw you to public pages.",
+   "cause": "Plan 4.1.",
+   "fix": "One frame, one desk.",
+   "shots": [
+    "R1b-content-009-t7-old-desk.png",
+    "R1b-product-034-t10-leashpage.png"
+   ],
+   "rank": 45
+  },
+  {
+   "id": "stale-fresh",
+   "theme": "figures",
+   "max": 2,
+   "who": [
+    "mobile",
+    "product"
+   ],
+   "n": 2,
+   "score": 4,
+   "tasks": [
+    "T5"
+   ],
+   "saw": "'Latest hire 18 min ago' after two hires 5 min earlier; 'answered 56 min ago' just after it answered.",
+   "cause": "Home card and agent ages (partly the copy's refresh).",
+   "fix": "Re-check on the round's own deploy.",
+   "shots": [
+    "R1b-mobile-009-t7-menu-live.png",
+    "R1b-product-001-t5-return.png"
+   ],
+   "rank": 46
+  },
+  {
+   "id": "record-page",
+   "theme": "words",
+   "max": 2,
+   "who": [
+    "mobile",
+    "power"
+   ],
+   "n": 2,
+   "score": 4,
+   "tasks": [
+    "T7"
+   ],
+   "saw": "/record is 16,500 px with no search, and lists a buyer's wallet publicly with nothing said at payment.",
+   "cause": "src/app/record/page.tsx.",
+   "fix": "Search by wallet or agent; say at payment that hires are public.",
+   "shots": [
+    "R1b-power-010-t7-record.png"
+   ],
+   "rank": 47
+  },
+  {
+   "id": "leash-cost",
+   "theme": "leash",
+   "max": 3,
+   "who": [
+    "defi"
+   ],
+   "n": 1,
+   "score": 3,
+   "tasks": [
+    "T8"
+   ],
+   "saw": "Setting up a 5 USDT leash cost about 0.0024 BNB (about $1) for an agent earning about $0.002 a week.",
+   "cause": "The KeyStore fee on a new passkey wallet, paid twice by design (8b51d14).",
+   "fix": "Show the set-up cost against what the agent expects to earn before the grant.",
+   "shots": [
+    "R1b-defi-014-t8-granting.png"
+   ],
+   "rank": 48
+  },
+  {
+   "id": "passkey-wallet-count",
+   "theme": "money",
+   "max": 3,
+   "who": [
+    "mobile"
+   ],
+   "n": 1,
+   "score": 3,
+   "tasks": [
+    "T14"
+   ],
+   "saw": "'Account value across 2 wallets' leaves out a newly funded passkey wallet.",
+   "cause": "src/lib/core/wallet.ts (the owned wallets list).",
+   "fix": "Count every wallet made here, from the moment it holds funds.",
+   "shots": [
+    "R1b-mobile-014-t14-desk-final.png"
+   ],
+   "rank": 49
+  },
+  {
+   "id": "a11y-misc",
+   "theme": "access",
+   "max": 2,
+   "who": [
+    "a11y"
+   ],
+   "n": 6,
+   "score": 2,
+   "tasks": [
+    "T1",
+    "T2",
+    "T3",
+    "T8",
+    "T9"
+   ],
+   "saw": "Agent state shown by a coloured dot only; public pages move with no pause; 'Revoke now' about 3.3:1; focus not moved to a new answer; agent cards without headings.",
+   "cause": "Sidebar, characters.css, the danger button, AskView, AgentCard.",
+   "fix": "Fix each.",
+   "shots": [
+    "R1b-a11y-002-t3-desk-agent.png",
+    "R1b-a11y-001-t1-home.png",
+    "R1b-a11y-001-t3-desk.png"
+   ],
+   "rank": 50
+  },
+  {
+   "id": "names",
+   "theme": "words",
+   "max": 2,
+   "who": [
+    "content"
+   ],
+   "n": 4,
+   "score": 2,
+   "tasks": [
+    "T4",
+    "T7",
+    "T12"
+   ],
+   "saw": "One page has three names (Live, Live market, Record); a single answer is called a hire; 'Check a position' against 'Check a wallet'.",
+   "cause": "Site-wide.",
+   "fix": "One name per thing.",
+   "shots": [
+    "R1b-content-004-t4-myagent-guard.png",
+    "R1b-content-003-t7-diagnose.png",
+    "R1b-content-006-t7-live.png"
+   ],
+   "rank": 51
+  },
+  {
+   "id": "phone-menu",
+   "theme": "nav",
+   "max": 2,
+   "who": [
+    "mobile"
+   ],
+   "n": 3,
+   "score": 2,
+   "tasks": [
+    "T5",
+    "T12",
+    "T13"
+   ],
+   "saw": "On the phone the header has only a menu; Connect and Disconnect are deep inside it; the first menu tap after a load is ignored.",
+   "cause": "The public header.",
+   "fix": "Wallet state visible in the phone header.",
+   "shots": [
+    "R1b-mobile-001-t1-home.png",
+    "R1b-mobile-034-t13-wallet-menu2.png",
+    "R1b-mobile-030-t12-help.png"
+   ],
+   "rank": 52
+  },
+  {
+   "id": "focus-visible",
+   "theme": "access",
+   "max": 2,
+   "who": [
+    "a11y"
+   ],
+   "n": 1,
+   "score": 2,
+   "tasks": [
+    "T6"
+   ],
+   "saw": "Text inputs show only a faint glow on focus.",
+   "cause": "system.css field focus.",
+   "fix": "A visible focus ring.",
+   "shots": [
+    "R1b-a11y-003-t6-home-input-focus.png"
+   ],
+   "rank": 53
+  },
+  {
+   "id": "stranded-funds",
+   "theme": "money",
+   "max": 2,
+   "who": [
+    "defi"
+   ],
+   "n": 1,
+   "score": 2,
+   "tasks": [
+    "T10"
+   ],
+   "saw": "After a revoke, 4.5 USDT and 0.5 USDT on Venus stay in the passkey wallet and nothing says so.",
+   "cause": "LeashWizard.tsx after revoke; Needs.",
+   "fix": "After a revoke: 'X is left in that wallet. Withdraw it.'",
+   "shots": [
+    "R1b-defi-024-t10-after-revoke.png"
+   ],
+   "rank": 54
+  },
+  {
+   "id": "stale-price",
+   "theme": "hire",
+   "max": 2,
+   "who": [
+    "interaction"
+   ],
+   "n": 1,
+   "score": 2,
+   "tasks": [
+    "T14"
+   ],
+   "saw": "The price read at open went stale while connecting; the first Pay only printed an error.",
+   "cause": "AskView price read.",
+   "fix": "Re-read the price silently on Pay.",
+   "shots": [
+    "R1b-interaction-009-p-answer.png"
+   ],
+   "rank": 55
+  },
+  {
+   "id": "desk-first-paint",
+   "theme": "nav",
+   "max": 2,
+   "who": [
+    "interaction"
+   ],
+   "n": 1,
+   "score": 2,
+   "tasks": [
+    "T6"
+   ],
+   "saw": "The desk opens on 'Reading', 'BNB Not read', then the heading swaps and the layout jumps.",
+   "cause": "src/components/app/Desk.tsx.",
+   "fix": "Hold the layout; no 'not read' while reading.",
+   "shots": [
+    "R1b-interaction-002-t6-desk.png"
+   ],
+   "rank": 56
+  },
+  {
+   "id": "phone-hover",
+   "theme": "access",
+   "max": 2,
+   "who": [
+    "mobile"
+   ],
+   "n": 1,
+   "score": 2,
+   "tasks": [
+    "T10"
+   ],
+   "saw": "'Hover a cell for the turn' on a phone.",
+   "cause": "The 32-turn strip.",
+   "fix": "Tap to open.",
+   "shots": [
+    "R1b-mobile-024-t10-yield-page.png"
+   ],
+   "rank": 57
+  },
+  {
+   "id": "stuck-reading",
+   "theme": "nav",
+   "max": 2,
+   "who": [
+    "product"
+   ],
+   "n": 1,
+   "score": 2,
+   "tasks": [
+    "T11"
+   ],
+   "saw": "'Reading your earlier answers…' never resolved for one reviewer.",
+   "cause": "src/components/app/Answers.tsx:96 fetch has no timeout. Not reproduced 15 Dec: all 12 test wallets answer in under 0.7 s.",
+   "fix": "A timeout and a 'Read again'.",
+   "shots": [
+    "R1b-product-039-t11-activity2.png"
+   ],
+   "rank": 58
+  },
+  {
+   "id": "leash-in-desk",
+   "theme": "leash",
+   "max": 2,
+   "who": [
+    "trust"
+   ],
+   "n": 1,
+   "score": 2,
+   "tasks": [
+    "T10"
+   ],
+   "saw": "Change or revoke leaves the desk for the public /leash page and needs two presses.",
+   "cause": "src/app/app/permissions/page.tsx links out to /leash (plan 4.1).",
+   "fix": "Change and revoke inside the desk, one press to stop.",
+   "shots": [
+    "R1b-trust-011-t10-revoked.png"
+   ],
+   "rank": 59
+  },
+  {
+   "id": "ours-first",
+   "theme": "figures",
+   "max": 2,
+   "who": [
+    "trust"
+   ],
+   "n": 1,
+   "score": 2,
+   "tasks": [
+    "T2"
+   ],
+   "saw": "'Recommended' puts our own agent first; the conflict is not explained.",
+   "cause": "src/app/agents/page.tsx order.",
+   "fix": "Say why it ranks first, or rank by the same rule as everyone.",
+   "shots": [
+    "R1b-trust-003-t2-list.png"
+   ],
+   "rank": 60
+  },
+  {
+   "id": "home-signed-in",
+   "theme": "nav",
+   "max": 1,
+   "who": [
+    "defi"
+   ],
+   "n": 1,
+   "score": 1,
+   "tasks": [
+    "T5"
+   ],
+   "saw": "The home page is the same for a returning person with agents and escrow.",
+   "cause": "src/app/page.tsx (plan 4.1).",
+   "fix": "Show the signed-in person their desk.",
+   "shots": [
+    "R1b-defi-001-t5-return.png"
+   ],
+   "rank": 61
+  },
+  {
+   "id": "route-transition",
+   "theme": "nav",
+   "max": 1,
+   "who": [
+    "mobile"
+   ],
+   "n": 1,
+   "score": 1,
+   "tasks": [
+    "T7"
+   ],
+   "saw": "A page briefly drew at 40% width, blurred, during navigation.",
+   "cause": "src/app/template.tsx.",
+   "fix": "Check the route fade.",
+   "shots": [
+    "R1b-mobile-007-t7-typed.png"
+   ],
+   "rank": 62
+  }
+ ],
+ "members": {
+  "connect-keyboard": [
+   "a11y:0"
+  ],
+  "hire-reopens": [
+   "a11y:1",
+   "a11y:2",
+   "cont:3",
+   "defi:4",
+   "inte:0",
+   "mobi:3",
+   "newc:5",
+   "powe:0",
+   "prod:1",
+   "trus:1"
+  ],
+  "precheck": [
+   "a11y:3",
+   "cont:18",
+   "defi:0",
+   "inte:7",
+   "mobi:4",
+   "newc:0",
+   "powe:3",
+   "prod:0",
+   "trus:0"
+  ],
+  "tx-progress": [
+   "a11y:4",
+   "inte:10",
+   "inte:15",
+   "mobi:14",
+   "mobi:30",
+   "newc:15"
+  ],
+  "escrow-funds": [
+   "a11y:5",
+   "defi:5",
+   "inte:1",
+   "mobi:27",
+   "newc:4",
+   "powe:2",
+   "prod:2",
+   "trus:2"
+  ],
+  "leash-after-grant": [
+   "a11y:6",
+   "cont:2",
+   "inte:3",
+   "mobi:8",
+   "newc:6",
+   "powe:10",
+   "prod:7",
+   "trus:11"
+  ],
+  "two-readings": [
+   "a11y:7",
+   "defi:11",
+   "inte:9",
+   "mobi:12",
+   "newc:1",
+   "powe:6",
+   "prod:5",
+   "trus:8"
+  ],
+  "activity-gaps": [
+   "a11y:8",
+   "cont:12",
+   "defi:20",
+   "inte:13",
+   "mobi:9",
+   "newc:19",
+   "powe:15",
+   "prod:10",
+   "trus:12"
+  ],
+  "focus-visible": [
+   "a11y:9"
+  ],
+  "a11y-misc": [
+   "a11y:10",
+   "a11y:11",
+   "a11y:12",
+   "a11y:13",
+   "a11y:14",
+   "a11y:16"
+  ],
+  "a11y-names": [
+   "a11y:15",
+   "cont:17",
+   "defi:30",
+   "inte:23",
+   "mobi:26",
+   "powe:23",
+   "prod:25",
+   "trus:25"
+  ],
+  "counts": [
+   "a11y:17",
+   "cont:5",
+   "cont:31",
+   "defi:2",
+   "inte:18",
+   "mobi:16",
+   "newc:12",
+   "powe:7",
+   "prod:12",
+   "trus:4"
+  ],
+  "rail-words": [
+   "a11y:18",
+   "cont:22",
+   "cont:23",
+   "defi:9",
+   "inte:12",
+   "newc:16",
+   "newc:17"
+  ],
+  "watch-words": [
+   "a11y:19",
+   "defi:12",
+   "inte:27",
+   "mobi:22",
+   "prod:6"
+  ],
+  "help": [
+   "a11y:20",
+   "cont:13",
+   "defi:21",
+   "inte:21",
+   "newc:24",
+   "powe:17",
+   "prod:19",
+   "trus:15"
+  ],
+  "tabbar": [
+   "a11y:21",
+   "cont:16",
+   "defi:24",
+   "powe:20",
+   "trus:17"
+  ],
+  "activity-rows": [
+   "a11y:22",
+   "cont:26",
+   "mobi:33"
+  ],
+  "slow-loads": [
+   "a11y:23",
+   "newc:25",
+   "powe:24",
+   "prod:23",
+   "trus:19"
+  ],
+  "palette": [
+   "a11y:24",
+   "cont:35",
+   "inte:24",
+   "mobi:5",
+   "newc:27",
+   "prod:31"
+  ],
+  "second-wallet": [
+   "a11y:25",
+   "cont:8",
+   "defi:13",
+   "newc:20",
+   "prod:9"
+  ],
+  "disconnect-leash": [
+   "a11y:26",
+   "cont:32",
+   "defi:22",
+   "inte:22",
+   "mobi:24",
+   "newc:23",
+   "powe:18",
+   "prod:30",
+   "trus:18"
+  ],
+  "home-status": [
+   "a11y:27",
+   "cont:36",
+   "defi:3",
+   "inte:19",
+   "mobi:32",
+   "newc:14",
+   "powe:9",
+   "prod:14",
+   "trus:6"
+  ],
+  "tokens-naming": [
+   "a11y:28",
+   "cont:9",
+   "trus:21"
+  ],
+  "leash-readback": [
+   "cont:0",
+   "defi:16",
+   "defi:17",
+   "inte:4",
+   "newc:7",
+   "powe:11",
+   "powe:12",
+   "trus:9",
+   "trus:10"
+  ],
+  "revoked-state": [
+   "cont:1",
+   "inte:5",
+   "mobi:7",
+   "newc:8",
+   "newc:22",
+   "powe:14",
+   "trus:13"
+  ],
+  "guard-promise": [
+   "cont:4",
+   "defi:1",
+   "newc:11",
+   "prod:13"
+  ],
+  "two-shells": [
+   "cont:6",
+   "prod:18"
+  ],
+  "watch": [
+   "cont:7",
+   "defi:10",
+   "inte:8",
+   "mobi:6",
+   "newc:2",
+   "powe:5",
+   "prod:4",
+   "trus:7"
+  ],
+  "jargon": [
+   "cont:10",
+   "newc:10",
+   "prod:16"
+  ],
+  "dispute": [
+   "cont:11",
+   "defi:6",
+   "inte:2",
+   "mobi:10",
+   "newc:3",
+   "powe:1",
+   "prod:3",
+   "trus:3"
+  ],
+  "needs": [
+   "cont:14",
+   "inte:25",
+   "powe:13",
+   "prod:32"
+  ],
+  "passkey-unlock": [
+   "cont:15",
+   "defi:23",
+   "inte:6",
+   "mobi:0",
+   "mobi:2",
+   "newc:9",
+   "powe:19",
+   "prod:26",
+   "trus:16"
+  ],
+  "answer-table": [
+   "cont:19",
+   "defi:32",
+   "mobi:29",
+   "powe:28"
+  ],
+  "panel-connect": [
+   "cont:20",
+   "defi:27",
+   "inte:17",
+   "prod:20"
+  ],
+  "names": [
+   "cont:21",
+   "cont:28",
+   "cont:29",
+   "cont:38"
+  ],
+  "copy-odd": [
+   "cont:24",
+   "cont:27",
+   "cont:37",
+   "cont:39",
+   "newc:29",
+   "trus:28"
+  ],
+  "escrow-dates": [
+   "cont:25",
+   "defi:7",
+   "inte:11",
+   "prod:29"
+  ],
+  "agents-list": [
+   "cont:30",
+   "defi:25",
+   "defi:31",
+   "inte:28",
+   "mobi:17",
+   "newc:28",
+   "newc:30",
+   "powe:21",
+   "prod:24"
+  ],
+  "permissions-scope": [
+   "cont:33",
+   "defi:18",
+   "powe:16"
+  ],
+  "stage-truth": [
+   "cont:34",
+   "defi:26",
+   "inte:26",
+   "mobi:18",
+   "newc:26",
+   "powe:22",
+   "powe:26",
+   "prod:27",
+   "trus:26"
+  ],
+  "escrow-steps": [
+   "defi:8",
+   "prod:17",
+   "trus:24"
+  ],
+  "leash-cost": [
+   "defi:14"
+  ],
+  "bnb-moves": [
+   "defi:15",
+   "inte:14",
+   "newc:21",
+   "prod:8"
+  ],
+  "stranded-funds": [
+   "defi:19"
+  ],
+  "answer-on-desk": [
+   "defi:28",
+   "inte:29",
+   "powe:4",
+   "prod:21",
+   "trus:23"
+  ],
+  "desk-bnb-price": [
+   "defi:29",
+   "newc:18",
+   "powe:25",
+   "prod:28",
+   "trus:22"
+  ],
+  "home-signed-in": [
+   "defi:33"
+  ],
+  "stale-price": [
+   "inte:16"
+  ],
+  "desk-first-paint": [
+   "inte:20"
+  ],
+  "header-flash": [
+   "inte:30",
+   "prod:22",
+   "trus:20"
+  ],
+  "passkey-new": [
+   "mobi:1"
+  ],
+  "passkey-wallet-count": [
+   "mobi:11"
+  ],
+  "phone-menu": [
+   "mobi:13",
+   "mobi:21",
+   "mobi:25"
+  ],
+  "stale-fresh": [
+   "mobi:15",
+   "prod:15"
+  ],
+  "phone-hover": [
+   "mobi:19"
+  ],
+  "small-layout": [
+   "mobi:20",
+   "mobi:31",
+   "powe:29",
+   "prod:33"
+  ],
+  "record-page": [
+   "mobi:23",
+   "powe:27"
+  ],
+  "route-transition": [
+   "mobi:28"
+  ],
+  "proof-thin": [
+   "newc:13",
+   "powe:8",
+   "trus:5"
+  ],
+  "stuck-reading": [
+   "prod:11"
+  ],
+  "leash-in-desk": [
+   "trus:14"
+  ],
+  "ours-first": [
+   "trus:27"
+  ]
+ }
+}
