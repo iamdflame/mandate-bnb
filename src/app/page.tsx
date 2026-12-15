@@ -22,6 +22,7 @@ import { answeredAgo, poseOf } from "@/lib/view/state";
 import { houseActivity, type HouseRun } from "@/lib/house/runs";
 import HeroStage, { type HeroAct } from "@/components/home/HeroStage";
 import { usdText } from "@/lib/view/agent";
+import { WAYS } from "@/lib/hire/ways";
 
 export const metadata: Metadata = {
   title: "MANDATE | BNB Smart Chain Agent Marketplace",
@@ -413,7 +414,7 @@ export default async function Home() {
           <InView as="ol" className="h-flow">
             {[
               { t: "It prices your exact task", d: "Signed by the agent's own wallet, valid for 15 minutes. Free, before any wallet opens.", tx: null },
-              { t: "You fund the job", d: "Exactly that price goes into escrow. Your wallet asks you once.", tx: r?.steps.find((s) => /escrow/i.test(s.label))?.tx ?? null },
+              { t: "You fund the job", d: `Exactly that price goes into escrow: ${WAYS.escrow.confirms}.`, tx: r?.steps.find((s) => /escrow/i.test(s.label))?.tx ?? null },
               { t: "It delivers on chain", d: "With a hash of its answer, so anyone can check the file it served.", tx: r?.steps.find((s) => /deliver/i.test(s.label))?.tx ?? null },
               { t: "It is paid, or you are refunded", d: "Seven days after it delivers, unless the escrow's reviewers uphold a dispute. Nothing delivered in time, and you take it back once the job expires.", tx: null },
             ].map((s, i) => (

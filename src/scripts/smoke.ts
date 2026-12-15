@@ -266,7 +266,7 @@ async function main() {
   ]);
   // A card opens its agent, and the agent's page is where the Hire button is.
   if (firstCard) {
-    await page(`/agents/${firstCard}`, [{ name: "the first card's agent can be hired from its page", test: (h) => /href="(?:#call|#escrow|#answer|\/hire\/\d+)"[^>]*>Hire/.test(h) || "no Hire button on the page" }]);
+    await page(`/agents/${firstCard}`, [{ name: "the first card's agent can be hired from its page", test: (h) => /href="(?:#call|#escrow|#answer|\/hire\/\d+)"[^>]*>(?:Hire|Get a report)/.test(h) || "no Hire button on the page" }]);
   }
   await page("/graveyard", [
     { name: "failures are listed", test: (h) => h.includes("tr-ghost__who") || "no rows" },

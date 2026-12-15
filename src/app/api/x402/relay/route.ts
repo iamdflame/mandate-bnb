@@ -88,7 +88,34 @@ export async function POST(request: Request) {
     timeoutMs: 45_000,
   }).catch((e: Error) => ({ ex: null, error: e.message.split("\n")[0].slice(0, 160) }) as never);
 
-  if (!ex) return NextResponse.json({ error: "The seller did not answer." }, { status: 502 });
+  if (!ex) {
+    /*
+      The seller had the signed payment and did not answer in 45 s. It may
+      still settle it, so the attempt goes on the record as not paid and not
+      delivered, and the chain is read for the payment now and by the
+      scheduled pass (lib/market/confirm) for ten minutes more. Before 15 Dec
+      nothing was kept, so the buyer's "If it did, it is in Your activity"
+      could not come true, and a seller that took money and went quiet left
+      no mark on its record.
+    */
+    if (paid) {
+      try {
+        const req = quoted(listing);
+        const rec = toRecord(
+          { url, paid: false, delivered: false, refused: "it did not answer within 45 s of the signed payment", requirement: req ? { ...req, amount: req.amount.toString() } : null, payer: payerOf(paid.value), approveTx: null, settlement: null, deliverable: null, exchanges: [], ms: 45_000 },
+          { tokenId, name: listing?.name ?? `#${tokenId}`, category: sponsored?.category ?? (listing?.category as string) ?? "unclassified", sponsored: false, subject: subject ?? null, evidence: null },
+        );
+        await recordPaidCall(rec);
+        after(async () => {
+          const checked = await confirmSettlement(rec).catch(() => rec);
+          if (checked !== rec) await recordPaidCall(checked).catch(() => undefined);
+        });
+      } catch {
+        /* the tape is best effort; the visitor is still told the truth */
+      }
+    }
+    return NextResponse.json({ error: "The seller did not answer within 45 seconds." }, { status: 502 });
+  }
   const headers: Record<string, string> = {};
   for (const k of KEPT) if (ex.response.headers[k]) headers[k] = ex.response.headers[k];
 
@@ -100,8 +127,7 @@ export async function POST(request: Request) {
   */
   if (paid) {
     try {
-      const env = JSON.parse(fromBase64(paid.value)) as { payload?: { authorization?: { from?: string }; permit2Authorization?: { from?: string }; from?: string } };
-      const payer = (env.payload?.authorization?.from ?? env.payload?.permit2Authorization?.from ?? env.payload?.from ?? "0x0000000000000000000000000000000000000000") as Address;
+      const payer = payerOf(paid.value);
       const accepted = readRequirements(JSON.parse(ex.response.body || "null"), ex.response.headers["payment-required"]).find(() => true) ?? null;
       const receipt = decodeReceipt(ex.response.headers["payment-response"] ?? ex.response.headers["x-payment-response"]);
       const ok = ex.response.status < 400;
@@ -148,6 +174,16 @@ function decodeReceipt(raw: string | undefined): `0x${string}` | null {
 }
 
 /** The terms we last read from this seller, when its paid answer carries none. */
+/** The address inside the payment envelope the visitor signed; zero when it cannot be read. */
+function payerOf(value: string): Address {
+  try {
+    const env = JSON.parse(fromBase64(value)) as { payload?: { authorization?: { from?: string }; permit2Authorization?: { from?: string }; from?: string } };
+    return (env.payload?.authorization?.from ?? env.payload?.permit2Authorization?.from ?? env.payload?.from ?? "0x0000000000000000000000000000000000000000") as Address;
+  } catch {
+    return "0x0000000000000000000000000000000000000000";
+  }
+}
+
 function quoted(listing: ReturnType<typeof listingFor>): Requirement | null {
   const q = listing?.quote;
   if (!q) return null;

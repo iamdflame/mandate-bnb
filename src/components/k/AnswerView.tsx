@@ -52,6 +52,19 @@ export function leadOf(parsed: unknown): { key: string; text: string } | null {
   return null;
 }
 
+/*
+  The rows under the answer: every top-level field but the one leading it, and
+  none that would read as "4 fields" (R1b rank 36: an answer showed "Paid: 4
+  fields", our own receipt wrapper). A nested object of more than three
+  fields says nothing as a row; it stays in the exact answer a tap away.
+*/
+export function rowsOf(parsed: unknown, leadKey: string | null): [string, unknown][] | null {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  return Object.entries(parsed as Record<string, unknown>)
+    .filter(([k, v]) => k !== leadKey && !(v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 3))
+    .slice(0, 14);
+}
+
 export default function AnswerView({
   answer,
   title = "The answer",
@@ -85,8 +98,8 @@ export default function AnswerView({
   }
   const drawn = drawAnswer(parsed);
   const lead = leadOf(parsed);
-  const rows = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? Object.entries(parsed as Record<string, unknown>).filter(([k]) => k !== lead?.key).slice(0, 14) : null;
-  const list = rows ? (
+  const rows = rowsOf(parsed, lead?.key ?? null);
+  const list = rows?.length ? (
     <dl className="k-answer__rows">
       {rows.map(([k, v]) => (
         <div key={k}>
@@ -115,10 +128,11 @@ export default function AnswerView({
         ) : (
           list
         )
-      ) : drawn.length ? null : (
+      ) : drawn.length || lead || rows ? null : (
         <Clamp text={typeof parsed === "string" ? parsed : show(parsed)} lines={8} className="k-answer__text" />
       )}
-      <details className="k-answer__raw" open={!rows && !drawn.length && open ? false : undefined}>
+      {/* Open when nothing above shows the answer: an object made only of nested ones. */}
+      <details className="k-answer__raw" open={rows && !rows.length && !drawn.length && !lead && open ? true : undefined}>
         <summary>{single ? "See the exact answer" : "Exactly what it sent"}</summary>
         {single && asked ? (
           <p className="k-answer__asked">

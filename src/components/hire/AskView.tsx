@@ -88,7 +88,7 @@ function Steps({ steps, headKey }: { steps: AskStep[]; headKey?: string }) {
       </ol>
       {minor.length ? (
         <details className="k-ask__minor">
-          <summary>The contract calls, one by one</summary>
+          <summary>Details: the contract calls, one by one</summary>
           <ol className="k-ask__steps k-ask__steps--minor">
             {minor.map((s) => (
               <li key={s.key} data-state={s.state}>

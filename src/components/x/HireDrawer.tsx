@@ -22,10 +22,13 @@ import { askFor, dollars, labelOf } from "@/lib/market/fields";
 import { DELIVERY_SECONDS, ESCROW } from "@/lib/escrow/contracts";
 import { claimEscrowRefund } from "@/lib/escrow/refund";
 import * as asks from "@/lib/hire/asks";
-import { callSteps, human, runCall, type CallTarget } from "@/lib/hire/call";
+import { callSteps, human, quoteCall, runCall, symbolOf, type CallTarget } from "@/lib/hire/call";
 import { escrowSteps, GAS_FOR_FIVE, openJob, progressOf, quoteEscrow, runEscrow, type EscrowOffer } from "@/lib/hire/escrow";
 import { watchJob } from "@/lib/hire/escrow-watch";
-import { plain, usualText } from "@/lib/hire/words";
+import { agoText, plain, usualText } from "@/lib/hire/words";
+import { looksAtWallet, preCheck, repeatOf, walletOf } from "@/lib/hire/precheck";
+import { WAYS } from "@/lib/hire/ways";
+import type { WalletCheck } from "@/lib/core/checks";
 
 export type { EscrowOffer };
 
@@ -102,8 +105,13 @@ const short = (a: string) => (a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}
 
 const network = (n: string) => (n === "eip155:56" || /bsc|bnb/i.test(n) ? "BNB Smart Chain" : n);
 
-/** An ask finished this long ago still opens with the drawer; older ones give way to a fresh question. */
-const KEEP_OPEN_MS = 15 * 60_000;
+/*
+  The free read of a wallet before paying (lib/hire/precheck), kept for two
+  minutes per wallet so typing and reopening do not ask the chain again. The
+  route allows ten reads a minute from one visitor.
+*/
+const LOOKS = new Map<string, { at: number; check: WalletCheck }>();
+const LOOK_MS = 120_000;
 
 function Can({ items, no = false }: { items: string[]; no?: boolean }) {
   return (
@@ -209,6 +217,17 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
   const escrowPrice = budget !== null ? `${formatUnits(budget, 18)} $U` : null;
   const escrowUsd = budget !== null ? dollars(Number(formatUnits(budget, 18))) : null;
 
+  /*
+    The ask on screen, and the way to pay the button named. A button that
+    says "Hire for $0.01 a job" opens a fresh question on that way, not the
+    last answer (R1b rank 5, all nine reviewers: it reopened an earlier
+    $0.05 answer, and "Ask again" then picked the $0.05 way). The last answer
+    stays a link away on the form; only an ask under way, or one that ended
+    unread, opens by itself.
+  */
+  const [view, setView] = useState<string | null>(null);
+  const named = useRef<"escrow" | "call" | null>(null);
+
   // The address decides: #call opens the flow, #sponsored the free call we pay for, #try the agent's own free answer.
   const tryable = Boolean(offer.escrow?.outside?.tryable || offer.escrow?.tryable);
   useEffect(() => {
@@ -217,9 +236,11 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
       if (openOn ? h === openOn : h === "#call" || h === "#hire" || h === "#escrow" || h === "#answer") {
         setOpen(true);
         setStep("ask");
+        setView(null);
         // The option the link named, which is the price the button showed; #call and #hire open on the lead.
-        if (h === "#answer" && offer.x402) setMode("call");
-        else if (h === "#escrow" && offer.escrow) setMode("escrow");
+        const way: "escrow" | "call" = h === "#answer" && offer.x402 ? "call" : h === "#escrow" && offer.escrow ? "escrow" : offer.escrow ? "escrow" : "call";
+        named.current = way;
+        setMode(way);
       } else if (!openOn && h === "#sponsored" && offer.sponsored) {
         setOpen(true);
         setStep("free");
@@ -239,12 +260,9 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
     return () => window.removeEventListener("hashchange", read);
   }, [offer.sponsored, offer.x402, offer.escrow, openOn, tryable]);
 
-  /*
-    The ask on screen. Reopening finds the last one to this agent while it is
-    under way, unread, or finished a moment ago; "Ask again" sets it aside.
-  */
-  const [view, setView] = useState<string | null>(null);
+  // Reopening finds the last ask to this agent while it is under way or unread; "Ask again" sets it aside.
   const shown = asks.useAsk(view);
+  const list = asks.useAsks();
   const prefilled = useRef(new Set<string>());
   useEffect(() => {
     if (!open || view) return;
@@ -259,8 +277,7 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
       return;
     }
     const live = last.status === "paying" || last.status === "working";
-    const recent = last.endedAt !== null && Date.now() - last.endedAt < KEEP_OPEN_MS;
-    if (live || !last.seen || recent) setView(last.id);
+    if (live || !last.seen) setView(last.id);
   }, [open, view, offer.tokenId]);
   useEffect(() => {
     if (!open || !view) return;
@@ -283,8 +300,10 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
       asks.setAside(shown.id);
       prefilled.current.add(shown.id);
       setValues((v) => ({ ...v, ...shown.inputs }));
-      if (shown.rail === "escrow" && offer.escrow) setMode("escrow");
-      else if (shown.rail === "call" && offer.x402) setMode("call");
+      // The way the button named, ahead of the way the last ask was paid.
+      const way = named.current ?? shown.rail;
+      if (way === "escrow" && offer.escrow) setMode("escrow");
+      else if (way === "call" && offer.x402) setMode("call");
     }
     setView(null);
     setStep("ask");
@@ -349,6 +368,44 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
 
   const asked = askedOf(offer.inputs, sent);
 
+  /*
+    A free look before paying (lib/hire/precheck): where the agent's job is
+    about what one wallet holds, that wallet is read from the chain first, and
+    a wallet with nothing for it to read is said before anything is paid.
+  */
+  const lookAt = open && !view && step === "ask" && !offer.refuse && (viaCall || viaEscrow) && looksAtWallet(offer.category) ? walletOf(offer.inputs, sent)?.toLowerCase() ?? null : null;
+  const [looked, setLooked] = useState<{ wallet: string; check: WalletCheck } | null>(null);
+  useEffect(() => {
+    if (!lookAt) return;
+    const hit = LOOKS.get(lookAt);
+    if (hit && Date.now() - hit.at < LOOK_MS) {
+      setLooked({ wallet: lookAt, check: hit.check });
+      return;
+    }
+    let gone = false;
+    const t = window.setTimeout(() => {
+      void fetch(`/api/v1/diagnose/${lookAt}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { ok?: boolean; data?: WalletCheck } | null) => {
+          // A read that failed says nothing: the person simply pays as before.
+          if (!j?.ok || !j.data) return;
+          LOOKS.set(lookAt, { at: Date.now(), check: j.data });
+          if (!gone) setLooked({ wallet: lookAt, check: j.data });
+        })
+        .catch(() => undefined);
+    }, 500);
+    return () => {
+      gone = true;
+      window.clearTimeout(t);
+    };
+  }, [lookAt]);
+  const look = lookAt && looked?.wallet === lookAt ? preCheck(offer.category, offer.name, looked.check) : null;
+  const nothingThere = look?.tone === "empty";
+  // The same question, answered within the hour: offered again before it is paid for twice.
+  const repeat = !view && inputsReady ? repeatOf(list, offer.tokenId, sent) : null;
+  const lastAsk = list.find((a) => a.agentId === offer.tokenId) ?? null;
+  const lastDone = lastAsk && !repeat && (lastAsk.status === "answered" || lastAsk.status === "failed" || lastAsk.status === "lost") ? lastAsk : null;
+
   const payCall = async () => {
     if (!address || !offer.x402) return;
     if (quote.state === "free") {
@@ -358,13 +415,32 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
       setView(a.id);
       return;
     }
-    if (quote.state !== "price" || !req) return;
-    // A price read more than two minutes ago is read again before anything is signed.
+    if (quote.state !== "price" || !req || !target) return;
+    /*
+      A price read more than two minutes ago is read again before anything is
+      signed, quietly: the first Pay after connecting used to print only "The
+      price was more than two minutes old" (R1b rank 55). Only a price that
+      went up, or one that could not be read, stops to ask.
+    */
+    let use = req;
     if (Date.now() - quote.at > 120_000) {
-      requote();
-      setGate("The price was more than two minutes old, so it was read again. Check it, then press once more.");
-      return;
+      setBusy("Checking the price");
+      setGate(null);
+      const fresh = await quoteCall(target).catch(() => null);
+      setBusy(null);
+      if (!fresh || fresh.kind !== "price" || fresh.unpayable || fresh.req.asset.toLowerCase() !== req.asset.toLowerCase() || fresh.req.amount > req.amount) {
+        requote();
+        setGate(
+          fresh?.kind === "price" && fresh.req.amount > req.amount
+            ? `The price is now ${human(fresh.req.amount)} ${symbolOf(fresh.req)}, up from ${quote.token}. Check it, then press again.`
+            : "The price could not be read again just now, so nothing was signed. Press again in a moment.",
+        );
+        return;
+      }
+      use = fresh.req;
     }
+    const usedToken = `${human(use.amount)} ${symbolOf(use)}`;
+    const approve = use.method === "permit2" && (cw.allowance === null || cw.allowance < use.amount);
     const a = asks.start({
       rail: "call",
       agentId: offer.tokenId,
@@ -372,14 +448,14 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
       category: offer.category,
       asked,
       inputs: sent,
-      price: { main: callMain ?? quote.token, token: quote.token },
+      price: { main: dollars(Number(human(use.amount))), token: usedToken },
       usualMs: offer.usualMs ?? null,
       payer: address,
-      steps: callSteps(offer.name, quote.token, needApprove),
+      steps: callSteps(offer.name, usedToken, approve),
       money: "Nothing has left your wallet yet.",
     });
     setView(a.id);
-    void runCall(a.id, target!, req, address, needApprove, offer.name).then(() => {
+    void runCall(a.id, target, use, address, approve, offer.name).then(() => {
       if (asks.get(a.id)?.status === "answered") track("paid", offer.tokenId);
     });
   };
@@ -582,8 +658,11 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
           : quote.state === "reading"
             ? "Reading the seller's price now"
             : (offer.price.value ?? offer.price.none ?? "No price published");
+    // Before a wallet is known, whether it batches is not known either: the one wording true of every wallet.
     const signs = viaEscrow
-      ? er.batch
+      ? !address
+        ? WAYS.escrow.signs
+        : er.batch
         ? "One confirmation in your wallet; about 0.0001 BNB of gas"
         : "Five transactions, each shown first; about 0.0001 BNB of gas in all"
       : permit2
@@ -610,6 +689,16 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
           ) : null}
         </div>
         <p className="x-hire__what">{offer.task}</p>
+        {lastDone ? (
+          <p className="x-hire__last">
+            {lastDone.status === "answered"
+              ? `Your last answer from ${offer.name}, ${agoText(Date.now() - (lastDone.endedAt ?? lastDone.startedAt))}.`
+              : `Your last ask to ${offer.name}, ${agoText(Date.now() - (lastDone.endedAt ?? lastDone.startedAt))}, got no answer.`}{" "}
+            <button type="button" className="x-linkbtn" onClick={() => setView(lastDone.id)}>
+              {lastDone.status === "answered" ? "Read it" : "See where its money is"}
+            </button>
+          </p>
+        ) : null}
 
         {offer.inputs.length ? (
           <fieldset className="x-hire__inputs">
@@ -658,12 +747,44 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
                     ))}
                   </span>
                 ) : null}
+                {i.kind === "wallet" && !address && available && !filled(i) ? (
+                  <span className="x-hire__sub">
+                    <button type="button" className="x-linkbtn" onClick={doConnect}>
+                      Connect your wallet
+                    </button>{" "}
+                    to fill this in, or paste any wallet address.
+                  </span>
+                ) : null}
                 {i.description ? <span className="x-hire__sub">{i.description}</span> : null}
                 {wrong(i) ? <span className="x-hire__bad">{wrong(i)}</span> : null}
               </label>
             ))}
             {needed.length === 0 && offer.inputs.length > 1 && !offer.blanksOk ? <p className="x-hire__sub">Fill in one of these.</p> : null}
           </fieldset>
+        ) : null}
+
+        {look ? (
+          look.tone === "empty" ? (
+            <p className="k-note k-note--warn x-hire__look" role="status">
+              <span>
+                {look.text} <span className="x-hire__src">Read free from BNB Smart Chain just now.</span>
+              </span>
+            </p>
+          ) : (
+            <p className="x-hire__sub x-hire__look--ok">
+              <Check size={14} strokeWidth={2.5} aria-hidden="true" /> {look.text}
+            </p>
+          )
+        ) : null}
+        {repeat ? (
+          <p className="k-note x-hire__look" role="status">
+            <span>
+              You asked {offer.name} this exact question {agoText(Date.now() - (repeat.endedAt ?? repeat.startedAt))}, and it answered.{" "}
+              <button type="button" className="x-linkbtn" onClick={() => setView(repeat.id)}>
+                Read that answer
+              </button>
+            </span>
+          </p>
         ) : null}
 
         {tryable ? (
@@ -704,26 +825,23 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
               <input type="radio" name={`pay-${offer.tokenId}`} checked={mode === "call"} onChange={() => setMode("call")} />
               <span>
                 <span className="x-hire__mode-t">
-                  {offer.price.value ?? "Its price"} an answer, paid now
+                  {offer.price.value ?? "Its price"} an answer, {WAYS.call.short}
                   {offer.price.exact && offer.price.exact !== offer.price.value ? <span className="x-hire__mode-tok"> {offer.price.exact}</span> : null}
                 </span>
-                <span className="x-hire__mode-d">
-                  {offer.x402!.transferMethod === "permit2"
-                    ? "One approval and one signature for exactly the price. The answer comes back at once."
-                    : "One signature for exactly the price, and no gas. The answer comes back at once."}
-                </span>
+                <span className="x-hire__mode-d">{WAYS.call.how}</span>
               </span>
             </label>
             <label className={mode === "escrow" ? "x-hire__mode x-hire__mode--on" : "x-hire__mode"}>
               <input type="radio" name={`pay-${offer.tokenId}`} checked={mode === "escrow"} onChange={() => setMode("escrow")} />
               <span>
                 <span className="x-hire__mode-t">
-                  {escrowUsd} a job, held in escrow until it delivers
+                  {escrowUsd} a job, {WAYS.escrow.short}
                   <span className="x-hire__mode-tok"> {escrowPrice}</span>
                 </span>
-                <span className="x-hire__mode-d">Held in BNB Chain&apos;s escrow until it delivers, and yours again if it does not.</span>
+                <span className="x-hire__mode-d">{WAYS.escrow.how}</span>
               </span>
             </label>
+            {offer.price.value && escrowUsd && offer.price.value !== escrowUsd ? <p className="x-hire__sub">{WAYS.prices}</p> : null}
           </fieldset>
         ) : null}
 
@@ -877,7 +995,12 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
     const missingOne = needed.find((i) => !filled(i));
     let label: string;
     let act: (() => void) | null = null;
-    if (!inputsReady) {
+    // What is missing is the person's own wallet: the button connects it (R1b rank 37), and the field fills from it.
+    const walletMissing = !address && available && !badOne && (missingOne ? missingOne.kind === "wallet" : offer.inputs.some((i) => i.kind === "wallet") && !offer.inputs.some(filled));
+    if (!inputsReady && walletMissing) {
+      label = "Connect your wallet";
+      act = doConnect;
+    } else if (!inputsReady) {
       label = badOne ? `Check the ${labelOf(badOne).toLowerCase()}` : missingOne ? `Add the ${labelOf(missingOne).toLowerCase()} to continue` : "Fill in one of the fields to continue";
     } else if (!viaCall && !viaEscrow) {
       label = offer.job ? "See the terms" : "Not available to hire";
@@ -905,7 +1028,7 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
       else if (callShort) label = `Add ${callToken?.split(" ").pop()} to ask`;
       else if (!cw.read) label = "Reading your balance…";
       else {
-        label = `Pay ${callMain} and ask`;
+        label = nothingThere ? `Pay ${callMain} anyway` : repeat ? `Pay ${callMain} to ask again` : `Pay ${callMain} and ask`;
         act = () => void payCall();
       }
     } else {
@@ -914,7 +1037,8 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
       else if (er.withBnb && !er.plan) label = er.planError ? "PancakeSwap's price could not be read" : "Reading PancakeSwap's price…";
       else if (gasShort) label = "Add a little BNB for gas";
       else {
-        label = er.withBnb && escrowShort ? `Swap, put ${escrowUsd} in escrow and ask` : `Put ${escrowUsd} in escrow and ask`;
+        const then = nothingThere ? "anyway" : repeat ? "to ask again" : "and ask";
+        label = er.withBnb && escrowShort ? `Swap, put ${escrowUsd} in escrow ${then}` : `Put ${escrowUsd} in escrow ${then}`;
         act = () => void payEscrow();
       }
     }

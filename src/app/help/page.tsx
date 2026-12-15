@@ -9,6 +9,7 @@ import PageHead from "@/components/k/PageHead";
 import NeedHelp from "@/components/x/NeedHelp";
 import { PAYABLE_ASSETS } from "@/lib/x402/pay";
 import { SUPPORT } from "@/lib/site";
+import { WAYS as PAY_WAYS } from "@/lib/hire/ways";
 
 export const metadata: Metadata = {
   title: "Help | MANDATE",
@@ -197,7 +198,7 @@ export default function HelpPage() {
               </div>
               <div>
                 <dt>An escrowed job</dt>
-                <dd>Five transactions that put exactly the budget in the ERC-8183 escrow, not with us.</dd>
+                <dd>Exactly the price, put in BNB Chain&apos;s ERC-8183 escrow, not with us: {PAY_WAYS.escrow.confirms}.</dd>
               </div>
             </dl>
             <p className="k-body">We never ask for an unlimited approval, and nothing here can move anything you did not sign for.</p>

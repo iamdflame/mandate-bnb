@@ -69,6 +69,12 @@
 .x-hire__h { margin: 0; font: 600 1.25rem/1.2 var(--f-display); letter-spacing: -0.02em; color: var(--c-text); }
 .x-hire__lede, .x-hire__sub { margin: 0; color: var(--c-text-2); font-size: 0.9375rem; }
 .x-hire__sub { font-size: 0.8125rem; color: var(--c-text-3); }
+/* The last answer a link away, and the free look before paying (components/x/HireDrawer, 15 Dec). */
+.x-hire__last { margin: 0; font-size: 0.875rem; color: var(--c-text-2); }
+.x-hire__look { margin: 0; padding: 12px 14px; font-size: 0.875rem; }
+.x-hire__look--ok { display: flex; align-items: center; gap: 6px; color: var(--c-text-2); }
+.x-hire__look--ok svg { flex: none; color: var(--c-accent-hi); }
+.x-hire__src { display: block; margin-top: 4px; font-size: 0.75rem; opacity: 0.8; }
 .x-hire__modes { display: flex; flex-direction: column; gap: 8px; }
 .x-hire__mode-t { color: var(--c-text); font-weight: 600; }
 .x-hire__mode-tok { font-weight: 500; font-size: 0.8125rem; color: var(--c-text-3); }

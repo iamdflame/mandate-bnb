@@ -53,6 +53,19 @@ export async function POST(request: Request) {
   const r = await recordFunded(BigInt(jobId), tx as Hash, subject, tokenId ? { tokenId, inputs } : null).catch((e: Error) => ({ refused: `The chain could not be read: ${e.message.split("\n")[0].slice(0, 120)}`, status: 503 }));
   if ("refused" in r) return fail(r.status, r.refused, CHAIN_ID, g.headers);
   // Recorded jobs are always delivered, open or not: a buyer who funded one is owed the work.
-  if (r.job.status === "FUNDED") after(() => deliver(jobId).then(() => undefined, () => undefined));
+  /*
+    A delivery that fails here is left to the scheduled pass, which tries it
+    again; it is no longer dropped without a word (15 Dec): the reason goes to
+    the server log, where the hourly check and a person can see it.
+  */
+  if (r.job.status === "FUNDED")
+    after(() =>
+      deliver(jobId).then(
+        (said) => {
+          if (!/^(submitted|already|another slice|seller told|seller submitted|seller completed|the seller watches)/.test(said)) console.error(`escrow job ${jobId}: not delivered at once (${said}); the scheduled pass tries again`);
+        },
+        (e: Error) => console.error(`escrow job ${jobId}: delivery failed at once (${e.message.split("\n")[0].slice(0, 200)}); the scheduled pass tries again`),
+      ),
+    );
   return ok({ ...r.job, open: ESCROW_OPEN }, { chainId: CHAIN_ID }, g.headers);
 }

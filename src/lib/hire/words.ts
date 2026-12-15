@@ -84,6 +84,16 @@ export function secondsText(ms: number): string {
   return `${Math.round(s / 60)} min`;
 }
 
+/** How long ago, as a person says it: "just now", "4 min ago", "2 h ago", "3 days ago". */
+export function agoText(ms: number): string {
+  const m = Math.floor(ms / 60_000);
+  if (!Number.isFinite(ms) || m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60);
+  if (h < 48) return `${h} h ago`;
+  return `${Math.floor(h / 24)} days ago`;
+}
+
 /** "usually about 3 s" from an agent's record, or null with none. */
 export function usualText(ms: number | null): string | null {
   if (ms === null || !Number.isFinite(ms) || ms <= 0) return null;

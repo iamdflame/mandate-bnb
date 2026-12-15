@@ -49,6 +49,7 @@ import { fixtureDir } from "@/lib/view/fixtures";
 import { viewAgent } from "@/lib/view/market";
 import { referenceDescriptionFor } from "@/lib/house";
 import { hireWords, optionWords, payOptions, workView } from "@/lib/view/agent";
+import { WAYS } from "@/lib/hire/ways";
 import RevealAfter from "@/components/k/RevealAfter";
 
 export const revalidate = 300;
@@ -216,7 +217,14 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
   // The price Hire charges is the leading rail's: an escrowed job's $U budget when it takes one.
   const lead = primaryRail(verdict);
   const leadPrice = priceParts(l, lead);
-  const useLabel = hireWords(leadOpt);
+  /*
+    Guard-1 and Yield-1 do two different things, and the page offered one:
+    its headline said it repays your debt while the button bought a report,
+    and the leash that does the repaying sat far down the side panel (R1b
+    rank 25). Each is now a button named for what it buys.
+  */
+  const acts = slug === "guard-1" ? "Let it repay for you" : slug === "yield-1" ? "Let it earn for you" : null;
+  const useLabel = acts && leadOpt?.price ? `Get a report, ${leadOpt.price}` : hireWords(leadOpt);
   const useHref = leadOpt?.hash ?? "#call";
   const token = l.quote ? assetSymbol(l.quote.asset) : null;
   const checkedAt = l.probe?.at ?? null;
@@ -373,7 +381,11 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
                   {useLabel}
                 </a>
               ) : null}
-              {verdict.ok && (sponsor || freeAnswer) ? (
+              {acts ? (
+                <Link href={`/leash?agent=${slug}`} className="k-btn k-btn--lg">
+                  {acts}
+                </Link>
+              ) : verdict.ok && (sponsor || freeAnswer) ? (
                 <a href={sponsor ? "#sponsored" : "#try"} className="k-btn k-btn--lg">
                   <Gift size={17} aria-hidden="true" /> Try it free
                 </a>
@@ -385,6 +397,11 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
               {verdict.ok && otherOpt?.hash ? (
                 <a href={otherOpt.hash} className="k-link">
                   Or {optionWords(otherOpt)}
+                </a>
+              ) : null}
+              {acts && verdict.ok && (sponsor || freeAnswer) ? (
+                <a href={sponsor ? "#sponsored" : "#try"} className="k-link">
+                  <Gift size={15} aria-hidden="true" /> Try it free
                 </a>
               ) : null}
               {l.category && (freeKind === "house" || freeKind === "sdk") ? (
@@ -930,7 +947,7 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
                     <>
                       <ol className="mk-how">
                         <li>
-                          <strong>You fund an escrowed job</strong> for exactly {escrowPrice}. Five transactions from your wallet, or one confirmation where your wallet batches them; the $U sits in the ERC-8183 contract, not with {l.name} or with us.
+                          <strong>You fund an escrowed job</strong> for exactly {escrowPrice}: {WAYS.escrow.confirms}. The $U sits in the ERC-8183 contract, not with {l.name} or with us.
                         </li>
                         <li>
                           <strong>{l.name} delivers on chain</strong>
@@ -943,7 +960,11 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
                           <strong>It is paid seven days after it delivers.</strong> Until then you can dispute it, and the escrow's own reviewers decide; you can also rate it on chain.
                         </li>
                       </ol>
-                      {perCall ? <p className="k-small">Or pay per answer instead: one signature for {pp.value ?? "the price"}, answered at once.</p> : null}
+                      {perCall ? (
+                        <p className="k-small">
+                          Or pay per answer instead: one signature for {pp.value ?? "the price"}, answered at once. {WAYS.prices}
+                        </p>
+                      ) : null}
                       {slug ? (
                         <p className="k-small">
                           From your own agent: BNB&apos;s agent SDK hires it at{" "}
@@ -981,9 +1002,9 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
                 </Link>
               </>
             )}
-            {slug === "yield-1" || slug === "guard-1" ? (
+            {acts ? (
               <Link href={`/leash?agent=${slug}`} className="k-btn k-btn--block">
-                Put it on a leash on your own wallet
+                {acts}, on a leash on your own wallet
               </Link>
             ) : null}
             {l.category === "health-factor" ? (

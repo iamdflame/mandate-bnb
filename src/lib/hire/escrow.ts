@@ -45,7 +45,12 @@ export interface EscrowOffer {
 /** Gas for all five steps with room to spare: they used 0.0000376 BNB at 0.05 gwei on job 56802. */
 export const GAS_FOR_FIVE = 100_000_000_000_000n;
 
-export const CALLS = ["Open the job", "Bind it to the policy", "Set the budget", "Approve exactly the budget", "Fund the escrow"] as const;
+/*
+  The five contract calls, in words a buyer reads under "Details" (R1b rank 43:
+  "Bind it to the policy" meant nothing to anyone). Shown folded; one wallet
+  confirmation covers all five where the wallet batches.
+*/
+export const CALLS = ["Open the job", "Put it under the escrow's rules (paid out after the dispute window)", "Set its price", "Allow the escrow to take exactly that price", "Move the money into escrow"] as const;
 
 /** An outside agent's live quote: who to name, what to fund, the description it signed, and until when it stands. */
 export interface LiveQuote {
