@@ -822,7 +822,7 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
           <fieldset className="x-hire__modes">
             <legend className="x-hire__h x-hire__h--sm">How you pay</legend>
             <label className={mode === "call" ? "x-hire__mode x-hire__mode--on" : "x-hire__mode"}>
-              <input type="radio" name={`pay-${offer.tokenId}`} checked={mode === "call"} onChange={() => setMode("call")} />
+              <input type="radio" name={`pay-${offer.tokenId}`} value="call" checked={mode === "call"} onChange={() => setMode("call")} />
               <span>
                 <span className="x-hire__mode-t">
                   {offer.price.value ?? "Its price"} an answer, {WAYS.call.short}
@@ -832,7 +832,7 @@ export default function HireDrawer({ offer, openOn, onDone, subject }: { offer: 
               </span>
             </label>
             <label className={mode === "escrow" ? "x-hire__mode x-hire__mode--on" : "x-hire__mode"}>
-              <input type="radio" name={`pay-${offer.tokenId}`} checked={mode === "escrow"} onChange={() => setMode("escrow")} />
+              <input type="radio" name={`pay-${offer.tokenId}`} value="escrow" checked={mode === "escrow"} onChange={() => setMode("escrow")} />
               <span>
                 <span className="x-hire__mode-t">
                   {escrowUsd} a job, {WAYS.escrow.short}

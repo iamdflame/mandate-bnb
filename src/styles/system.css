@@ -25,6 +25,9 @@ body {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
+/* Pause motion (the footer, the desk): characters take the still pose reduced motion shows, and every other loop ends its cycle and stops, each within five seconds (WCAG 2.2.2). Loading marks keep turning. */
+:root[data-motion="off"] .mc *, :root[data-motion="off"] .k-char > svg { animation: none !important; }
+:root[data-motion="off"] :not([class*="spin"]):not([class*="skel"]), :root[data-motion="off"] ::before, :root[data-motion="off"] ::after { animation-iteration-count: 1 !important; }
 ::selection { background: rgba(19, 185, 138, 0.34); color: #fff; }
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--c-accent-hi);
@@ -108,7 +111,8 @@ body::after {
 .k-btn--primary:hover { background: linear-gradient(180deg, #24d6a3 0%, #15ba8c 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 14px 34px -10px rgba(19, 185, 138, 0.8); }
 .k-btn--ghost { background: transparent; box-shadow: none; color: var(--c-text-2); }
 .k-btn--ghost:hover { background: rgba(255, 255, 255, 0.06); color: var(--c-text); }
-.k-btn--danger { color: #fff; background: linear-gradient(180deg, #f7566b, #e23a52); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 10px 26px -10px rgba(246, 70, 93, 0.7); }
+/* White on this red is 4.9:1 at the top and 6.2:1 at the bottom; the lighter brand red (#f6465d) gave 3.2:1 (R1b rank 50). */
+.k-btn--danger { color: #fff; background: linear-gradient(180deg, #d1334a, #b8283e); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 10px 26px -10px rgba(246, 70, 93, 0.7); }
 .k-btn--sm { --h: 38px; padding: 0 14px; border-radius: 10px; font-size: 0.875rem; gap: 8px; }
 .k-btn--lg { --h: 56px; padding: 0 28px; border-radius: 14px; font-size: 1rem; }
 /* A full-width button wraps a long label instead of running past its edges ("Hire both free, for 0.02 test $U, in one confirmation" on a phone). */
@@ -187,7 +191,7 @@ body::after {
   box-shadow: inset 0 0 0 1px var(--k-hair-strong), inset 0 2px 6px rgba(0, 0, 0, 0.35);
   transition: box-shadow var(--k-d-ui);
 }
-.k-field:focus-within { box-shadow: inset 0 0 0 1px var(--c-accent-line), 0 0 0 4px rgba(19, 185, 138, 0.14), inset 0 2px 6px rgba(0, 0, 0, 0.35); }
+.k-field:focus-within { box-shadow: inset 0 0 0 1px var(--c-accent-line), 0 0 0 2px var(--c-accent-hi), inset 0 2px 6px rgba(0, 0, 0, 0.35); }
 .k-field input { flex: 1; min-width: 0; height: 44px; border: 0; outline: 0; background: transparent; color: var(--c-text); font: 400 1.0625rem/1 var(--f-sans); }
 .k-field input::placeholder { color: var(--c-text-3); }
 .k-field input:focus-visible { outline: 0; }

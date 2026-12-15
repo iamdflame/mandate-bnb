@@ -104,10 +104,15 @@ export default function Navbar() {
         </nav>
 
         <div className="k-nav__right">
-          <button type="button" className="k-nav__search" onClick={search} aria-label="Search agents and pages">
+          {/* Named by its word; the shortcut is a property, not part of the name (WCAG 2.5.3). */}
+          <button type="button" className="k-nav__search" onClick={search} aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}>
             <Search size={16} aria-hidden="true" />
-            <span className="k-nav__search-t">Search</span>
-            <kbd className="k-kbd">{mac ? "⌘K" : "Ctrl K"}</kbd>
+            <span className="k-nav__search-t">
+              Search<span className="k-sr"> agents and pages</span>
+            </span>
+            <kbd className="k-kbd" aria-hidden="true">
+              {mac ? "⌘K" : "Ctrl K"}
+            </kbd>
           </button>
           {/* Help, one press from every page (R1b rank 14: the desktop header had none). */}
           <Link href="/help" className="k-nav__help" aria-label="Help" aria-current={path === "/help" ? "page" : undefined}>

@@ -594,7 +594,8 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
                 {conf ? <span className={`mk-conf mk-conf--${conf.verdict}`}>{CONF_WORD[conf.verdict] ?? conf.verdict}</span> : <span className="mk-conf">Not tested yet</span>}
               </div>
               {conf && conf.checks.length ? (
-                <div className="k-table-wrap">
+                // A region that scrolls sideways on a phone takes focus, so a keyboard can scroll it (axe, 15 Dec).
+                <div className="k-table-wrap" tabIndex={0} role="region" aria-labelledby="h-conf">
                   <table className="k-table">
                     <thead>
                       <tr>

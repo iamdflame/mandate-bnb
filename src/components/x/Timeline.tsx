@@ -48,7 +48,8 @@ export default function Timeline({ events, detail = false, start = 0 }: { events
               <Agent job={e.category} seed={e.tokenId ?? e.actor} size={36} state={EVENT_POSE[e.kind]} omit={["leash"]} slot={`tl${start + i}`} />
             </span>
             <span className="ac-tape__main">
-              {e.tokenId ? (
+              {/* A link only where the row is not itself a control: inside a summary it was a control within a control (axe nested-interactive, 228 on /activity). */}
+              {e.tokenId && !detail ? (
                 <Link href={`/agents/${e.tokenId}`} className="ac-tape__who">
                   {e.actor}
                 </Link>
@@ -75,6 +76,16 @@ export default function Timeline({ events, detail = false, start = 0 }: { events
             <details>
               <summary className="ac-tape__row">{row}</summary>
               <dl className="ac-tape__more">
+                {e.tokenId ? (
+                  <div>
+                    <dt>Agent</dt>
+                    <dd>
+                      <Link className="k-link" href={`/agents/${e.tokenId}`}>
+                        {e.actor}, its page
+                      </Link>
+                    </dd>
+                  </div>
+                ) : null}
                 <div>
                   <dt>Type</dt>
                   <dd>{KIND_WORD[e.kind]}</dd>

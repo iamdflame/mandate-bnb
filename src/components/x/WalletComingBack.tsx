@@ -42,9 +42,4 @@ export function WalletWaiting() {
   );
 }
 
-/**
- * Run in the page's head, before paint: marks a returning wallet on <html>
- * and puts its short address where the stand-in can show it. Reads the same
- * key lib/identity/browser keeps (cleared on disconnect).
- */
-export const WALLET_BACK_SCRIPT = `try{var w=localStorage.getItem("mandate:last-wallet");if(w&&/^0x[0-9a-fA-F]{40}$/.test(w)){var d=document.documentElement;d.dataset.walletBack="1";d.style.setProperty("--k-wallet-back",JSON.stringify(w.slice(0,6)+"\\u2026"+w.slice(-4)))}}catch(e){}`;
+

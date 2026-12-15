@@ -66,12 +66,12 @@ export default function BuildPrompt() {
           <fieldset className="bd-f bd-f--set">
             <legend>Network</legend>
             <label className="bd-radio">
-              <input type="radio" name="network" checked={network === "mainnet"} onChange={() => setNetwork("mainnet")} />
+              <input type="radio" name="network" value="mainnet" checked={network === "mainnet"} onChange={() => setNetwork("mainnet")} />
               <span className="bd-radio__t">Mainnet</span>
               <span className="bd-radio__d">MANDATE checks all six for you</span>
             </label>
             <label className="bd-radio">
-              <input type="radio" name="network" checked={network === "testnet"} onChange={() => setNetwork("testnet")} />
+              <input type="radio" name="network" value="testnet" checked={network === "testnet"} onChange={() => setNetwork("testnet")} />
               <span className="bd-radio__t">Testnet</span>
               <span className="bd-radio__d">Free test tokens, you check it yourself</span>
             </label>

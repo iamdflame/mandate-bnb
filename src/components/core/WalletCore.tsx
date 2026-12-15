@@ -927,6 +927,8 @@ const ROW = 32;
  */
 function TurnGrid({ events, core, upTo }: { events: CoreEvent[]; core: CoreAgent[]; upTo: number | null }) {
   const mask = useMask();
+  // A tapped cell says its turn under the grid: a phone has no hover (R1b rank 57).
+  const [picked, setPicked] = useState<{ name: string; e: CoreEvent } | null>(null);
   const rows = core
     .filter((a) => a.kind !== "hire")
     .map((a) => ({ a, list: events.filter((e) => e.ref === a.ref && (upTo === null || e.t <= upTo)).slice(-ROW) }));
@@ -963,12 +965,21 @@ function TurnGrid({ events, core, upTo }: { events: CoreEvent[]; core: CoreAgent
               {a.name}
             </span>
             {list.length ? (
-              <ol className="wc-cells" role="list" style={{ ["--wc-n" as string]: ROW }}>
+              <ol
+                className="wc-cells"
+                role="list"
+                style={{ ["--wc-n" as string]: ROW }}
+                onClick={(ev) => {
+                  const id = (ev.target as HTMLElement).closest<HTMLElement>("li[data-id]")?.dataset.id;
+                  const e = id ? list.find((x) => x.id === id) : undefined;
+                  if (e) setPicked({ name: a.name, e });
+                }}
+              >
                 {Array.from({ length: ROW - list.length }, (_, i) => (
                   <li key={`pad${i}`} data-c="none" aria-hidden="true" />
                 ))}
                 {list.map((e) => (
-                  <li key={e.id} data-c={cellOf(e)} title={`${whenUtc(e.at)}: ${mask(e.text)}`}>
+                  <li key={e.id} data-id={e.id} data-c={cellOf(e)} data-on={picked?.e.id === e.id ? "1" : undefined} title={`${whenUtc(e.at)}: ${mask(e.text)}`}>
                     <span className="wc-sr">
                       {whenUtc(e.at)}: {mask(e.text)}
                     </span>
@@ -981,7 +992,12 @@ function TurnGrid({ events, core, upTo }: { events: CoreEvent[]; core: CoreAgent
           </div>
         ))}
       </div>
-      <p className="wc-src">Oldest left, newest right. Hover a cell for the turn in its own words.</p>
+      {picked ? (
+        <p className="wc-grid__pick" aria-live="polite">
+          <b>{picked.name}</b>, {whenUtc(picked.e.at)}: {mask(picked.e.text)}
+        </p>
+      ) : null}
+      <p className="wc-src">Oldest left, newest right. Tap or hover a cell for the turn in its own words.</p>
     </section>
   );
 }

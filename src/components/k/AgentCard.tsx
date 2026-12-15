@@ -59,9 +59,12 @@ export default function AgentCard({ a, i = 0, slot = "card" }: { a: CardIn; i?: 
           <span className="k-agent__job">{a.jobLabel}</span>
           {a.ours ? <span className="k-tag k-tag--ours">Ours</span> : null}
         </span>
-        <Link href={`/agents/${a.tokenId}`} className="k-agent__name k-agent__link">
-          {a.name}
-        </Link>
+        {/* A heading, so a screen reader can move card to card (R1b rank 50). */}
+        <h3 className="k-agent__h">
+          <Link href={`/agents/${a.tokenId}`} className="k-agent__name k-agent__link">
+            {a.name}
+          </Link>
+        </h3>
         {a.what ? <span className="k-agent__what">{a.what}</span> : null}
         <span className="k-agent__facts">
           {/* Dollars large, what one payment buys beside them, the exact token and how it is held beneath. */}
@@ -116,8 +119,10 @@ export default function AgentCard({ a, i = 0, slot = "card" }: { a: CardIn; i?: 
         {a.hireable && lead ? (
           <span className="k-agent__acts">
             {/* A secondary action: the page has one primary. It opens the drawer on the option its price names. */}
-            <Link href={lead.href} className="k-btn k-btn--sm" aria-label={lead.price ? `Hire ${a.name} for ${lead.price}${lead.per ? ` ${lead.per}` : ""}` : `Hire ${a.name}`}>
+            {/* The name starts with the words on the button, then says whom (WCAG 2.5.3, label in name): a voice user says what they see. */}
+            <Link href={lead.href} className="k-btn k-btn--sm">
               {lead.kind === "mandate" ? "Hire for a job" : lead.price ? `Hire ${lead.price}` : "Hire"}
+              <span className="k-sr">{`: ${a.name}${lead.price && lead.per ? `, ${lead.per}` : ""}`}</span>
             </Link>
           </span>
         ) : null}

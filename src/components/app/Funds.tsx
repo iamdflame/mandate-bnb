@@ -115,7 +115,7 @@ export function moneyText(v: number): string {
 export default function Funds({ check, now, onRetry, full = false, escrow, watching = false }: { check: Read<WalletCheck>; now: number | null; onRetry: () => void; full?: boolean; escrow?: Read<EscrowItem[]>; watching?: boolean }) {
   if (check.state === "loading") {
     return (
-      <div className="ap-funds" aria-busy="true" aria-label={watching ? "Reading this wallet from the chain" : "Reading your wallet from the chain"}>
+      <div className="ap-funds" role="status" aria-busy="true" aria-label={watching ? "Reading this wallet from the chain" : "Reading your wallet from the chain"}>
         <span className="ap-skel" style={{ height: 64 }} />
         <span className="ap-skel" style={{ height: 64 }} />
         <span className="ap-skel" style={{ height: 64 }} />

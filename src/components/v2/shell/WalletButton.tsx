@@ -143,10 +143,13 @@ export default function WalletButton() {
 
   return (
     <details className="k-wallet" ref={ref} onToggle={(e) => (e.currentTarget.open ? readHires() : undefined)}>
-      <summary className={`k-btn k-btn--sm k-wallet__chip${ready ? "" : " k-wallet__chip--warn"}`} aria-label={`Wallet ${short}${ready ? "" : ", wrong network"}. Open the wallet menu`}>
+      {/* Named by what it shows, with the rest said only to a screen reader (WCAG 2.5.3, label in name). */}
+      <summary className={`k-btn k-btn--sm k-wallet__chip${ready ? "" : " k-wallet__chip--warn"}`}>
         <span className={`k-dot ${ready ? "k-dot--live" : "k-dot--warn"}`} aria-hidden="true" />
+        <span className="k-sr">Wallet </span>
         <span className="k-mono">{short}</span>
-        <span className="k-wallet__bal">{ready ? `${fmtBnb(balanceWei)} BNB` : "wrong network"}</span>
+        <span className="k-wallet__bal">{ready ? ` ${fmtBnb(balanceWei)} BNB` : " wrong network"}</span>
+        <span className="k-sr">. Open the wallet menu</span>
       </summary>
 
       <div className="k-wallet__panel">

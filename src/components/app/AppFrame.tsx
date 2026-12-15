@@ -29,7 +29,7 @@ function writeSidebarCookie(v: string) {
 /** A place's name for whoever is looking: "Needs you" is "Needs its owner" on a wallet being watched. */
 const labelOf = (label: string, watching: boolean) => (watching && label === "Needs you" ? "Needs its owner" : label);
 
-function Sidebar({ collapsed, onToggle, onResize }: { collapsed: boolean; onToggle: () => void; onResize: (w: number) => void }) {
+function Sidebar({ collapsed, onToggle, onResize, width }: { collapsed: boolean; onToggle: () => void; onResize: (w: number) => void; width: number }) {
   const path = usePathname() ?? "/app";
   const here = placeOf(path);
   const data = useAppData();
@@ -90,7 +90,9 @@ function Sidebar({ collapsed, onToggle, onResize }: { collapsed: boolean; onTogg
             {data.agents.slice(0, 8).map((a) => (
               <Link key={a.ref} href={`/app/agents/${encodeURIComponent(a.ref)}`} className="ap-pin">
                 <span className="ap-link__t">{a.name}</span>
-                <span className="ap-pin__state" data-pose={a.pose} aria-label={a.poseWord} />
+                {/* Its state in words as well as colour (R1b rank 50): the dot alone said nothing to a screen reader or to colour-blind eyes. */}
+                <span className="ap-pin__word">{a.poseWord}</span>
+                <span className="ap-pin__state" data-pose={a.pose} aria-hidden="true" />
               </Link>
             ))}
           </div>
@@ -111,7 +113,7 @@ function Sidebar({ collapsed, onToggle, onResize }: { collapsed: boolean; onTogg
         </button>
       </div>
       {!collapsed ? (
-        <button type="button" className="ap-resize" role="separator" aria-orientation="vertical" aria-label="Resize the sidebar" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onKeyDown={onKey} />
+        <button type="button" className="ap-resize" role="separator" aria-orientation="vertical" aria-label="Resize the sidebar" aria-valuemin={SB_MIN} aria-valuemax={SB_MAX} aria-valuenow={width} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onKeyDown={onKey} />
       ) : null}
     </aside>
   );
@@ -127,10 +129,15 @@ function TopBar() {
   return (
     <header className="ap-top">
       <p className="ap-top__title">{labelOf(here?.label ?? "Desk", watching)}</p>
-      <button type="button" className="ap-top__search" onClick={() => window.dispatchEvent(new Event("mandate:search"))} aria-label="Search agents, places and actions">
+      {/* Named by its word, the rest for a screen reader; the shortcut is a property (WCAG 2.5.3). */}
+      <button type="button" className="ap-top__search" onClick={() => window.dispatchEvent(new Event("mandate:search"))} aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}>
         <Search size={16} aria-hidden="true" />
-        <span className="ap-top__search-t">Search</span>
-        <kbd className="k-kbd ap-top__kbd">{mac ? "⌘K" : "Ctrl K"}</kbd>
+        <span className="ap-top__search-t">
+          Search<span className="k-sr"> agents, places and actions</span>
+        </span>
+        <kbd className="k-kbd ap-top__kbd" aria-hidden="true">
+          {mac ? "⌘K" : "Ctrl K"}
+        </kbd>
       </button>
       <button type="button" className="ap-icon-btn" onClick={toggle} aria-pressed={hidden} aria-label={hidden ? "Show values" : "Hide values"} title={hidden ? "Show values" : "Hide values"}>
         {hidden ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
@@ -277,7 +284,7 @@ export default function AppFrame({ initial, collapsed: initialCollapsed, width: 
             <a className="ap-skip" href="#app-main">
               Skip to content
             </a>
-            <Sidebar collapsed={collapsed} onToggle={toggle} onResize={resize} />
+            <Sidebar collapsed={collapsed} onToggle={toggle} onResize={resize} width={width} />
             <div className="ap-body">
               <TopBar />
               <main id="app-main" className="ap-main" tabIndex={-1}>

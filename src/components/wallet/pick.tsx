@@ -96,6 +96,52 @@ function Opener({ done }: { done: (r: { wallet: Wallet } | { error: unknown }) =
   return null;
 }
 
+/**
+ * The kit's dialog opens with focus on Close, its last control, and Tab does
+ * not wrap: a keyboard stayed on Close and never reached a wallet (R1b rank 3,
+ * confirmed 15 Dec by pressing Tab ten times). While the list is open, focus
+ * starts on the first wallet and Tab wraps both ways inside the dialog. The
+ * ring itself is in shell.css (.tw-modal). Returns the cleanup.
+ */
+function keyboardWay(): () => void {
+  const dialog = () => document.querySelector<HTMLElement>(".tw-modal[role='dialog']");
+  const stops = (d: HTMLElement) =>
+    [...d.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, [tabindex]:not([tabindex='-1'])")].filter(
+      (e) => !(e as HTMLButtonElement).disabled && e.getAttribute("aria-hidden") !== "true" && (e.offsetWidth > 0 || e.offsetHeight > 0),
+    );
+  let placed = false;
+  const place = () => {
+    const d = dialog();
+    if (!d || placed) return;
+    const all = stops(d);
+    const first = all.find((e) => !/^close$/i.test((e.getAttribute("aria-label") ?? e.textContent ?? "").trim()));
+    if (!first) return;
+    placed = true;
+    // Only off the Close button the kit put it on: never away from a control the person already chose.
+    const at = document.activeElement as HTMLElement | null;
+    if (!at || at === document.body || /^close$/i.test((at.getAttribute("aria-label") ?? at.textContent ?? "").trim())) first.focus();
+  };
+  const seen = new MutationObserver(place);
+  seen.observe(document.body, { childList: true, subtree: true });
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
+    const d = dialog();
+    if (!d) return;
+    const all = stops(d);
+    if (!all.length) return;
+    const i = all.indexOf(document.activeElement as HTMLElement);
+    const next = e.shiftKey ? (i <= 0 ? all[all.length - 1] : all[i - 1]) : i === -1 || i === all.length - 1 ? all[0] : all[i + 1];
+    e.preventDefault();
+    e.stopPropagation();
+    next!.focus();
+  };
+  document.addEventListener("keydown", onKey, true);
+  return () => {
+    seen.disconnect();
+    document.removeEventListener("keydown", onKey, true);
+  };
+}
+
 function providerOf(wallet: Wallet): EIP1193Provider {
   return EIP1193.toProvider({ wallet, chain: chain(), client: clientOf() }) as unknown as EIP1193Provider;
 }
@@ -110,11 +156,16 @@ export function pick(): Promise<{ provider: EIP1193Provider; walletId: string }>
     host.setAttribute("data-wallet-picker", "");
     document.body.appendChild(host);
     const root = createRoot(host);
+    const unkey = keyboardWay();
+    // The control that opened the list gets focus back when it closes (the kit opens it from code, so nothing else returns it).
+    const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     const done = (r: { wallet: Wallet } | { error: unknown }) => {
+      unkey();
       // Let the modal close before the tree that holds it goes.
       window.setTimeout(() => {
         root.unmount();
         host.remove();
+        if (opener?.isConnected && (document.activeElement === document.body || !document.activeElement)) opener.focus();
       }, 0);
       if ("wallet" in r) {
         current = r.wallet;

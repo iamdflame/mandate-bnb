@@ -57,7 +57,8 @@
 .ap-pins { display: flex; flex-direction: column; gap: 2px; padding: 0 10px; min-height: 0; overflow: auto; }
 .ap-pin { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 10px; border-radius: 10px; color: var(--c-text-2); font-size: 0.875rem; text-decoration: none; }
 .ap-pin:hover { background: rgba(236, 238, 237, 0.05); color: var(--c-text); }
-.ap-pin__state { margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--sg-8); flex: none; }
+.ap-pin__word { margin-left: auto; color: var(--c-text-3); font-size: 0.75rem; white-space: nowrap; }
+.ap-pin__state { width: 7px; height: 7px; border-radius: 50%; background: var(--sg-8); flex: none; }
 .ap-pin__state[data-pose="on-duty"] { background: var(--c-accent); }
 .ap-pin__state[data-pose="alarmed"], .ap-pin__state[data-pose="needs-you"] { background: var(--c-warn); }
 .ap-pin__state[data-pose="failed"] { background: var(--c-err); }
@@ -112,7 +113,7 @@
 .ap-watch { display: flex; gap: 8px; }
 .ap-watch input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; font: 400 0.875rem/1 var(--f-mono); color: var(--c-text); background: var(--sg-1); box-shadow: inset 0 0 0 1px var(--k-hair-strong); }
 .ap-watch input::placeholder { font-family: var(--f-sans); color: var(--c-text-3); }
-.ap-watch input:focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--c-accent-line), 0 0 0 3px var(--c-accent-soft); }
+.ap-watch input:focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--c-accent-line), 0 0 0 2px var(--c-accent-hi); }
 
 /* content */
 .ap-main { width: 100%; max-width: 1240px; margin: 0 auto; padding: clamp(20px, 3vw, 36px) clamp(16px, 3vw, 40px) 96px; outline: none; }
@@ -137,7 +138,9 @@
   .ap-frame, .ap-frame[data-collapsed="1"] { grid-template-columns: minmax(0, 1fr); background: none; }
   .ap-side { display: none; }
   .ap-top { --ap-top: 56px; padding: 0 14px; }
-  .ap-top__search-t, .ap-top__kbd, .ap-top__hire-t { display: none; }
+  .ap-top__kbd { display: none; }
+  /* Off the screen but still the buttons' names (clipped, not display: none). */
+  .ap-top__search-t, .ap-top__hire-t { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .ap-main { padding: 18px 16px 128px; }
   .ap-phonebar { position: fixed; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: 64px; padding: 6px; border-radius: 22px; background: #171918; -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); box-shadow: 0 0 0 1px var(--k-hair-strong), 0 18px 40px -12px rgba(0, 0, 0, 0.7); }
   /* What scrolls under the floating bar fades out above it instead of showing through beside it. */

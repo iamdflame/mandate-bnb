@@ -722,14 +722,15 @@ export default function LeashWizard({
       <div className="ac-limits">
         {(
           [
-            { k: "budget", head: "Budget", unit: "USDT", value: budget, set: setBudget, mode: "decimal" },
-            { k: "daily", head: "At most", unit: "USDT a day", value: daily, set: setDaily, mode: "decimal" },
-            { k: "days", head: "For", unit: "days", value: days, set: setDays, mode: "numeric" },
+            { k: "budget", head: "Budget", unit: "USDT", name: "Budget, in USDT", value: budget, set: setBudget, mode: "decimal" },
+            { k: "daily", head: "At most", unit: "USDT a day", name: "At most, in USDT a day", value: daily, set: setDaily, mode: "decimal" },
+            { k: "days", head: "For", unit: "days", name: "For how many days", value: days, set: setDays, mode: "numeric" },
           ] as const
         ).map((f) => (
           <label key={f.k} className="ac-in ac-in--l" data-bad={limit?.field === f.k ? "1" : undefined}>
             <span className="ac-in__k">{f.head}</span>
-            <input value={f.value} onChange={(e) => f.set(e.target.value)} inputMode={f.mode} aria-invalid={limit?.field === f.k ? true : undefined} aria-describedby={limit?.field === f.k ? "ac-limit-err" : undefined} />
+            {/* Its own name: inside the label, the name would carry the typed value too ("Budget 5 USDT"). */}
+            <input value={f.value} onChange={(e) => f.set(e.target.value)} inputMode={f.mode} aria-label={f.name} aria-invalid={limit?.field === f.k ? true : undefined} aria-describedby={limit?.field === f.k ? "ac-limit-err" : undefined} />
             <span>{f.unit}</span>
           </label>
         ))}

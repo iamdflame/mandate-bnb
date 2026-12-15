@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Check, Copy, ExternalLink, Loader2, RotateCcw, X } from "lucide-react";
 import AnswerView from "@/components/k/AnswerView";
@@ -157,6 +157,13 @@ export default function AskView({
   const slow = ask.status === "working" && ask.usualMs && ask.workAt && now - ask.workAt > Math.max(2 * ask.usualMs, 20_000);
   const answered = ask.status === "answered";
   const took = ask.workAt && ask.endedAt ? ask.endedAt - ask.workAt : null;
+  // The answer arriving takes focus, so a screen reader or keyboard lands on it, not on a button that has gone (R1b rank 50). Only on arrival, never when an answered ask is reopened.
+  const answerRef = useRef<HTMLElement>(null);
+  const wasLive = useRef(live);
+  useEffect(() => {
+    if (answered && wasLive.current) answerRef.current?.focus();
+    wasLive.current = live;
+  }, [answered, live]);
 
   const copy = async () => {
     const text = typeof ask.answer === "string" ? ask.answer : JSON.stringify(ask.answer, null, 2);
@@ -176,7 +183,7 @@ export default function AskView({
       </p>
 
       {answered ? (
-        <section className="k-ask__answer" aria-label={`${ask.agentName}'s answer`}>
+        <section ref={answerRef} tabIndex={-1} className="k-ask__answer" aria-label={`${ask.agentName}'s answer`}>
           {ask.asked ? (
             <p className="k-ask__asked">
               <span>You asked</span> {ask.asked}

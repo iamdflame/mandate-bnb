@@ -33,6 +33,8 @@ export function TxLink({ tx, label }: { tx: string; label?: string }) {
     <a className="ap-tx" href={txUrl(tx)} target="_blank" rel="noreferrer">
       {/* A hash is set in mono; a word is not. */}
       {label ? <span>{label}</span> : <span className="k-mono">{shortHex(tx)}</span>}
+      {/* Said to a screen reader, which hears only a short hash otherwise (R1b rank 13). */}
+      <span className="k-sr">{label ? " on BscScan, opens in a new tab" : ", a transaction on BscScan, opens in a new tab"}</span>
       <ExternalLink size={12} aria-hidden="true" />
     </a>
   );

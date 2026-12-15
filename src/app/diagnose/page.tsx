@@ -180,7 +180,7 @@ export default async function DiagnosePage({
                     type="text"
                     name="q"
                     defaultValue={q}
-                    placeholder="0x… wallet, or a position number like 1857423"
+                    placeholder="0x… wallet or position number"
                     aria-label="Wallet address or PancakeSwap V3 position id"
                     aria-invalid={problem ? true : undefined}
                     aria-describedby={problem ? "ac-dx-err" : undefined}
@@ -210,7 +210,7 @@ export default async function DiagnosePage({
             </div>
 
             {/* What a check looks for, and the job that fixes each */}
-            <ul className="ac-looks" aria-label="What we look for">
+            <ul className="ac-looks" aria-label="What we look for" tabIndex={0}>
               {LOOKS.map((l, i) => (
                 <li key={l.job} className="ac-look" data-job={l.job} style={{ ["--i" as string]: i }}>
                   <span className="ac-look__art" aria-hidden="true">

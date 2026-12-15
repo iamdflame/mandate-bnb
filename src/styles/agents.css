@@ -25,6 +25,7 @@
 .k-agent__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .k-agent__job { font-size: 0.75rem; font-weight: 600; color: var(--job, var(--c-text-3)); letter-spacing: 0.01em; }
 .k-agent__name { font: 600 1.0625rem/1.25 var(--f-display); letter-spacing: -0.015em; color: var(--c-text); overflow-wrap: anywhere; }
+.k-agent__h { margin: 0; font: inherit; }
 /* The name's link covers the card; the actions sit above that cover, so each opens what it says. */
 .k-agent__link { text-decoration: none; }
 .k-agent__link::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }

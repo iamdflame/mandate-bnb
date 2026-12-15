@@ -39,7 +39,7 @@
 .m-steps [aria-current="step"] { color: var(--c-text); font-weight: 600; }
 .m-step__n { display: none; }
 .m-input { width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-radius: 12px; background: rgba(7, 8, 9, 0.6); color: var(--c-text); font: 400 1rem/1.4 var(--f-sans); box-shadow: inset 0 0 0 1px var(--k-hair-strong); transition: box-shadow var(--k-d-ui); }
-.m-input:focus { outline: 0; box-shadow: inset 0 0 0 1px var(--c-accent-line), 0 0 0 4px rgba(19, 185, 138, 0.14); }
+.m-input:focus { outline: 0; box-shadow: inset 0 0 0 1px var(--c-accent-line), 0 0 0 2px var(--c-accent-hi); }
 .m-input--fig { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 .m-field__hint { margin: 4px 0 0; font-size: 0.8125rem; color: var(--c-text-3); }
 .m-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c-text-3); }

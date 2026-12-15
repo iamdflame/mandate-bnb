@@ -165,7 +165,8 @@
 .wc-acard__h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .wc-acard__name { font: 650 14px/1.2 var(--f-sans); color: var(--wc-c, #fff); text-decoration: none; }
 .wc-acard__name:hover { text-decoration: underline; }
-.wc-acard[data-state="paused"], .wc-acard[data-state="dozing"] { opacity: 0.78; }
+/* A resting agent's card is quieted by its chart, not by fading the whole card: the faded words fell to 3.6:1 (axe, 15 Dec). */
+.wc-acard[data-state="paused"] .wc-spark, .wc-acard[data-state="dozing"] .wc-spark { filter: saturate(0.25); }
 .wc-acard[data-state="needs"] { border-color: rgba(255, 181, 71, 0.35); }
 .wc-spark { width: 100%; height: 64px; display: block; }
 .wc-spark--none { display: grid; place-items: center; height: 64px; font-size: 11.5px; color: var(--wc-dim); border: 1px dashed var(--wc-line-2); border-radius: 10px; }
@@ -191,7 +192,10 @@
 .wc-rowset__n { font: 650 11.5px/1 var(--f-sans); }
 .wc-rowset__none { font-size: 11px; }
 .wc-cells { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--wc-n, 32), 1fr); gap: 2px; }
-.wc-cells li { height: 14px; border-radius: 2px; position: relative; }
+.wc-cells li { height: 14px; border-radius: 2px; position: relative; cursor: pointer; }
+.wc-cells li[data-on] { box-shadow: 0 0 0 1.5px #ffffff; }
+.wc-grid__pick { margin: 0; font-size: 12px; line-height: 1.45; color: var(--wc-text); overflow-wrap: anywhere; }
+.wc-grid__pick b { font-weight: 600; }
 .wc [data-c="look"] { background: #22343a; }
 .wc [data-c="none"] { background: #0b1114; }
 .wc [data-c="act"] { background: var(--wc-seal); box-shadow: 0 0 10px rgba(19, 185, 138, 0.6); }

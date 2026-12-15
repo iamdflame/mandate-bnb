@@ -77,7 +77,9 @@ export default function WalletChip() {
 
   return (
     <details className="ap-chip" ref={ref}>
-      <summary aria-label={demo ? `Watching our demo account, ${address}` : reconnecting ? `Reconnecting ${address}` : away ? `Not connected in this tab, ${address}` : `${KIND_WORD[id.kind]} ${address}`}>
+      {/* Named by what it shows, the state said only to a screen reader (WCAG 2.5.3: the full address in the name did not contain the short one on screen). */}
+      <summary>
+        <span className="k-sr">{demo ? "Watching " : reconnecting ? "Reconnecting " : away ? "Not connected in this tab, " : `${KIND_WORD[id.kind]} `}</span>
         {reconnecting ? (
           <span className="ap-chip__spin" aria-hidden="true" />
         ) : (

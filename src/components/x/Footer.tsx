@@ -3,6 +3,7 @@ import { MARKET_ADDRESS } from "@/lib/chain/market";
 import { SUPPORT } from "@/lib/site";
 import Agent from "@/components/characters/Agent";
 import NetworkBadge from "./NetworkBadge";
+import MotionSwitch from "./MotionSwitch";
 
 /*
   Eighteen links in four columns, from twenty-three (9 Dec). The pages taken
@@ -103,6 +104,7 @@ export default function Footer() {
         </div>
         <div className="k-foot__base">
           <NetworkBadge />
+          <MotionSwitch />
           <nav className="k-foot__legal" aria-label="Legal">
             {LEGAL.map((l) => (
               <Link key={l.href} href={l.href}>
