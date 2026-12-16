@@ -26,9 +26,21 @@ const FIXED: Record<string, string> = {
   "0xc4608ffc7068f95b40ddcdedce8484da9495324d": "Passkey wallet from our passkey-ui run on the performance-pass candidate, 25 Oct (testnet jobs 1652, 1653)",
 };
 
+/*
+  The people behind Mandate: the three signers of the Safe that owns the market
+  contract. A signer's own hire of Guard-1 on 14 Dec was counted as an outside
+  buyer's until 16 Dec. A hire of theirs is real and stays on their own desk,
+  and it is never anybody else's demand.
+*/
+const PEOPLE: Record<string, string> = {
+  "0xf910fc2fd395128a894e9754be56479f05b54121": "Signs for the Safe that owns the market contract",
+  "0x1cd2b147efe092c3bde0b474bce3bd33ae3dbb37": "Signs for the Safe that owns the market contract",
+  "0xa2c681e180448d8d309721607ccef9a5edb9168a": "Signs for the Safe that owns the market contract",
+};
+
 /** Every team wallet, lowercase, with what it is for. */
 export function teamWallets(): Record<string, string> {
-  const out = { ...FIXED };
+  const out = { ...FIXED, ...PEOPLE };
   for (const [slug, r] of Object.entries(referenceRegistrations())) {
     if (r.owner) out[r.owner.toLowerCase()] = `Owner of ${slug}'s ERC-8004 identity (#${r.tokenId})`;
   }
@@ -36,3 +48,6 @@ export function teamWallets(): Record<string, string> {
 }
 
 export const isTeam = (wallet: string | null | undefined): boolean => Boolean(wallet && teamWallets()[wallet.toLowerCase()]);
+
+/** One of the people behind Mandate: never counted as a buyer, and their desk is still their own, hires and all. */
+export const isPerson = (wallet: string | null | undefined): boolean => Boolean(wallet && PEOPLE[wallet.toLowerCase()]);

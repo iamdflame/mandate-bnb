@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { encodeFunctionData } from "viem";
 import { jobsCovered, paidCallHires, type HireRow } from "../market/tracking";
-import { isTeam, teamWallets } from "../team";
+import { isPerson, isTeam, teamWallets } from "../team";
 import { REPUTATION_ABI, REPUTATION_REGISTRY } from "../chain/reputation-abi";
 import type { PaidCallRecord } from "../market/paid-calls";
 
@@ -78,6 +78,17 @@ describe("team wallets", () => {
     expect(isTeam("0x6F29B50ebaF733D980EadfeB3253347d8a12A69C")).toBe(true);
     expect(Object.values(teamWallets()).some((w) => /range-1/.test(w))).toBe(true);
     expect(isTeam("0x1234567890123456789012345678901234567890")).toBe(false);
+  });
+
+  // 16 Dec: a Safe signer's own hire stood on /record as one of "21 buyers, none of them ours".
+  it("never counts a signer of the market's Safe as an outside buyer, and keeps their desk their own", () => {
+    for (const signer of ["0xf910fC2Fd395128a894e9754Be56479f05B54121", "0x1cd2b147efe092c3bde0b474bce3bd33ae3dbb37", "0xa2c681e180448d8d309721607ccef9a5edb9168a"]) {
+      expect(isTeam(signer)).toBe(true);
+      expect(isPerson(signer)).toBe(true);
+    }
+    // The wallets we run tests from are ours and nobody's desk.
+    expect(isPerson("0x54c06cC2623aAA2Dcc38B17fA07aD2e99b363C90")).toBe(false);
+    expect(isPerson("0x1234567890123456789012345678901234567890")).toBe(false);
   });
 });
 

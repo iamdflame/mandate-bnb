@@ -17,7 +17,7 @@ import { CATEGORIES, type Category } from "@/lib/config";
 import { findAgent } from "@/lib/data/agents";
 import { agentsOfOwner } from "@/lib/registry/tail";
 import { getAgentIndex } from "@/lib/data/agents";
-import { isTeam } from "@/lib/team";
+import { isPerson, isTeam } from "@/lib/team";
 import { SITE } from "@/lib/site";
 import { placeAgent, readMarketSets } from "@/lib/rung";
 import { jobsOfClient, type EscrowJob } from "@/lib/escrow/jobs";
@@ -187,6 +187,8 @@ export function jobsCovered(hires: HireRow[]): Record<Category, number> {
 export interface WalletHires {
   wallet: string;
   team: boolean;
+  /** A team wallet that belongs to a person: its hires are theirs to see, and still nobody's outside demand. */
+  person: boolean;
   hires: HireRow[];
   byCategory: Record<Category, number>;
   ratings: RatingRow[];
@@ -210,7 +212,7 @@ export async function hiresOf(wallet: string, unread?: string[]): Promise<Wallet
   ]);
   // An escrowed job's record names the agent by id only; the registry names it, so no row goes out as "Agent #id".
   const hires = [...paidCallHires(calls, wallet), ...escrowHires(escrow), ...jobs].map((h) => (h.agentName || !h.agentId ? h : { ...h, agentName: findAgent(h.agentId)?.name ?? null }));
-  return { wallet: wallet.toLowerCase(), team: isTeam(wallet), hires, byCategory: jobsCovered(hires), ratings };
+  return { wallet: wallet.toLowerCase(), team: isTeam(wallet), person: isPerson(wallet), hires, byCategory: jobsCovered(hires), ratings };
 }
 
 export interface OwnedAgent {

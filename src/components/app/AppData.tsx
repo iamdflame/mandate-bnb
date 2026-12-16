@@ -181,12 +181,12 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       setOwnedChecks((was) => Object.fromEntries(others.map((o) => [o.address, was[o.address] ?? ({ state: "loading" } as const)])));
       for (const o of others) void getJson(`/api/v1/diagnose/${o.address}`, (d) => d as WalletCheck).then((x) => !gone && setOwnedChecks((was) => ({ ...was, [o.address]: x })));
     });
-    // A team wallet's hires are our own tests of hiring (our agents hired by our wallet): never shown as the person's own demand.
-    void getJson(`/api/v1/wallets/${a}/hires`, (d) => d as { hires?: HireIn[]; team?: boolean }).then((r) => {
+    // A wallet we run tests from: its hires are our own tests of hiring, never shown as the person's own demand. A person's own wallet keeps its hires, whoever they are.
+    void getJson(`/api/v1/wallets/${a}/hires`, (d) => d as { hires?: HireIn[]; team?: boolean; person?: boolean }).then((r) => {
       if (gone) return;
       if (r.state !== "ok") return setHires(r);
       const list = r.data.hires ?? [];
-      const team = r.data.team === true;
+      const team = r.data.team === true && r.data.person !== true;
       setTestHires(team ? list.filter((h) => !h.sponsored).length : 0);
       setHires({ state: "ok", at: r.at, data: team ? [] : list });
     });
