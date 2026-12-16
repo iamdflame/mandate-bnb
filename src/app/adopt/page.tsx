@@ -212,7 +212,12 @@ export default async function AdoptPage() {
                   <tr key={k.key}>
                     <td className="k-table__main">
                       {k.key}
-                      <span className="k-src k-mono tr-rec__sub">{k.env}</span>
+                      {/* The market's owner as the chain has it: since the Safe took it, no configured key is the owner (it read PRIVATE_KEY after the move, 16 Dec). */}
+                      {k.key === "Market owner" && ownerIs?.kind === "safe" ? (
+                        <span className="k-src tr-rec__sub">{`A Safe, ${ownerIs.threshold} of its ${ownerIs.signers.length} signers`}</span>
+                      ) : (
+                        <span className="k-src k-mono tr-rec__sub">{k.env}</span>
+                      )}
                     </td>
                     <td>{k.can}</td>
                     <td>{k.cannot}</td>
