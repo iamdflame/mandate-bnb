@@ -199,9 +199,17 @@ export interface SceneState {
   /** our four: where they stand and how they are, for tethers, beams and halos */
   heroes: Hero[];
   hover: string | null;
+  /**
+   * What a light's colour says. "job" (the lab's default): each agent's job.
+   * "state" (the front door): answered lately in the seal's green, the rest
+   * grey, so the lights say what the page's key says (detail review, 16 Dec).
+   */
+  tint?: "job" | "state";
 }
 
 const CALL = "#9dffd9";
+const QUIET = "#9aa6ad";
+const lightOf = (s: Seat, S: SceneState) => (S.tint === "state" ? (s.kind === "recent" ? "#2dd4a4" : QUIET) : s.job ? COLOR[s.job] : QUIET);
 const easeOut = (p: number) => 1 - (1 - p) ** 3;
 
 /** where a call is on its way out (p 0 to 1), from the seal to the seat */
@@ -301,7 +309,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, L: Layout, S: SceneStat
   // the seats: one light per agent
   const gone = (s: Seat) => playing !== null && s.land !== null && !s.ans && playing >= L.closeAt;
   for (const s of L.seats) {
-    const color = s.job ? COLOR[s.job] : "#9aa6ad";
+    const color = lightOf(s, S);
     let b: number;
     if (s.kind === "never") b = 0;
     else if (s.kind === "quiet") b = 0.1;
@@ -348,7 +356,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, L: Layout, S: SceneStat
   ctx.globalCompositeOperation = "lighter";
   for (const s of L.seats) {
     if (s.kind !== "recent") continue;
-    const color = s.job ? COLOR[s.job] : "#9aa6ad";
+    const color = lightOf(s, S);
     let b = freshness(s.lastAns, S.nowS) ?? 0;
     let flash = 0;
     if (live && s.land !== null) {
@@ -372,7 +380,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, L: Layout, S: SceneStat
     const t = playing!;
     for (const s of L.seats) {
       if (s.land === null) continue;
-      const color = s.job ? COLOR[s.job] : "#9aa6ad";
+      const color = lightOf(s, S);
       // the call, on its way out
       const pOut = (t - (s.land - OUT_MS)) / OUT_MS;
       if (pOut >= 0 && pOut <= 1) {

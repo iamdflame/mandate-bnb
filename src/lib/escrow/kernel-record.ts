@@ -17,6 +17,7 @@ import { readJob } from "./jobs";
 import { marketClient } from "@/lib/chain/market";
 import type { KernelRecord } from "@/lib/view/record";
 import { escrowQuoteMap } from "@/lib/data/probes";
+import { warm } from "@/lib/data/snapshots";
 import { providerFor } from "./jobs";
 import { houseSlug } from "@/lib/market/performance";
 import { isTeam } from "@/lib/team";
@@ -127,6 +128,13 @@ const OUR_IDS = ["344119", "344121", "344122", "344123"];
 /** Every seller's record, from one read of the index; kept ten minutes. */
 export async function warmKernelRecords(): Promise<void> {
   if (!pg || (every && Date.now() - every.at < 10 * 60_000)) return;
+  /*
+    The wallet each agent is paid at comes from the escrow quotes, so they are
+    read first. This ran beside the snapshot read (lib/data/live), built its
+    maps from an empty quote map and kept them ten minutes: four agents paid at
+    one wallet each showed that wallet's 16 of 17 jobs as its own (16 Dec).
+  */
+  await warm(["escrow-quotes"]).catch(() => undefined);
   await ensureTables();
   const rows = (await pg`select provider, client, status, expires_at from kernel_jobs where status is not null`) as unknown as KernelRow[];
   // The record counts from the index's first job, not the kernel's: say from when.

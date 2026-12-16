@@ -11,9 +11,9 @@ export function ago(atS: number, nowS: number): string {
 }
 export function until(atS: number, nowS: number): string {
   const s = Math.round(atS - nowS);
-  if (s <= 0 && s > -180) return "due now";
+  if (s <= 0 && s > -600) return "due now";
   if (s <= 0) return `overdue by ${ago(atS, nowS).replace(" ago", "")}`;
-  if (s < 3600) return `in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  if (s < 3600) return `in ${Math.max(1, Math.ceil(s / 60))} min`;
   const h = Math.floor(s / 3600);
   return `in ${h} h ${Math.floor((s % 3600) / 60)} min`;
 }

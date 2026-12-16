@@ -11,7 +11,8 @@
  * visitor pauses motion.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import type { Pulse } from "@/lib/view/pulse";
 import { labElapsed } from "@/lib/lab/useFeed";
 import { drawScene, layoutScene, seatAt, type Layout } from "@/components/lab/core/scene";
@@ -20,7 +21,26 @@ import { ago } from "./time";
 
 const utc = (iso: string) => new Date(iso).toISOString().slice(11, 16);
 
-export default function Field({ pulse, nowS, reduce, names, className }: { pulse: Pulse; nowS: number; reduce: boolean; names?: Record<string, string>; className?: string }) {
+export default function Field({
+  pulse,
+  nowS,
+  reduce,
+  names,
+  className,
+  core,
+  note = true,
+}: {
+  pulse: Pulse;
+  nowS: number;
+  reduce: boolean;
+  names?: Record<string, string>;
+  className?: string;
+  /** What sits in the ring's middle; by default the last round's count. */
+  core?: ReactNode;
+  /** Whether the line saying what the lights are sits under the ring. */
+  note?: boolean;
+}) {
+  const router = useRouter();
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [box, setBox] = useState<{ w: number; h: number; phone: boolean } | null>(null);
@@ -68,7 +88,7 @@ export default function Field({ pulse, nowS, reduce, names, className }: { pulse
     const draw = (t: number) => {
       if (!visible) return;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawScene(ctx, layout, { t, playAt: reduce ? null : playRef.current.at, nowS: nowRef.current, roundStartS, reduce, heroes: [], hover: hoverRef.current });
+      drawScene(ctx, layout, { t, playAt: reduce ? null : playRef.current.at, nowS: nowRef.current, roundStartS, reduce, heroes: [], hover: hoverRef.current, tint: "state" });
     };
     const off = subscribe(draw);
     return () => {
@@ -96,6 +116,13 @@ export default function Field({ pulse, nowS, reduce, names, className }: { pulse
     const s = seatAt(layout, e.clientX - r.left, e.clientY - r.top);
     setHover(s ? { id: s.id, x: s.x, y: s.y } : null);
   };
+  // A light is a way in: tap or click it and that agent's page opens (the jury of 16 Dec asked for it).
+  const onClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (!layout) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const s = seatAt(layout, e.clientX - r.left, e.clientY - r.top);
+    if (s) router.push(`/agents/${s.id}`);
+  };
   const seat = hover && layout ? layout.byId.get(hover.id) : null;
   const round = pulse.round;
 
@@ -104,13 +131,16 @@ export default function Field({ pulse, nowS, reduce, names, className }: { pulse
       <canvas
         ref={canvasRef}
         className="ff__canvas"
-        style={box ? { width: box.w, height: box.h } : undefined}
+        style={box ? { width: box.w, height: box.h, cursor: hover ? "pointer" : undefined } : undefined}
         onPointerMove={onMove}
+        onClick={onClick}
         onPointerLeave={() => setHover(null)}
         role="img"
         aria-label={`Every listed agent as a light, ${pulse.listed} in all. ${round ? `The last round of calls, at ${utc(round.start)} UTC, reached ${round.calls}; ${round.answered} answered.` : "No round of calls on record."}`}
       />
-      {round ? (
+      {core !== undefined ? (
+        <div className="ff__core">{core}</div>
+      ) : round ? (
         <div className="ff__core" aria-hidden="true">
           <span className="ff__n k-num">
             {round.answered}
@@ -120,7 +150,7 @@ export default function Field({ pulse, nowS, reduce, names, className }: { pulse
           <span className="ff__when k-num">{utc(round.start)} UTC</span>
         </div>
       ) : null}
-      {round ? (
+      {round && note ? (
         <p className="ff__note">
           Each light is one listed agent, as bright as its last answer is fresh. The sweep replays our {utc(round.start)} UTC round of calls at its recorded pace.
         </p>
@@ -129,7 +159,7 @@ export default function Field({ pulse, nowS, reduce, names, className }: { pulse
         <span className="ff__tip k-num" style={{ left: hover.x, top: hover.y }}>
           {names?.[seat.id] ?? `#${seat.id}`}
           <small>
-            {seat.lastAns !== null ? `answered ${ago(seat.lastAns, nowS)}` : "has never answered us"}
+            {seat.lastAns !== null ? `answered ${ago(seat.lastAns, nowS)}` : "has never answered us"}. Open its page
           </small>
         </span>
       ) : null}

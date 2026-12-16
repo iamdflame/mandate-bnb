@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { capSpent, censusOf, hfAt, lookOf, rangeWindow, stepWords, tickerLine } from "@/lib/view/front";
+import { capSpent, censusOf, funnelOf, hfAt, lookOf, rangeWindow, stepWords, tickerLine } from "@/lib/view/front";
 import type { PulseCrewIn } from "@/lib/view/pulse";
 
 // The crew rows as production's pulse returned them on 15 Dec 2026, 23:01 UTC.
@@ -112,5 +112,11 @@ describe("the front door's live panel", () => {
     ];
     expect(censusOf(rows)).toEqual({ answered: 2, lastCallAt: new Date(2_000_000).toISOString() });
     expect(censusOf([])).toEqual({ answered: 0, lastCallAt: null });
+  });
+
+  it("narrows the listed agents to the ones that answered in a day and the ones for hire", () => {
+    const readAt = new Date(200_000 * 1000).toISOString();
+    const rows: { 4: number | null }[] = [{ 4: 200_000 - 60 }, { 4: 200_000 - 86_399 }, { 4: 200_000 - 86_400 }, { 4: null }];
+    expect(funnelOf({ readAt, listed: 840, hireable: 28, agents: rows })).toEqual({ listed: 840, inDay: 2, hireable: 28 });
   });
 });

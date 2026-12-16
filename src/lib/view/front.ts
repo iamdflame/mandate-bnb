@@ -120,7 +120,7 @@ export function lookOf(slug: FrontSlug, c: PulseCrewIn | null | undefined): Fron
     if (cap) {
       // Said in the decision, not as a fourth reading: three readings keep every agent's panel the same height.
       out.tone = "held";
-      out.decision = `Out of range, and it did not move: its leash allows ${cap.of} USDT in all and that is spent. Only its owner can raise it.`;
+      out.decision = `Out of range, and it held: its leash allows ${cap.of} USDT in all and that is spent, so it spends nothing more until its owner raises the limit.`;
     }
   }
 
@@ -175,6 +175,20 @@ export function censusOf(rows: { 2: number; 3: number | null }[]): { answered: n
     if (a[3] !== null && a[3] > last) last = a[3];
   }
   return { answered, lastCallAt: last ? new Date(last * 1000).toISOString() : null };
+}
+
+/**
+ * How the listed agents narrow to the ones a person can hire, from one read
+ * of the pulse: listed, answered us inside the last day (the set we call
+ * every five minutes), and ready to hire (answered and priced on a way this
+ * market can settle). The middle figure counts by the time of each agent's
+ * last answer against the read's own moment, so it never drifts with the
+ * page's clock.
+ */
+export function funnelOf(p: { readAt: string; listed: number; hireable: number; agents: { 4: number | null }[] }): { listed: number; inDay: number; hireable: number } {
+  const at = Date.parse(p.readAt) / 1000;
+  const inDay = p.agents.filter((a) => a[4] !== null && at - a[4] < 86_400).length;
+  return { listed: p.listed, inDay, hireable: p.hireable };
 }
 
 /** A look in one short ticker line: what it did, and the figure it read. Null when there is nothing to say. */

@@ -16,7 +16,7 @@ export default function Lens({ id = "lens" }: { id?: string }) {
       </label>
       <div className="fz__field">
         <Wallet size={18} aria-hidden="true" className="fz__icon" />
-        <input id={`${id}-q`} name="q" type="text" placeholder="Paste a wallet address" autoComplete="off" spellCheck={false} />
+        <input id={`${id}-q`} name="q" type="text" placeholder="Paste an address" autoComplete="off" spellCheck={false} />
         <button type="submit" className="k-btn k-btn--primary">
           Check it free
           <ArrowRight className="k-btn__go" size={16} aria-hidden="true" />

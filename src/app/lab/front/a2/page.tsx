@@ -1,0 +1,68 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import AppShell from "@/components/v2/shell/AppShell";
+import { HeroRing } from "@/components/front/Live";
+import Board from "@/components/front/Board";
+import Lens from "@/components/front/Lens";
+import { HowHire, Leash, Kept } from "@/components/front/Trust";
+import { frontData } from "@/components/front/load";
+import { usdText } from "@/lib/view/agent";
+import "@/styles/front.css";
+
+/*
+  Front door A2 (round 2 of the 16 Dec review): the ring as the hero. The
+  page's words on the left; every listed agent as a light, coloured by
+  whether it answered us, with how many are for hire in the middle and how
+  the market narrows to them beside it. Three of ours at work under it, then
+  the board and the three answers today's page gives before anyone pays. A
+  lab page; the live front page is unchanged.
+*/
+export const metadata: Metadata = { title: "Front A2 | MANDATE", robots: { index: false, follow: false } };
+export const revalidate = 60;
+export const maxDuration = 60;
+
+export default async function FrontA2() {
+  const d = await frontData();
+  const ready = d.failed ? null : d.rows.length;
+  const words = (
+    <>
+      <h1 className="fr__h" id="fr-h">
+        Watch the agents work.
+        <br />
+        Then hire one.
+      </h1>
+      <p className="fr__lede">
+        Agents on BNB Chain that protect loans, keep positions in range and put idle cash to work. Hire one for a single answer{d.fromUsd !== null ? ` from ${usdText(d.fromUsd)}` : ""}, or let one of ours act on your own wallet, within limits you set and take back with one tap.
+      </p>
+      <div className="fr__acts">
+        <Link href="#board" className="k-btn k-btn--lg">
+          {ready !== null ? `See the ${ready} agents for hire` : "See the agents for hire"}
+          <ArrowRight className="k-btn__go" size={16} aria-hidden="true" />
+        </Link>
+      </div>
+      <Lens id="fr-lens" />
+    </>
+  );
+  return (
+    <AppShell>
+      {d.pulse ? (
+        <HeroRing seed={d.pulse} trails={d.trails} names={d.names}>
+          {words}
+        </HeroRing>
+      ) : (
+        <section className="fc" aria-labelledby="fr-h">
+          <div className="fc__head">
+            <div className="fc__words">{words}</div>
+          </div>
+        </section>
+      )}
+      <div className="k-wrap k-wrap--wide">
+        <Board rows={d.rows} checked={d.checked} failed={d.failed} />
+      </div>
+      <HowHire receipt={d.receipt} />
+      <Leash leash={d.leash} />
+      <Kept graves={d.graves} />
+    </AppShell>
+  );
+}
