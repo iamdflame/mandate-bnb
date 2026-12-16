@@ -28,6 +28,7 @@ import { FRONT_ORDER, censusOf, funnelOf, lookOf, type FrontSlug } from "@/lib/v
 import { DEMO_ADDRESS } from "@/lib/demo-address";
 import Instrument from "./Instrument";
 import Field from "./Field";
+import LiveBoundary from "./LiveBoundary";
 import { actsOf, type Act, type FieldTag } from "./tags";
 import { ago } from "./time";
 
@@ -148,7 +149,7 @@ function Key({ p, funnel }: { p: Pulse; funnel: { listed: number; inDay: number;
 }
 
 /** C: the words and the two ways in beside Guard-1 at work, then the other two of ours. */
-export function HeroDeck({ seed, trails, children }: { seed: Pulse; trails: Trails; children: ReactNode }) {
+function HeroDeckLive({ seed, trails, children }: { seed: Pulse; trails: Trails; children: ReactNode }) {
   const { feed, p, nowS, looks, funnel } = useFront(seed);
   const [first, ...rest] = looks;
   return (
@@ -175,7 +176,7 @@ export function HeroDeck({ seed, trails, children }: { seed: Pulse; trails: Trai
 }
 
 /** A2: the words beside the ring, then our agents at work. */
-export function HeroRing({ seed, trails, names, children }: { seed: Pulse; trails: Trails; names?: Record<string, string>; children: ReactNode }) {
+function HeroRingLive({ seed, trails, names, children }: { seed: Pulse; trails: Trails; names?: Record<string, string>; children: ReactNode }) {
   const { feed, p, nowS, reduce, looks, funnel } = useFront(seed);
   return (
     <>
@@ -199,7 +200,7 @@ export function HeroRing({ seed, trails, names, children }: { seed: Pulse; trail
 }
 
 /** C, lower down: the ring as a section of its own, saying how the market narrows. */
-export function FunnelRing({ seed, names }: { seed: Pulse; names?: Record<string, string> }) {
+function FunnelRingLive({ seed, names }: { seed: Pulse; names?: Record<string, string> }) {
   const { p, nowS, reduce, funnel } = useFront(seed);
   return (
     <section className="fn" aria-labelledby="fn-h">
@@ -252,7 +253,7 @@ function Status({ p, nowS, stale, funnel }: { p: Pulse; nowS: number; stale: boo
 }
 
 /** D: the ring at full size, the page's words in its middle, and labels on what agents just did. */
-export function HeroField({ seed, names, receipt, children }: { seed: Pulse; names: Record<string, string>; receipt: Receipt | null; children: ReactNode }) {
+function HeroFieldLive({ seed, names, receipt, children }: { seed: Pulse; names: Record<string, string>; receipt: Receipt | null; children: ReactNode }) {
   const { feed, p, nowS, reduce, looks, funnel } = useFront(seed);
   // The labels change when a look or an answer does, not every second: their ages are recomputed with the minute.
   const minute = Math.floor(nowS / 60);
@@ -285,7 +286,7 @@ export function HeroField({ seed, names, receipt, children }: { seed: Pulse; nam
 }
 
 /** Our three at work, as a section of their own, lower on the page. */
-export function OursAtWork({ seed, trails }: { seed: Pulse; trails: Trails }) {
+function OursAtWorkLive({ seed, trails }: { seed: Pulse; trails: Trails }) {
   const { nowS, looks } = useFront(seed);
   return (
     <section className="fd-band fd-band--d">
@@ -298,5 +299,71 @@ export function OursAtWork({ seed, trails }: { seed: Pulse; trails: Trails }) {
         sub="We fund it with a few dollars, so you can watch them work with no one's money at risk. That is why the amounts are small."
       />
     </section>
+  );
+}
+
+/*
+ * What the pages import: each live part inside its own boundary, so a failure
+ * in the browser sets that part aside and keeps the page's words, instead of
+ * taking the whole front door to the error page.
+ */
+export function HeroDeck(props: Parameters<typeof HeroDeckLive>[0]) {
+  const still = (
+    <section className="fc" aria-labelledby="fc-h">
+      <div className="fc__head">
+        <div className="fc__words">{props.children}</div>
+      </div>
+    </section>
+  );
+  return (
+    <LiveBoundary name="first screen" fallback={still}>
+      <HeroDeckLive {...props} />
+    </LiveBoundary>
+  );
+}
+
+export function HeroRing(props: Parameters<typeof HeroRingLive>[0]) {
+  const still = (
+    <section className="fr" aria-labelledby="fr-h">
+      <div className="fr__grid">
+        <div className="fr__copy">{props.children}</div>
+      </div>
+    </section>
+  );
+  return (
+    <LiveBoundary name="ring" fallback={still}>
+      <HeroRingLive {...props} />
+    </LiveBoundary>
+  );
+}
+
+export function FunnelRing(props: Parameters<typeof FunnelRingLive>[0]) {
+  return (
+    <LiveBoundary name="funnel ring" fallback={null}>
+      <FunnelRingLive {...props} />
+    </LiveBoundary>
+  );
+}
+
+export function HeroField(props: Parameters<typeof HeroFieldLive>[0]) {
+  const still = (
+    <section className="fx" aria-labelledby="fx-h">
+      <div className="fx__stage">
+        <div className="fx__words">{props.children}</div>
+      </div>
+    </section>
+  );
+  return (
+    <LiveBoundary name="ring and its labels" fallback={still}>
+      <HeroFieldLive {...props} />
+    </LiveBoundary>
+  );
+}
+
+export function OursAtWork(props: Parameters<typeof OursAtWorkLive>[0]) {
+  return (
+    <LiveBoundary name="three agents at work" fallback={null}>
+      <OursAtWorkLive {...props} />
+    </LiveBoundary>
   );
 }
