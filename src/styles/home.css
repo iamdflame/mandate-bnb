@@ -17,15 +17,6 @@
 .h-live { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; align-self: flex-start; }
 .h-live__pill { display: inline-flex; align-items: center; gap: 12px; margin: 0; padding: 8px 16px 8px 12px; border-radius: 999px; font-size: 0.875rem; color: var(--c-text-2); background: rgba(19, 185, 138, 0.08); box-shadow: inset 0 0 0 1px rgba(19, 185, 138, 0.22); }
 .h-live strong { color: var(--c-text); font-weight: 600; }
-/* A returning person's desk, one press away (components/home/HomeDesk). */
-.h-back { display: flex; align-items: center; gap: 12px; align-self: flex-start; max-width: 100%; margin-top: 2px; padding: 10px 12px 10px 14px; border-radius: 16px; color: var(--c-text); text-decoration: none; background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px var(--k-hair-strong), var(--k-top-light); transition: background-color var(--k-d-ui), transform var(--k-d-micro) var(--k-ease); }
-.h-back:hover { background: rgba(255, 255, 255, 0.07); }
-.h-back:active { transform: scale(0.98); }
-.h-back__txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.h-back__k { color: var(--c-text-3); font-size: 0.8125rem; }
-.h-back__t { font-size: 0.9375rem; font-weight: 500; }
-.h-back__go { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-left: 8px; padding: 8px 12px; border-radius: 10px; font-size: 0.875rem; font-weight: 600; color: var(--c-text); background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px var(--c-accent-line), var(--k-top-light); }
-@media (max-width: 480px) { .h-back { flex-wrap: wrap; } .h-back__go { margin-left: 0; width: 100%; justify-content: center; } }
 .h-live__age { white-space: nowrap; }
 
 .h-ask { display: flex; flex-direction: column; gap: 14px; max-width: 620px; }

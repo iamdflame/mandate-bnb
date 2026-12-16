@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import AppShell from "@/components/v2/shell/AppShell";
-import HomeDesk from "@/components/home/HomeDesk";
 import Builders from "@/components/front/Builders";
 import HireBoard from "@/components/front/HireBoard";
 import Lens from "@/components/front/Lens";
@@ -35,8 +34,13 @@ export default async function Home() {
   // No count on the button: the live bar above says how many are ready, and two reads could disagree on one screen.
   const words = (
     <>
-      {/* Someone who has been here: their desk, one press away. Nothing for a first visit. */}
-      <HomeDesk />
+      {/*
+        No desk box above the headline. It sat between the live bar and the
+        words for anyone who had once watched an address, and for our own demo
+        account it said "No agent of ours at work on it now", which was false
+        (the founder, 16 Dec: "wtf is even this"). The header's Desk link is
+        the way back to a desk.
+      */}
       <h1 className="fr__h" id="fr-h">
         Watch the agents work.
         <br />
