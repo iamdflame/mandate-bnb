@@ -69,7 +69,13 @@ const SWIRL = 0.55;
 export function layoutScene(w: number, h: number, pulse: Pulse, nowS: number, phone: boolean): Layout {
   const cx = w / 2;
   const cy = h / 2 + (phone ? 4 : 6);
-  const R = Math.min(h * (phone ? 0.47 : 0.465), w * (phone ? 0.47 : 0.3));
+  /*
+    Never smaller than its own rows of lights need. A box measured before the
+    page's styles arrive is a few pixels tall; the inner ring's radius then came
+    out negative, the canvas refused to draw it, and the page lost its ring
+    (16 Dec). Drawn too big for a moment, it is cut off by its canvas instead.
+  */
+  const R = Math.max(phone ? 66 : 86, Math.min(h * (phone ? 0.47 : 0.465), w * (phone ? 0.47 : 0.3)));
   const rowGap = phone ? 6.5 : 9.5;
   const start = pulse.round ? Date.parse(pulse.round.start) / 1000 : null;
   const end = pulse.round ? Date.parse(pulse.round.end) / 1000 : null;

@@ -203,8 +203,8 @@ export function WorkCards({ looks, nowS, beats, offers }: { looks: FrontLook[]; 
                   </p>
                 ) : null}
                 <a className="fw-card__go" href={offers[p.id]?.href ?? `/agents/${p.id}`}>
-                  Hire {p.name}
-                  {offers[p.id]?.price ? ` for ${offers[p.id]!.price}` : ""}
+                  {/* Not on the ready list just now: its page says why, and nothing here says it can be hired. */}
+                  {offers[p.id] ? `Hire ${p.name}${offers[p.id]!.price ? ` for ${offers[p.id]!.price}` : ""}` : `See ${p.name}`}
                   <span className="k-sr">: {p.title}</span>
                 </a>
               </div>
