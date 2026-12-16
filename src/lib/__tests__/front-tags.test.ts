@@ -41,7 +41,7 @@ describe("placeTags", () => {
   it("keeps two labels on one side a full step apart", () => {
     const placed = placeTags(layout(seats), [tag("344123"), tag("344122")], 4)!;
     const [a, b] = placed.map((p) => p.y).sort((x, y) => x - y);
-    expect(b! - a!).toBeGreaterThanOrEqual(100);
+    expect(b! - a!).toBeGreaterThanOrEqual(140);
   });
 
   it("gives up on a phone or a narrow screen, where the page lists the agents instead", () => {

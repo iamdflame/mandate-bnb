@@ -36,7 +36,8 @@ const angDist = (a: number, b: number) => {
   return d > Math.PI ? Math.PI * 2 - d : d;
 };
 const TAG_GAP = 52;
-const TAG_STEP = 100;
+/** Room for a label of five lines (name, two of what it did, when, and its last paid job), so two never overlap. */
+const TAG_STEP = 140;
 
 /**
  * Where the labels go: beside the ring, on the side of their light, at most two
@@ -89,7 +90,7 @@ export function placeTags(L: Layout, tags: FieldTag[], max: number): Placed[] | 
       .map((p) => ({ ...p, y: L.cy + (L.R + 40) * Math.sin(p.seat.ang) }))
       .sort((a, b) => a.y - b.y);
     for (let i = 0; i < list.length; i++) list[i]!.y = Math.max(list[i]!.y, i ? list[i - 1]!.y + TAG_STEP : 64);
-    for (let i = list.length - 1; i >= 0; i--) list[i]!.y = Math.min(list[i]!.y, i < list.length - 1 ? list[i + 1]!.y - TAG_STEP : L.h - 96);
+    for (let i = list.length - 1; i >= 0; i--) list[i]!.y = Math.min(list[i]!.y, i < list.length - 1 ? list[i + 1]!.y - TAG_STEP : L.h - 150);
     for (const p of list) {
       out.push({
         ...p,
