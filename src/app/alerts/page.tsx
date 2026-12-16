@@ -43,7 +43,7 @@ export default function AlertsPage() {
               <span className="ac-steps__i" aria-hidden="true">
                 <Eye size={18} />
               </span>
-              <span>Every five minutes we read the wallet&apos;s Venus position from BNB Smart Chain.</span>
+              <span>Every five to ten minutes we read the wallet&apos;s Venus position from BNB Smart Chain.</span>
             </li>
             <li>
               <span className="ac-steps__i" aria-hidden="true">

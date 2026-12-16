@@ -123,7 +123,7 @@ function Key({ p, funnel }: { p: Pulse; funnel: { listed: number; inDay: number;
         <li>
           <b>{funnel.inDay}</b>
           <span>
-            answered our call in the last day. We call those every five minutes and the rest in turn.{p.round ? ` The sweep replays our ${utc(p.round.start)} UTC round.` : ""}
+            answered our call in the last day. We call those about every ten minutes and the rest in turn.{p.round ? ` The sweep replays our ${utc(p.round.start)} UTC round.` : ""}
           </span>
         </li>
         <li>

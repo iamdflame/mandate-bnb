@@ -381,7 +381,7 @@ export default async function AgentsPage({
           <p className="k-src mk-summary__src">
             <span className={`k-dot ${census.stale ? "" : census.minutes !== null && census.minutes <= 15 ? "k-dot--live" : "k-dot--ready"}`} aria-hidden="true" />
             {census.at ? (
-              <Ago iso={census.at} prefix={census.hot ? `The ${census.hot} agents that answered in the last day are called every ${HOT_EVERY_MINUTES} min, the rest in turn. Last call` : "Last call to an agent"} />
+              <Ago iso={census.at} prefix={census.hot ? `The ${census.hot} agents that answered in the last day are called about every ${HOT_EVERY_MINUTES} min, the rest in turn. Last call` : "Last call to an agent"} />
             ) : (
               "Our census has not run on this server yet"
             )}

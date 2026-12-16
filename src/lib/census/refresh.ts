@@ -123,7 +123,7 @@ export function scheduleRefresh(): void {
   }
 }
 
-export { HOT_EVERY_MINUTES, HOT_WINDOW_MS, hotSet } from "./hot";
+export { HOT_WAIT_MINUTES, HOT_WINDOW_MS, hotSet } from "./hot";
 
 /**
  * Calls the hot set, every agent that answered in the last day, from the

@@ -14,7 +14,7 @@
 
 import { lastRuns, note, recordStatus } from "@/lib/ops/history";
 import { testHires } from "@/lib/conformance/hires";
-import { HOT_EVERY_MINUTES, refreshHot, refreshIfStale } from "@/lib/census/refresh";
+import { HOT_WAIT_MINUTES, refreshHot, refreshIfStale } from "@/lib/census/refresh";
 import { readReplyStats } from "@/lib/census/days";
 import { readGridWindow } from "@/lib/grid/window";
 import { judgePathChecks } from "@/lib/ops/status";
@@ -122,7 +122,7 @@ export const JOBS: Job[] = [
   {
     // The hot set: every agent that answered in the last day, from the endpoint we know, so "answered" on a card is minutes old rather than hours.
     name: "probe-hot",
-    everyMinutes: HOT_EVERY_MINUTES,
+    everyMinutes: HOT_WAIT_MINUTES,
     // 184 agents took 18 to 47 s from a slow line (9 Dec); the function has 60.
     budgetMs: 50_000,
     afterResponse: true,

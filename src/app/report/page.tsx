@@ -157,7 +157,7 @@ export default async function ReportPage() {
                 <dd className="k-num">{r.replies.medianMs === null ? "building" : `${n(Math.round(r.replies.medianMs))} ms`}</dd>
               </div>
             </dl>
-            <p className="k-small">{r.replies.agents ? `${r.replies.agents} agents have a record long enough to count.` : "The record began on 9 Dec; it fills as the census calls every five minutes."}</p>
+            <p className="k-small">{r.replies.agents ? `${r.replies.agents} agents have a record long enough to count.` : "The record began on 9 Dec; it fills as the census calls about every ten minutes."}</p>
           </figure>
         </div>
       </section>
@@ -252,7 +252,7 @@ export default async function ReportPage() {
           <div className="rp-fig">
             <h2 className="k-h3">Where each figure comes from</h2>
             <p className="k-small">
-              Registrations: the ERC-8004 identity registry&apos;s own counter. Listed and answering: our census, which calls every agent that answered in the last day every five minutes and the rest in turn. Hireable: the same rule every page here uses. Jobs and deliveries: BNB Chain&apos;s ERC-8183 escrow, read back from the chain. How we check is on{" "}
+              Registrations: the ERC-8004 identity registry&apos;s own counter. Listed and answering: our census, which calls every agent that answered in the last day about every ten minutes and the rest in turn. Hireable: the same rule every page here uses. Jobs and deliveries: BNB Chain&apos;s ERC-8183 escrow, read back from the chain. How we check is on{" "}
               <Link className="k-link" href="/trust">
                 How we check
               </Link>

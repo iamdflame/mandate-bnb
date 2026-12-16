@@ -88,8 +88,8 @@ async function main() {
   ]);
   await page("/status", [{ name: "the checks render", test: (h) => h.includes("The checks") }]);
   await page("/", [
-    // One box for what you need since 9 Dec (docs/frontendprompt.md 8); a wallet pasted into it opens the wallet check.
-    { name: "the front door is one box for what you need", test: (h) => /<form[^>]*action="\/go"/.test(h) && h.includes("What do you want an agent to do?") },
+    // The ring, three of ours at work and the agents for hire since 16 Dec (design/ux/REVIEW-FRONT-4.md), with the wallet check as its one box.
+    { name: "the front door shows agents at work, the ones for hire, and the wallet check", test: (h) => h.includes("Watch three of ours before you hire") && /agents? ready to hire/.test(h) && /<form[^>]*action="\/diagnose"/.test(h) },
     // The market leads since 9 Dec (the brief: marketplace first), the wallet check next to it.
     { name: "the nav leads with the agents, and has the check and the record", test: (h) => h.indexOf('href="/agents"') > -1 && h.indexOf('href="/agents"') < h.indexOf('href="/diagnose"') && h.includes('href="/record"') },
   ]);
@@ -241,7 +241,8 @@ async function main() {
     {
       name: "opens on Ready to hire, every card hireable",
       test: (h) => {
-        if (!/class="k-tab" aria-current="page"[^>]*>Ready to hire/.test(h)) return "not on the Ready to hire tab";
+        // "Ready" on a phone, "Ready to hire" from there up: the second half is its own span (14 Dec).
+        if (!/class="k-tab" aria-current="page"[^>]*>Ready(?:<span class="k-tab__long">)? to hire/.test(h)) return "not on the Ready to hire tab";
         // Each card is an article whose name links to its agent (9 Dec); it was one link around the whole card.
         const ids = [...h.matchAll(/<a[^>]*class="k-agent__name k-agent__link"[^>]*>|<a[^>]*href="\/agents\/(\d+)"[^>]*class="k-agent__name k-agent__link"/g)]
           .map((m) => m[1] ?? /href="\/agents\/(\d+)"/.exec(m[0])?.[1])
@@ -259,7 +260,7 @@ async function main() {
       // 19 on 6 Oct before the hireability pass, 28 after it: a slide back below 25 means something on our side broke again.
       name: "at least 25 agents are ready to hire",
       test: (h) => {
-        const n = Number(/class="k-tab" aria-current="page"[^>]*>Ready to hire<span class="k-tab__n">(\d+)</.exec(h)?.[1] ?? NaN);
+        const n = Number(/class="k-tab" aria-current="page"[^>]*>Ready(?:<span class="k-tab__long">)? to hire(?:<\/span>)?<span class="k-tab__n">(\d+)</.exec(h)?.[1] ?? NaN);
         return n >= 25 || `the Ready to hire tab counts ${Number.isNaN(n) ? "nothing" : n}`;
       },
     },

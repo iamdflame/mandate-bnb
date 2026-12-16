@@ -138,7 +138,7 @@ export default async function TrustHub() {
             </span>
           </div>
         }
-        source={home.censusMinutes !== null ? <>Last call to an agent {home.censusMinutes < 60 ? `${Math.max(1, home.censusMinutes)} min` : `${Math.round(home.censusMinutes / 60)} h`} ago; those that answered in the last day are called every {HOT_EVERY_MINUTES} min</> : undefined}
+        source={home.censusMinutes !== null ? <>Last call to an agent {home.censusMinutes < 60 ? `${Math.max(1, home.censusMinutes)} min` : `${Math.round(home.censusMinutes / 60)} h`} ago; those that answered in the last day are called about every {HOT_EVERY_MINUTES} min</> : undefined}
       />
 
       {/* ---------------------------------------------------------- the path */}

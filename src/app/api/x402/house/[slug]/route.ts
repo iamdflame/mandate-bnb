@@ -16,7 +16,6 @@ import { NextResponse } from "next/server";
 import { challenge, priceOf, settle, verifyPayment } from "@/lib/x402";
 import { HOUSE_SERVICES } from "@/lib/house/services";
 import { marketClient } from "@/lib/chain/market";
-import { live } from "@/lib/data/live";
 import { hirePauseForSlug } from "@/lib/market/paused";
 
 export const runtime = "nodejs";
@@ -52,7 +51,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     return NextResponse.json({ error: invalid, inputs: service.inputs, settled: false }, { status: 400 });
   }
 
-  await live();
+  /*
+    Nothing here waits for the market's stored readings: the terms come from
+    this file, the payment from the chain, and each service reads the chain
+    itself. Loading them first made a cold instance take up to nine seconds to
+    say its price, and our own census, which waits eight, marked our agents as
+    not answering for about one call in ten (9 to 15 Dec).
+  */
   const payment = await verifyPayment(header, { priceAtomic: PRICE });
   if (!payment.ok) {
     const body = {
