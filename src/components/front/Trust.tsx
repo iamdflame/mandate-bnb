@@ -86,7 +86,7 @@ export function Leash({ leash }: { leash: FrontData["leash"] }) {
             Let an agent act on your own wallet, inside limits you set.
           </h2>
           <p className="k-body">
-            Guard-1 watches your Venus loan and repays a little of it before it can be liquidated. It acts from your own passkey wallet, only within the limits below. We call that a leash: you hold it, and one tap takes the agent&apos;s access back.
+            Guard-1 watches a Venus loan and repays a little of it before it can be liquidated. It works on a new wallet you open with a passkey on this device, so the loan it guards is one you keep there; the wallet you have now is never touched. The limits below are its leash: you hold it, and one tap takes the agent&apos;s access back.
           </p>
           <dl className="h-label k-panel k-panel--raised" aria-label="What Guard-1 may do on your wallet">
             <div className="h-label__row">

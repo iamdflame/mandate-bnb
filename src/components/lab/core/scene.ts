@@ -205,6 +205,14 @@ export interface SceneState {
    * grey, so the lights say what the page's key says (detail review, 16 Dec).
    */
   tint?: "job" | "state";
+  /**
+   * The front door's quieter ring (round 3 of the 16 Dec review): no countdown
+   * circle, which no one could read; the sweep kept to the band of lights, off
+   * the words in the middle; an answer's flash kept small and crisp.
+   */
+  front?: boolean;
+  /** Lights the page has labelled: each gets a white ring, so its label's line ends on something. */
+  marks?: string[];
 }
 
 const CALL = "#9dffd9";
@@ -285,7 +293,11 @@ export function drawScene(ctx: CanvasRenderingContext2D, L: Layout, S: SceneStat
         ctx.fillStyle = cg;
         ctx.beginPath();
         ctx.arc(cx, cy, R + 30, 0, Math.PI * 2);
-        ctx.fill();
+        if (S.front) {
+          ctx.moveTo(cx + L.rIn - 12, cy);
+          ctx.arc(cx, cy, L.rIn - 12, 0, Math.PI * 2, true);
+        }
+        ctx.fill(S.front ? "evenodd" : "nonzero");
         ctx.restore();
       }
     }
@@ -342,6 +354,13 @@ export function drawScene(ctx: CanvasRenderingContext2D, L: Layout, S: SceneStat
       ctx.arc(s.x, s.y, r + 3, 0, Math.PI * 2);
       ctx.stroke();
     }
+    if (S.marks?.includes(s.id)) {
+      ctx.strokeStyle = "rgba(255,255,255,0.92)";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, r + 4.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     if (s.id === S.hover) {
       ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = 1.4;
@@ -363,15 +382,15 @@ export function drawScene(ctx: CanvasRenderingContext2D, L: Layout, S: SceneStat
       if (s.ans === null || playing! < s.ans) b = 0;
       else flash = Math.max(0, 1 - (playing! - s.ans) / 1200);
     }
-    const g = 0.2 * b * b + flash * 0.55;
+    const g = 0.2 * b * b + flash * (S.front ? 0.4 : 0.55);
     if (g >= 0.03) {
-      const size = (16 + flash * 20) * k;
+      const size = (S.front ? 12 + flash * 9 : 16 + flash * 20) * k;
       ctx.globalAlpha = Math.min(1, g);
       ctx.drawImage(glow(color), s.x - size / 2, s.y - size / 2, size, size);
     }
     if (flash > 0) {
       // the answer's core flash, white for a moment, kept small
-      const r = (2.3 + flash * 2.2) * s.sz * k;
+      const r = (2.3 + flash * (S.front ? 1 : 2.2)) * s.sz * k;
       ctx.globalAlpha = 0.8 * flash;
       ctx.drawImage(dot("#eafff6"), s.x - r * 1.6, s.y - r * 1.6, r * 3.2, r * 3.2);
     }
@@ -449,7 +468,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, L: Layout, S: SceneStat
   }
 
   // the countdown to the next round, on the inner ring
-  if (S.roundStartS !== null) {
+  if (S.roundStartS !== null && !S.front) {
     const el = Math.max(0, S.nowS - S.roundStartS);
     const frac = Math.min(1, el / 300);
     const rr = L.rIn - 10;

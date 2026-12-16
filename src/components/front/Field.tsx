@@ -16,6 +16,9 @@ import { useRouter } from "next/navigation";
 import type { Pulse } from "@/lib/view/pulse";
 import { labElapsed } from "@/lib/lab/useFeed";
 import { drawScene, layoutScene, seatAt, type Layout } from "@/components/lab/core/scene";
+import { placeTags, type FieldTag } from "./tags";
+
+export type { FieldTag };
 import { subscribe, redrawAll, setPaused } from "@/components/lab/core/ticker";
 import { ago } from "./time";
 
@@ -29,6 +32,10 @@ export default function Field({
   className,
   core,
   note = true,
+  front = false,
+  tags,
+  maxTags = 4,
+  marks,
 }: {
   pulse: Pulse;
   nowS: number;
@@ -39,6 +46,13 @@ export default function Field({
   core?: ReactNode;
   /** Whether the line saying what the lights are sits under the ring. */
   note?: boolean;
+  /** The front door's quieter ring (scene.ts SceneState.front). */
+  front?: boolean;
+  /** Labels to put beside the ring, best first; the ring places as many as fit. */
+  tags?: FieldTag[];
+  maxTags?: number;
+  /** Lights to ring when no label is placed (the page lists those agents instead). */
+  marks?: string[];
 }) {
   const router = useRouter();
   const boxRef = useRef<HTMLDivElement>(null);
@@ -72,6 +86,9 @@ export default function Field({
   hoverRef.current = hover?.id ?? null;
 
   const layout: Layout | null = useMemo(() => (box ? layoutScene(box.w, box.h, pulse, Date.parse(pulse.readAt) / 1000, box.phone) : null), [box, pulse]);
+  const placed = useMemo(() => (layout && tags?.length ? placeTags(layout, tags, maxTags) : null), [layout, tags, maxTags]);
+  const marksRef = useRef<string[] | undefined>(undefined);
+  marksRef.current = placed ? placed.map((p) => p.tag.id) : marks;
 
   useEffect(() => {
     const cv = canvasRef.current;
@@ -88,14 +105,16 @@ export default function Field({
     const draw = (t: number) => {
       if (!visible) return;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawScene(ctx, layout, { t, playAt: reduce ? null : playRef.current.at, nowS: nowRef.current, roundStartS, reduce, heroes: [], hover: hoverRef.current, tint: "state" });
+      drawScene(ctx, layout, { t, playAt: reduce ? null : playRef.current.at, nowS: nowRef.current, roundStartS, reduce, heroes: [], hover: hoverRef.current, tint: "state", front, marks: marksRef.current });
     };
     const off = subscribe(draw);
     return () => {
       off();
       io.disconnect();
     };
-  }, [layout, box, reduce, pulse.round]);
+  }, [layout, box, reduce, pulse.round, front]);
+  // A label placed or moved: draw once, so a still ring (reduced motion, paused) rings the right lights.
+  useEffect(() => redrawAll(), [placed]);
 
   // Motion paused site-wide (the footer's switch sets data-motion="off"): draw once, still.
   useEffect(() => {
@@ -127,7 +146,7 @@ export default function Field({
   const round = pulse.round;
 
   return (
-    <div className={`ff${className ? ` ${className}` : ""}`} ref={boxRef}>
+    <div className={`ff${className ? ` ${className}` : ""}`} ref={boxRef} data-tags={placed ? "on" : "off"}>
       <canvas
         ref={canvasRef}
         className="ff__canvas"
@@ -154,6 +173,24 @@ export default function Field({
         <p className="ff__note">
           Each light is one listed agent, as bright as its last answer is fresh. The sweep replays our {utc(round.start)} UTC round of calls at its recorded pace.
         </p>
+      ) : null}
+      {placed && box ? (
+        <>
+          <svg className="ff__leads" width={box.w} height={box.h} aria-hidden="true">
+            {placed.map((p) => (
+              <polyline key={p.tag.id} points={`${p.seat.x},${p.seat.y} ${p.ex},${p.ey} ${p.lx},${p.y}`} />
+            ))}
+          </svg>
+          {placed.map((p) => (
+            <div
+              key={p.tag.id}
+              className={`ff__tag ff__tag--${p.side === 1 ? "r" : "l"}`}
+              style={p.side === 1 ? { left: p.lx + 10, top: p.y, width: p.width } : { right: box.w - p.lx + 10, top: p.y, width: p.width }}
+            >
+              {p.tag.node}
+            </div>
+          ))}
+        </>
       ) : null}
       {seat && hover ? (
         <span className="ff__tip k-num" style={{ left: hover.x, top: hover.y }}>

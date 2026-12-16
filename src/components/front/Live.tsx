@@ -9,6 +9,9 @@
  *              hire; our three agents at work in a row under it
  *   FunnelRing (C, lower down) the same ring as a section: how the listed
  *              agents narrow to the ones a person can hire
+ *   HeroField  (D, round 3) the ring at full size with the page's words in
+ *              its middle, and labels on the lights whose agents just did
+ *              something: what, and when
  *
  * Each starts from the server's read of the pulse, so the first paint is
  * real, then polls it every 30 s while the tab is visible (lib/lab/useFeed).
@@ -16,12 +19,16 @@
  */
 
 import { useMemo, type ReactNode } from "react";
+import Link from "next/link";
 import type { Pulse } from "@/lib/view/pulse";
+import type { Receipt } from "@/lib/market/receipt";
+import { Mark } from "@/components/x/Brand";
 import { useFeed, useNow, useReducedMotion } from "@/lib/lab/useFeed";
 import { FRONT_ORDER, censusOf, funnelOf, lookOf, type FrontSlug } from "@/lib/view/front";
 import { DEMO_ADDRESS } from "@/lib/demo-address";
 import Instrument from "./Instrument";
 import Field from "./Field";
+import { actsOf, type Act, type FieldTag } from "./tags";
 import { ago } from "./time";
 
 export type Trails = Partial<Record<FrontSlug, [number, number][]>>;
@@ -207,6 +214,89 @@ export function FunnelRing({ seed, names }: { seed: Pulse; names?: Record<string
           <Field pulse={p} nowS={nowS} reduce={reduce} names={names} core={<Core funnel={funnel} />} note={false} />
         </div>
       </div>
+    </section>
+  );
+}
+
+function ActBody({ a }: { a: Act }) {
+  return (
+    <Link className="fx-act" href={`/agents/${a.id}`}>
+      <span className="fx-act__who" title={a.who}>
+        <span className="fx-act__name">{a.who}</span>
+        {a.ours ? <span className="fx-act__ours">ours</span> : null}
+      </span>
+      <span className="fx-act__what">{a.what}</span>
+      <span className="fx-act__when k-num" suppressHydrationWarning>
+        {a.when}
+        {a.also ? <span className="fx-act__also">{a.also}</span> : null}
+      </span>
+    </Link>
+  );
+}
+
+/** Under the ring: how old the read is, and what the lights are. Each number on the page is said once. */
+function Status({ p, nowS, stale, funnel }: { p: Pulse; nowS: number; stale: boolean; funnel: { listed: number; inDay: number; hireable: number } }) {
+  const readS = Date.parse(p.readAt) / 1000;
+  const live = !stale && nowS - readS < 120;
+  return (
+    <p className="fx-status k-num" suppressHydrationWarning>
+      <span className={`fx-status__live${live ? "" : " fx-status__live--old"}`}>
+        <span className={`k-dot ${stale ? "k-dot--warn" : live ? "k-dot--live" : "k-dot--ready"}`} aria-hidden="true" />
+        {stale ? `Last read failed, showing the read of ${ago(readS, nowS)}` : live ? "Live" : `Read ${ago(readS, nowS)}`}
+      </span>
+      <span>
+        Each light is one of the {funnel.listed} agents listed on BNB Chain for these jobs; the {funnel.inDay} bright ones answered our call in the last day.
+      </span>
+    </p>
+  );
+}
+
+/** D: the ring at full size, the page's words in its middle, and labels on what agents just did. */
+export function HeroField({ seed, names, receipt, children }: { seed: Pulse; names: Record<string, string>; receipt: Receipt | null; children: ReactNode }) {
+  const { feed, p, nowS, reduce, looks, funnel } = useFront(seed);
+  // The labels change when a look or an answer does, not every second: their ages are recomputed with the minute.
+  const minute = Math.floor(nowS / 60);
+  const acts = useMemo(() => actsOf(p, looks, names, receipt, minute * 60), [p, looks, names, receipt, minute]);
+  const tags: FieldTag[] = useMemo(() => acts.map((a) => ({ id: a.id, fill: a.fill, node: <ActBody a={a} /> })), [acts]);
+  const listed = acts.slice(0, 4);
+  return (
+    <section className="fx" aria-labelledby="fx-h">
+      <div className="fx__stage">
+        <div className="fx__words">{children}</div>
+        <div className="fx__ring">
+          <Field pulse={p} nowS={nowS} reduce={reduce} names={names} core={<Mark size={64} />} note={false} front tags={tags} marks={listed.map((a) => a.id)} />
+        </div>
+      </div>
+      <Status p={p} nowS={nowS} stale={feed.stale} funnel={funnel} />
+      {listed.length ? (
+        <div className="fx-log">
+          <h2 className="fx-log__h">What the ringed lights did lately</h2>
+          <ul>
+            {listed.map((a) => (
+              <li key={a.id}>
+                <ActBody a={a} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** Our three at work, as a section of their own, lower on the page. */
+export function OursAtWork({ seed, trails }: { seed: Pulse; trails: Trails }) {
+  const { nowS, looks } = useFront(seed);
+  return (
+    <section className="fd-band fd-band--d">
+      <Deck
+        looks={looks}
+        nowS={nowS}
+        trails={trails}
+        id="fx-deck"
+        title="Three of ours, at work on a demo account"
+        sub="We fund it with a few dollars, so you can watch them work with no one's money at risk. That is why the amounts are small."
+      />
     </section>
   );
 }
