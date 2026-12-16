@@ -24,7 +24,7 @@ export const maxDuration = 60;
 
 export default async function FrontA2() {
   const d = await frontData();
-  const ready = d.failed ? null : d.rows.length;
+  // No count on the button: the live bar right above says how many are ready, read from the pulse, and a second count from the board's own read could disagree with it on the same screen (16 Dec: 27 above, 33 on the button).
   const words = (
     <>
       <h1 className="fr__h" id="fr-h">
@@ -37,7 +37,7 @@ export default async function FrontA2() {
       </p>
       <div className="fr__acts">
         <Link href="#board" className="k-btn k-btn--lg">
-          {ready !== null ? `See the ${ready} agents for hire` : "See the agents for hire"}
+          See the agents for hire
           <ArrowRight className="k-btn__go" size={16} aria-hidden="true" />
         </Link>
       </div>

@@ -161,6 +161,10 @@ Its verdict: "Better than Q1 [A2], but not yet better than Q3 [C]. It can beat b
 
 **Checked on the test copy:** the ring's IntersectionObserver was made to throw in the browser. D, A2 and C each kept their headline and hire board, logged the boundary's message once, and never showed the error page.
 
+## Found after the review
+
+Captures of the fixed deploy (mandate-8dhsnyntf) showed A2's first screen saying "27 ready to hire" in its bar and ring and "See the 33 agents for hire" on its button. Both numbers use the same test (`hirePath`), read at different moments: the ring from the pulse (every five minutes), the button from the page's own market read. Agents drift in and out of ready between reads, and minutes later all three pages said 28. A2's and C's buttons now carry no count, because the live bar right above them gives it. D keeps its count: its button and its board come from the same read, and its first screen states no other.
+
 ## Across three rounds
 
 | Page | Round 1 | Round 2 | Round 3 |
