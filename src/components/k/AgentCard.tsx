@@ -7,14 +7,14 @@ import { recordDetail } from "@/lib/view/record";
 import { msText, pctText } from "@/lib/view/format";
 import { payOptions, usdText, workView, type PayOption } from "@/lib/view/agent";
 
-type CardIn = Pick<MarketCard, "tokenId" | "name" | "job" | "jobLabel" | "ours" | "hireable" | "price" | "priceUsd" | "whyNot" | "checked" | "delivers" | "answeredMinutesAgo" | "what" | "reply"> &
+export type CardIn = Pick<MarketCard, "tokenId" | "name" | "job" | "jobLabel" | "ours" | "hireable" | "price" | "priceUsd" | "whyNot" | "checked" | "delivers" | "answeredMinutesAgo" | "what" | "reply"> &
   Partial<Pick<MarketCard, "rating" | "record" | "offers" | "work" | "how">>;
 
 /**
  * The option the card's price and button stand for: the API's lead offer, or
  * for a capture made before offers were served, one rebuilt from its price.
  */
-function leadOf(a: CardIn): PayOption | null {
+export function leadOf(a: CardIn): PayOption | null {
   if (a.offers?.length) return a.offers[0]!;
   if (!a.hireable) return null;
   const escrow = a.how?.[0] === "escrow";

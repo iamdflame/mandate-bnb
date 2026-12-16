@@ -85,14 +85,23 @@ const sec = (iso: string | null): number | null => {
  * counted back from the newest call. A round is a burst; the quiet between
  * rounds is minutes, so a gap of a minute separates them.
  */
-export function newestRound(calls: { at: number; answered: boolean }[], gapS = 60): Pulse["round"] {
+export function newestRound(calls: { at: number; answered: boolean; recent?: boolean }[], gapS = 60): Pulse["round"] {
   const sorted = calls.filter((c) => Number.isFinite(c.at)).sort((a, b) => b.at - a.at);
   if (!sorted.length) return null;
-  const inRound = [sorted[0]];
+  const bursts: (typeof sorted)[] = [[sorted[0]]];
   for (let i = 1; i < sorted.length; i++) {
-    if (inRound[inRound.length - 1].at - sorted[i].at > gapS) break;
-    inRound.push(sorted[i]);
+    const cur = bursts[bursts.length - 1];
+    if (cur[cur.length - 1].at - sorted[i].at > gapS) bursts.push([sorted[i]]);
+    else cur.push(sorted[i]);
   }
+  /*
+    The newest burst that called an agent which answered us lately: the census
+    calls those every few minutes. A newer sweep of agents that never answer is
+    real, but showing it as "the last round" read as a dead market (0 of 40
+    answered, 16 Dec) while 175 agents had answered their last call. When no
+    call is marked recent, the newest burst.
+  */
+  const inRound = sorted.some((c) => c.recent) ? bursts.find((b) => b.some((c) => c.recent))! : bursts[0];
   const start = inRound[inRound.length - 1].at;
   const end = inRound[0].at;
   return {
@@ -114,9 +123,11 @@ export function pulseOf(input: {
     const flags = (a.ours ? FLAG.ours : 0) | (a.hireable ? FLAG.hireable : 0) | (a.answered ? FLAG.answered : 0) | (a.liveness === "live" ? FLAG.live : 0);
     return [a.tokenId, job, flags, sec(a.at), sec(a.lastAnsweredAt), a.misses, a.latencyMs];
   });
+  // "Recent": it had answered us within the day before this call (newestRound).
   const calls = input.agents.flatMap((a) => {
     const at = sec(a.at);
-    return at === null ? [] : [{ at, answered: Boolean(a.answered) }];
+    const la = sec(a.lastAnsweredAt);
+    return at === null ? [] : [{ at, answered: Boolean(a.answered), recent: la !== null && at - la <= 86_400 }];
   });
   return {
     readAt: input.now.toISOString(),

@@ -1,0 +1,138 @@
+"use client";
+/**
+ * Every listed agent as a light round our seal: the census, drawn. A light is
+ * as bright as the agent's last answer is fresh; the newest round of calls
+ * plays across it at its recorded offsets, and the page says it is a replay
+ * and of when. Our agents are not drawn here: their instruments say what they
+ * are doing.
+ *
+ * Drawn by the lab's scene (components/lab/core/scene.ts) on the shared frame
+ * loop, which stops when the tab is hidden, the field is off screen, or the
+ * visitor pauses motion.
+ */
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Pulse } from "@/lib/view/pulse";
+import { labElapsed } from "@/lib/lab/useFeed";
+import { drawScene, layoutScene, seatAt, type Layout } from "@/components/lab/core/scene";
+import { subscribe, redrawAll, setPaused } from "@/components/lab/core/ticker";
+import { ago } from "./time";
+
+const utc = (iso: string) => new Date(iso).toISOString().slice(11, 16);
+
+export default function Field({ pulse, nowS, reduce, names, className }: { pulse: Pulse; nowS: number; reduce: boolean; names?: Record<string, string>; className?: string }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [box, setBox] = useState<{ w: number; h: number; phone: boolean } | null>(null);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => {
+      const w = Math.round(e.contentRect.width);
+      const h = Math.round(e.contentRect.height);
+      if (w > 0 && h > 0) setBox({ w, h, phone: w < 520 });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // The round being played and when the page started playing it. The first is a replay, labelled as one.
+  const [play, setPlay] = useState<{ start: string | null; at: number | null; fresh: boolean }>({ start: null, at: null, fresh: false });
+  useEffect(() => {
+    if (!pulse.round) return;
+    setPlay((p) => (p.start === pulse.round!.start ? p : { start: pulse.round!.start, at: labElapsed() + (p.start === null ? 900 : 300), fresh: p.start !== null }));
+  }, [pulse.round]);
+
+  const nowRef = useRef(nowS);
+  nowRef.current = nowS;
+  const playRef = useRef(play);
+  playRef.current = play;
+  const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
+  const hoverRef = useRef<string | null>(null);
+  hoverRef.current = hover?.id ?? null;
+
+  const layout: Layout | null = useMemo(() => (box ? layoutScene(box.w, box.h, pulse, Date.parse(pulse.readAt) / 1000, box.phone) : null), [box, pulse]);
+
+  useEffect(() => {
+    const cv = canvasRef.current;
+    if (!cv || !layout || !box) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, box.phone ? 1.5 : 2);
+    cv.width = Math.round(box.w * dpr);
+    cv.height = Math.round(box.h * dpr);
+    const ctx = cv.getContext("2d");
+    if (!ctx) return;
+    let visible = true;
+    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+    io.observe(cv);
+    const roundStartS = pulse.round ? Date.parse(pulse.round.start) / 1000 : null;
+    const draw = (t: number) => {
+      if (!visible) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawScene(ctx, layout, { t, playAt: reduce ? null : playRef.current.at, nowS: nowRef.current, roundStartS, reduce, heroes: [], hover: hoverRef.current });
+    };
+    const off = subscribe(draw);
+    return () => {
+      off();
+      io.disconnect();
+    };
+  }, [layout, box, reduce, pulse.round]);
+
+  // Motion paused site-wide (the footer's switch sets data-motion="off"): draw once, still.
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => {
+      setPaused(root.dataset.motion === "off");
+      redrawAll();
+    };
+    sync();
+    const mo = new MutationObserver(sync);
+    mo.observe(root, { attributes: true, attributeFilter: ["data-motion"] });
+    return () => mo.disconnect();
+  }, []);
+
+  const onMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!layout) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const s = seatAt(layout, e.clientX - r.left, e.clientY - r.top);
+    setHover(s ? { id: s.id, x: s.x, y: s.y } : null);
+  };
+  const seat = hover && layout ? layout.byId.get(hover.id) : null;
+  const round = pulse.round;
+
+  return (
+    <div className={`ff${className ? ` ${className}` : ""}`} ref={boxRef}>
+      <canvas
+        ref={canvasRef}
+        className="ff__canvas"
+        style={box ? { width: box.w, height: box.h } : undefined}
+        onPointerMove={onMove}
+        onPointerLeave={() => setHover(null)}
+        role="img"
+        aria-label={`Every listed agent as a light, ${pulse.listed} in all. ${round ? `The last round of calls, at ${utc(round.start)} UTC, reached ${round.calls}; ${round.answered} answered.` : "No round of calls on record."}`}
+      />
+      {round ? (
+        <div className="ff__core" aria-hidden="true">
+          <span className="ff__n k-num">
+            {round.answered}
+            <small>/{round.calls}</small>
+          </span>
+          <span className="ff__cap">answered our last call</span>
+          <span className="ff__when k-num">{utc(round.start)} UTC</span>
+        </div>
+      ) : null}
+      {round ? (
+        <p className="ff__note">
+          Each light is one listed agent, as bright as its last answer is fresh. The sweep replays our {utc(round.start)} UTC round of calls at its recorded pace.
+        </p>
+      ) : null}
+      {seat && hover ? (
+        <span className="ff__tip k-num" style={{ left: hover.x, top: hover.y }}>
+          {names?.[seat.id] ?? `#${seat.id}`}
+          <small>
+            {seat.lastAns !== null ? `answered ${ago(seat.lastAns, nowS)}` : "has never answered us"}
+          </small>
+        </span>
+      ) : null}
+    </div>
+  );
+}

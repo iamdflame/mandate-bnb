@@ -38,6 +38,28 @@ describe("newestRound: the census is a burst every five minutes, not a steady be
   });
 });
 
+describe("pulseOf: the round shown is the round of agents that answer", () => {
+  it("skips a newer sweep of agents that never answered", () => {
+    const iso = (s: number) => new Date(t(s) * 1000).toISOString();
+    const agents = [
+      // the warm round: answered within the day, called at +0..+4
+      agent("1", { at: iso(0), answered: true, lastAnsweredAt: iso(0) }),
+      agent("2", { at: iso(4), answered: false, lastAnsweredAt: iso(-600) }),
+      // the cold sweep, two minutes later: never answered
+      agent("3", { at: iso(120), answered: false }),
+      agent("4", { at: iso(121), answered: false }),
+    ];
+    const p = pulseOf({ now: new Date(t(130) * 1000), agents, crew: null, graves: null });
+    expect(p.round).toEqual({ start: iso(0), end: iso(4), calls: 2, answered: 1 });
+  });
+
+  it("falls back to every call when no agent has answered", () => {
+    const iso = (s: number) => new Date(t(s) * 1000).toISOString();
+    const p = pulseOf({ now: new Date(t(130) * 1000), agents: [agent("3", { at: iso(120), answered: false })], crew: null, graves: null });
+    expect(p.round?.calls).toBe(1);
+  });
+});
+
 describe("pulseOf: compact rows, unknown kept as null", () => {
   it("never turns a call that was never made into a time of 0", () => {
     const p = pulseOf({ now: new Date(t(10) * 1000), agents: [agent("1")], crew: null, graves: null });
