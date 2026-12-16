@@ -389,25 +389,6 @@ const STATEMENTS: { name: string; run: () => Promise<unknown> }[] = [
     },
   },
   {
-    // What became of each job on the kernel, read back from the chain, for every marketplace's sellers (lib/escrow/kernel-record).
-    name: "kernel_jobs_status",
-    run: async () => {
-      await pg!`alter table kernel_jobs add column if not exists status text`;
-      await pg!`alter table kernel_jobs add column if not exists expires_at bigint`;
-      await pg!`alter table kernel_jobs add column if not exists status_at timestamptz`;
-    },
-  },
-  {
-    // The transaction that granted a user's leash, beside the one that revoked it: both shown with it (/altana, home).
-    name: "user_leashes_grant_tx",
-    run: () => pg!`alter table user_leashes add column if not exists grant_tx text`,
-  },
-  {
-    // The budget a leash's wallet approved Venus to take, read from the chain when the grant was recorded: the cap beside the daily limit.
-    name: "user_leashes_budget",
-    run: () => pg!`alter table user_leashes add column if not exists budget_usdt text`,
-  },
-  {
     // Money a person moved for a leash: sends that funded a passkey wallet, and withdrawals from it (lib/leash/moves).
     name: "user_moves",
     run: async () => {
@@ -429,6 +410,48 @@ const STATEMENTS: { name: string; run: () => Promise<unknown> }[] = [
     },
   },
 ];
+
+/**
+ * Columns added to a table after it was first created.
+ *
+ * Kept apart from the tables, because a column needs its own question of the
+ * catalogue. These sat in the list above under names of their own
+ * ("kernel_jobs_status"), were looked up as tables, were never found, and so
+ * ran as ALTER TABLE on every cold start with no limit on the wait. On 16 Dec
+ * a frozen function held a read of kernel_jobs open, an ALTER queued behind
+ * it, every reader queued behind the ALTER, and the site's API stopped
+ * answering for about seven minutes.
+ */
+export const COLUMNS: { table: string; column: string; type: string }[] = [
+  // What became of each job on the kernel, read back from the chain, for every marketplace's sellers (lib/escrow/kernel-record).
+  { table: "kernel_jobs", column: "status", type: "text" },
+  { table: "kernel_jobs", column: "expires_at", type: "bigint" },
+  { table: "kernel_jobs", column: "status_at", type: "timestamptz" },
+  // The transaction that granted a user's leash, beside the one that revoked it: both shown with it (/altana, home).
+  { table: "user_leashes", column: "grant_tx", type: "text" },
+  // The budget a leash's wallet approved Venus to take, read from the chain when the grant was recorded: the cap beside the daily limit.
+  { table: "user_leashes", column: "budget_usdt", type: "text" },
+];
+
+/** The columns still to add, given those the catalogue lists as "table.column". */
+export const missingColumns = (have: ReadonlySet<string>) => COLUMNS.filter((c) => !have.has(`${c.table}.${c.column}`));
+
+/** The added columns that are already there; null when the catalogue could not be read, which is not the same as none. */
+async function columnsHeld(): Promise<Set<string> | null> {
+  try {
+    const rows = (await pg!`
+      select c.relname as t, a.attname as col
+      from pg_attribute a
+      join pg_class c on c.oid = a.attrelid
+      join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'r' and a.attnum > 0 and not a.attisdropped
+        and c.relname = any(${[...new Set(COLUMNS.map((c) => c.table))]})
+    `) as { t: string; col: string }[];
+    return new Set(rows.map((r) => `${r.t}.${r.col}`));
+  } catch {
+    return null;
+  }
+}
 
 let once: Promise<boolean> | null = null;
 
@@ -517,6 +540,11 @@ export function ensureTables(): Promise<boolean> {
       } catch {
         /* a table this deployment cannot create is reported by its reader */
       }
+    }
+    // After the tables they belong to. An unread catalogue changes nothing: the next cold start asks again.
+    const held = await columnsHeld();
+    for (const c of held ? missingColumns(held) : []) {
+      await ddl(`alter table public."${c.table}" add column if not exists "${c.column}" ${c.type}`).catch(() => undefined);
     }
     return true;
   })();
