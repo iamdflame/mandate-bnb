@@ -33,7 +33,7 @@ import { snapshot } from "@/lib/data/snapshots";
 import { paidCallsFromFile } from "@/lib/market/paid-calls";
 import { strangerHires } from "@/lib/market/stranger-hires";
 import { hirePauseFor } from "@/lib/market/paused";
-import { collapse } from "@/lib/dedup";
+import { collapse, productKey } from "@/lib/dedup";
 import { kernelRecordFor } from "@/lib/escrow/kernel-record";
 import type { KernelRecord } from "@/lib/view/record";
 import { workFor, type WorkHere } from "@/lib/market/work";
@@ -548,9 +548,52 @@ function otherWork(tokenId: string): boolean {
   return Boolean((q && q.payable) || (e && !e.unpayable));
 }
 
+/** Hosts whose customers each get a name under them: there the site is that name, not the host. */
+const SHARED_HOST = /(^|\.)(workers\.dev|vercel\.app|fly\.dev|onrender\.com|up\.railway\.app|netlify\.app|pages\.dev|trycloudflare\.com|herokuapp\.com)$/;
+
+/** The site that serves an agent: "bubbleupdappos.workers.dev", "elitr.ai". Null when it names no address. */
+export function siteOf(endpoint: string | null | undefined): string | null {
+  try {
+    const host = new URL(endpoint!).hostname.toLowerCase();
+    const shared = host.match(SHARED_HOST);
+    const labels = host.split(".");
+    return labels.slice(-(shared ? shared[2]!.split(".").length + 1 : 2)).join(".");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * One product registered many times is one agent under More jobs, not many.
+ * "bubbleaiagent" is twelve registrations of one template with the same name
+ * and words, and "bubbleai" three more from the same site whose card reads
+ * the same (16 Dec): listed apart they would pad the count of agents to hire.
+ * Two are one product when their name and words match (lib/dedup), or when one
+ * site serves both under one name, give or take the word "agent". The one kept
+ * has delivered the most paid work, then is the oldest. Pure, for tests.
+ */
+export function onePerProduct<T extends { tokenId: string; name: string | null; description: string | null }>(agents: T[], delivered: (id: string) => number, endpoint: (id: string) => string | null = () => null): T[] {
+  const group = new Map<string, { best: T }>();
+  const all: { best: T }[] = [];
+  for (const a of agents) {
+    const site = siteOf(endpoint(a.tokenId));
+    const name = (a.name ?? "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/agent$/, "");
+    const same = productKey(a);
+    // A row that says nothing about itself is not a copy of another that says nothing.
+    const keys = [same ? `words ${same}` : null, site && name ? `site ${site} ${name}` : null].filter((k): k is string => k !== null);
+    const g = keys.map((k) => group.get(k)).find(Boolean) ?? { best: a };
+    if (!all.includes(g)) all.push(g);
+    for (const k of keys) group.set(k, g);
+    const b = g.best;
+    if (delivered(a.tokenId) > delivered(b.tokenId) || (delivered(a.tokenId) === delivered(b.tokenId) && Number(a.tokenId) < Number(b.tokenId))) g.best = a;
+  }
+  return all.map((g) => g.best);
+}
+
 export function listings(hires?: Map<string, number>, settled?: Map<string, number>, delivery?: Map<string, Delivery>): Listing[] {
-  return getAgentIndex()
-    .agents.filter((a) => a.category || otherWork(a.tokenId))
+  const all = getAgentIndex().agents;
+  const other = onePerProduct(all.filter((a) => !a.category && otherWork(a.tokenId)), (id) => kernelRecordFor(id)?.delivered ?? 0, (id) => probeFor(id)?.endpoint ?? null);
+  return [...all.filter((a) => a.category), ...other]
     .map((a) => ({
       ...toListing(a, hires?.get(a.tokenId) ?? 0, settled ? (settled.get(a.tokenId) ?? 0) + (hires?.get(a.tokenId) ?? 0) : undefined),
       deliveredIn: delivery?.get(a.tokenId) ?? null,

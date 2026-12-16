@@ -10,7 +10,7 @@
 import { describe, expect, it } from "vitest";
 import { gzipSync } from "node:zlib";
 import { keccak256, toHex } from "viem";
-import { TRANSFER_TOPIC, URI_UPDATED_TOPIC, agentFrom, cardUnread, decodeMints, decodeUriUpdates, protocolsOf, readAgain, retryAt } from "../registry/tail";
+import { TRANSFER_TOPIC, URI_UPDATED_TOPIC, agentFrom, cardUnread, decodeMints, decodeUriUpdates, protocolsOf, reachOf, readAgain, retryAt } from "../registry/tail";
 import { readCard } from "../sources/registry";
 import { getAgentIndex } from "../data/agents";
 import { putRegistryExtra } from "../registry/extras";
@@ -66,6 +66,17 @@ describe("filing an agent", () => {
   it("does not take a card's own category label as the answer", () => {
     const a = agentFrom("400001", entry({ name: "Hello", description: "A friendly chat companion.", claimedCategory: "grid-trading" }));
     expect(a.category).not.toBe("grid-trading");
+  });
+
+  it("notes an agent of other work that names an address to call, and never an unfilled template", () => {
+    const a2a = (endpoint: string) => entry({ name: "Song writer", description: "Writes songs.", services: [{ name: "A2A", endpoint }] });
+    expect(agentFrom("400002", a2a("https://songs.example/a2a"))).toMatchObject({ category: null, reach: "songs.example" });
+    expect(agentFrom("400003", a2a("https://factory.example/agent/{agentId}/a2a")).reach).toBeUndefined();
+    expect(reachOf(entry({ services: [{ name: "web", endpoint: "https://songs.example" }] }))).toBeNull();
+    expect(reachOf(entry({ x402Endpoint: "https://pay.example/x402" }))).toBe("pay.example");
+    expect(reachOf(a2a("http://10.0.0.1/a2a"))).toBeNull();
+    // One filed under a job is loaded for its job, not for this.
+    expect(agentFrom("400004", entry({ name: "Range keeper", description: "Rebalances PancakeSwap V3 liquidity positions when they drift out of range.", services: [{ name: "A2A", endpoint: "https://x.test/a2a" }] })).reach).toBeUndefined();
   });
 
   it("reads only the protocols it knows, in the crawl's spelling", () => {

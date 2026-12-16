@@ -130,6 +130,28 @@ export function protocolsOf(entry: Pick<RegistryEntry, "services"> | null): stri
   return [...out];
 }
 
+/**
+ * The host of an A2A or x402 address a card names, when there is one to call.
+ * An unfilled template is no address: one factory's 24,000 cards all name
+ * ".../agent/{agentId}" (16 Dec). Pure, for tests.
+ */
+export function reachOf(entry: Pick<RegistryEntry, "services" | "x402Endpoint"> | null): string | null {
+  const named = [entry?.x402Endpoint, ...(entry?.services ?? []).filter((s) => /^(a2a|x402)$/i.test(s.name) || /\/a2a\/?$|agent-card\.json$/i.test(s.endpoint)).map((s) => s.endpoint)];
+  for (const url of named) {
+    if (!url || /[{}]|%7b/i.test(url)) continue;
+    try {
+      const u = new URL(url);
+      if (u.protocol === "https:") return u.hostname.toLowerCase();
+    } catch {
+      // Not an address.
+    }
+  }
+  return null;
+}
+
+/** At most this many agents of one host are loaded without a job: a factory's thousands are one maker's, and would crowd everyone else out of the calls. */
+const REACH_PER_HOST = 40;
+
 /** What the catalogue holds for one agent, from the registry's own answer. */
 export function agentFrom(tokenId: string, entry: RegistryEntry | null, mint: Partial<Mint> = {}, source: IndexedAgent["source"] = "tail"): IndexedAgent {
   const name = entry?.name ?? null;
@@ -144,6 +166,7 @@ export function agentFrom(tokenId: string, entry: RegistryEntry | null, mint: Pa
   // Something a buyer could call: an http service or an x402 endpoint.
   const callable = Boolean(entry?.x402Endpoint) || (entry?.services ?? []).some((s) => /^https?:/i.test(s.endpoint));
   const filed = fileable(c, callable);
+  const reach = filed && c.category ? null : reachOf(entry);
   return {
     tokenId,
     name,
@@ -165,6 +188,7 @@ export function agentFrom(tokenId: string, entry: RegistryEntry | null, mint: Pa
     registeredTx: mint.tx ?? null,
     registeredBlock: mint.block ?? null,
     source,
+    ...(reach ? { reach } : {}),
   };
 }
 
@@ -349,10 +373,8 @@ export async function resolvePending(opts: { budgetMs: number; limit?: number })
         const agent = agentFrom(r.token_id, entry, { owner: r.owner ?? undefined, block: r.block === null ? undefined : Number(r.block), tx: r.tx ?? undefined });
         pending.push(agent);
         resolved += 1;
-        if (agent.category) {
-          classified += 1;
-          putRegistryExtra(agent);
-        }
+        if (agent.category) classified += 1;
+        if (agent.category || agent.reach) putRegistryExtra(agent);
         if (pending.length >= 50) await flush();
       }
     }),
@@ -451,8 +473,9 @@ export async function indexToken(tokenId: string, source: "list" | "view", read?
 
 /*
   The agents the catalogue needs, loaded into memory for the synchronous index:
-  every resolved agent filed under a job, and every agent someone listed or
-  opened here. Re-read at most once a minute, and only the rows that changed.
+  every resolved agent filed under a job, every agent of other work whose card
+  names an address to call (since 16 Dec: one that sells is then listed under
+  More jobs), and every agent someone listed or opened here. Re-read at most once a minute, and only the rows that changed.
 */
 let loadedAt: string | null = null;
 let lastWarm = 0;
@@ -477,14 +500,21 @@ export function warmRegistry(): Promise<void> {
         select record, tx, block, indexed_at from registry_agents
         where indexed_at > ${since}
           and coalesce((record->>'resolved')::boolean, false) = true
-          and (category is not null or source in ('list', 'view'))
+          and (category is not null or source in ('list', 'view') or record->>'reach' is not null)
         order by indexed_at asc
         limit 20000
       `) as { record: IndexedAgent & { resolved?: boolean }; tx: string | null; block: string | number | null; indexed_at: Date | string }[];
       if (rows.length) {
         const next = new Map(registryExtras().rows);
+        const perHost = new Map<string, number>();
+        for (const a of next.values()) if (a.reach) perHost.set(a.reach, (perHost.get(a.reach) ?? 0) + 1);
         for (const r of rows) {
           const { resolved: _resolved, ...agent } = r.record;
+          if (agent.reach && agent.source === "tail" && !next.has(agent.tokenId)) {
+            const n = perHost.get(agent.reach) ?? 0;
+            if (n >= REACH_PER_HOST) continue;
+            perHost.set(agent.reach, n + 1);
+          }
           // The mint as the row's own columns hold it, when the record was written before the mint was found.
           if (!agent.registeredTx && r.tx) {
             agent.registeredTx = r.tx;

@@ -29,6 +29,12 @@ export function taskFor(category: string | null, name: string, inputs: Record<st
   return sanitize(`${base}, ${VIA}`);
 }
 
+/**
+ * A sample task for a seller that reviews a contract or a token and prices
+ * nothing without its address (Redcell: "This task needs the 0x address of
+ * the contract to review", 16 Dec). Wrapped BNB: a contract anyone can look up.
+ */
+export const contractTask = (): string => sanitize(`Review the BNB Smart Chain contract ${WBNB}`);
 
 const num = (v: string | undefined) => {
   const n = Number(String(v ?? "").replace(/[^0-9.]/g, ""));

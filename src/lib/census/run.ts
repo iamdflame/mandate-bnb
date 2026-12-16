@@ -81,12 +81,12 @@ export function endpointFor(e: Awaited<ReturnType<typeof readRegistryEntry>>): s
 }
 
 /**
- * Agents outside our four jobs that a read-only sweep (13 Dec) found answering
+ * Agents outside our four jobs that read-only sweeps (13 and 16 Dec) found answering
  * in an agent protocol with a price, or naming ERC-8183 escrow: called first,
  * the first time, so the market need not wait a day for the rotation to reach
  * them. Each still passes every check before it is listed or offered.
  */
-export const OTHER_FIRST: ReadonlySet<string> = new Set(["365554", "338265", "365555", "338165", "198999", "212840", "213332", "705", "113284", "320743", "338110", "49467", "204789"]);
+export const OTHER_FIRST: ReadonlySet<string> = new Set(["365554", "338265", "365555", "338165", "198999", "212840", "213332", "705", "113284", "320743", "338110", "49467", "204789", "372022", "374115", "341557"]);
 
 /**
  * One slice of the rolling census, in the order it calls: our four jobs first,

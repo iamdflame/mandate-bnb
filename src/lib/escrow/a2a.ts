@@ -439,25 +439,37 @@ function workOf(value: unknown): unknown {
   return value;
 }
 
+/** How checkSdkQuote (lib/escrow/sdk) words a seller's own "no". */
+const SDK_DECLINED = "it declined: ";
+/** A seller saying it cannot price without an address to look at. */
+const NEEDS_ADDRESS = /\b(0x|contract|token)\b.{0,40}\baddress\b|\baddress\b.{0,40}\b(contract|token)\b/i;
+
 /**
  * A price for the census: the task in the forms a seller may accept, in turn.
  * Its card's own example first, then our structured task for the job, then
- * its name. A seller that turns all of them down is recorded as having done
- * so, with its reason, rather than as having no price.
+ * its name, then a task naming a contract when it said it needs one. A task
+ * it priced only in one of those two forms is kept, for a buyer to follow. A
+ * seller that turns all of them down is recorded as having done so, with its
+ * reason, rather than as having no price.
  */
 export async function quoteWith(
   seller: { url: string; notify: boolean; skill: string; examples: string[] },
-  forms: { structured: string; plain: string; mark: (task: string) => string },
+  forms: { structured: string; plain: string; /** Tried last, and only when the seller said it needs an address to look at. */ contract?: string; mark: (task: string) => string },
   opts: { signers: string[]; chainId?: 56 | 97 },
 ): Promise<EscrowQuote> {
   const example = seller.examples[0] ? forms.mark(seller.examples[0]) : undefined;
   const asks = [...new Set([example, forms.structured, forms.plain].filter((x): x is string => Boolean(x && x.trim())))];
   let reason = "";
-  for (const ask of asks) {
+  const contract = forms.contract ? forms.mark(forms.contract) : undefined;
+  for (let i = 0; i < asks.length || (i === asks.length && contract && NEEDS_ADDRESS.test(reason)); i++) {
+    const ask = asks[i] ?? contract!;
     try {
       const q = await negotiate(seller.url, ask, { signers: opts.signers, notify: seller.notify, skill: seller.skill, chainId: opts.chainId });
+      // A seller on BNB's SDK turns a task down inside its own answer, not with an error (Redcell): the next form may be accepted.
+      const no = q.unpayable?.startsWith(SDK_DECLINED) ? q.unpayable.slice(SDK_DECLINED.length) : null;
+      if (no !== null) throw new Declined(no);
       // The card's own example, kept unmarked: a hire marks it again on the way out.
-      return { ...q, ...(seller.skill !== "negotiate" ? { skill: seller.skill } : {}), task: ask === example ? seller.examples[0]! : null, declined: null, askedAt: new Date().toISOString() };
+      return { ...q, ...(seller.skill !== "negotiate" ? { skill: seller.skill } : {}), task: ask === example ? seller.examples[0]! : ask === contract ? forms.contract! : null, declined: null, askedAt: new Date().toISOString() };
     } catch (e) {
       if (!(e instanceof Declined)) throw e;
       reason = e.message;
