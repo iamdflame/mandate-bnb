@@ -21,6 +21,15 @@ describe("a census slice (13 Dec)", () => {
     expect(censusSlice(registered, readAlready, 4).map((a) => a.tokenId)).toEqual(["1", "7"]);
   });
 
+  it("calls an agent that answered last time before any stranger, once a day has nearly passed", () => {
+    const registered = [agent("1", "rebalancing"), ...Array.from({ length: 50 }, (_, i) => agent(String(100 + i), null)), agent("9", null)];
+    const now = Date.parse("2026-12-13T09:00:00Z"); // "9" was last called 32 hours before
+    expect(censusSlice(registered, lastTry, 4, (id) => id === "9", now).map((a) => a.tokenId)).toEqual(["1", "9"]);
+    // Called a few hours ago, or silent last time: it waits its turn behind the ones never called.
+    expect(censusSlice(registered, lastTry, 4, (id) => id === "9", Date.parse("2026-12-12T10:00:00Z")).map((a) => a.tokenId)).toEqual(["1", "100"]);
+    expect(censusSlice(registered, lastTry, 4, () => false, now).map((a) => a.tokenId)).toEqual(["1", "100"]);
+  });
+
   it("calls everyone when no limit is set", () => {
     expect(censusSlice([agent("7", null), agent("1", "rebalancing")], lastTry)).toHaveLength(2);
   });

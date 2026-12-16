@@ -88,14 +88,25 @@ export function endpointFor(e: Awaited<ReturnType<typeof readRegistryEntry>>): s
  */
 export const OTHER_FIRST: ReadonlySet<string> = new Set(["365554", "338265", "365555", "338165", "198999", "212840", "213332", "705", "113284", "320743", "338110", "49467", "204789", "372022", "374115", "341557"]);
 
+/** An agent that answered when last called is called again before any stranger once this long has passed: inside the day its answer counts for. */
+const RECALL_AFTER_MS = 20 * 3_600_000;
+
 /**
  * One slice of the rolling census, in the order it calls: our four jobs first,
- * longest since read first, and a quarter of the slice for every other agent
- * (the head start above first, while it has never been read). Pure, for tests.
+ * longest since read first, and a quarter of the slice for every other agent.
+ * Of those, the head start above goes first while it has never been read, then
+ * any that answered when last called and has not been called for most of a day.
+ * Without that second rule an agent we stopped calling waits behind every
+ * agent never called: on 16 Dec five sellers stood behind 4,336 of them, four
+ * days away, and the market said they had gone quiet when it was us. Pure, for tests.
  */
-export function censusSlice<T extends { tokenId: string; category: unknown }>(registered: T[], lastTry: (id: string) => string, limit?: number): T[] {
+export function censusSlice<T extends { tokenId: string; category: unknown }>(registered: T[], lastTry: (id: string) => string, limit?: number, answeredLast: (id: string) => boolean = () => false, now = Date.now()): T[] {
   const byTry = (a: T, b: T) => lastTry(a.tokenId).localeCompare(lastTry(b.tokenId));
-  const first = (a: T) => (OTHER_FIRST.has(a.tokenId) && !lastTry(a.tokenId) ? 0 : 1);
+  const first = (a: T) => {
+    const t = lastTry(a.tokenId);
+    if (!t) return OTHER_FIRST.has(a.tokenId) ? 0 : 2;
+    return answeredLast(a.tokenId) && now - Date.parse(t) > RECALL_AFTER_MS ? 1 : 2;
+  };
   const filed = registered.filter((a) => a.category).sort(byTry);
   const other = registered.filter((a) => !a.category).sort((a, b) => first(a) - first(b) || byTry(a, b));
   if (!limit) return [...filed, ...other];
@@ -142,7 +153,7 @@ export async function runCensus(opts: CensusOptions): Promise<CensusRun> {
       called at all, so a working agent another marketplace hires was simply
       missing here.
     */
-    agents = censusSlice(registered, lastTry, opts.limit);
+    agents = censusSlice(registered, lastTry, opts.limit, (id) => Boolean(prevResults.get(id)?.answered && prevResults.get(id)?.protocol !== "http"));
   }
   log(`${agents.length} agents to refresh`);
 

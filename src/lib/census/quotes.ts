@@ -19,6 +19,7 @@ import { readRegistryEntry } from "@/lib/sources/registry";
 import { escrowSeller, quoteWith, type EscrowQuote } from "@/lib/escrow/a2a";
 import { attributed, contractTask, taskFor } from "@/lib/escrow/task";
 import { HOT_WINDOW_MS } from "./hot";
+import { OTHER_FIRST } from "./run";
 import { DEMO_ADDRESS } from "@/lib/demo";
 import { warmRegistry } from "@/lib/registry/tail";
 import { withTimeout } from "@/lib/cache";
@@ -70,8 +71,10 @@ export async function refreshEscrowQuotes(opts: { budgetMs: number; only?: strin
   };
   const sellers = askWhom(getAgentIndex().agents, lately, opts.only ? {} : notSeller, started);
   const askedAt = (id: string) => lastAsked[id] ?? quotes[id]?.askedAt ?? known[id]?.askedAt ?? "";
+  // Among agents never asked, the ones a sweep found selling first, then the newest registrations: BNB's escrow is recent, and so are most that sell through it.
+  const headStart = (id: string) => Number(OTHER_FIRST.has(id));
   // `only`: these sellers now, whatever their turn, after a change that alters how their quotes read.
-  const queue = [...sellers].filter((a) => !opts.only || opts.only.includes(a.tokenId)).sort((a, b) => askedAt(a.tokenId).localeCompare(askedAt(b.tokenId)));
+  const queue = [...sellers].filter((a) => !opts.only || opts.only.includes(a.tokenId)).sort((a, b) => askedAt(a.tokenId).localeCompare(askedAt(b.tokenId)) || headStart(b.tokenId) - headStart(a.tokenId) || Number(b.tokenId) - Number(a.tokenId));
 
   let asked = 0;
   let priced = 0;
