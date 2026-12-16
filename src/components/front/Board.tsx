@@ -85,7 +85,7 @@ export default function Board({ rows, checked, failed = false, id = "board" }: {
             ) : null}
           </p>
           <p className="fbd__how">
-            A price is for one job, usually a single answer. In escrow, the money waits in BNB Chain&apos;s escrow contract and comes back to you if the agent does not deliver. Sorted by paid work delivered for outside buyers, then by our checks; ours never outrank an equal agent we do not run.
+            A price is for one job, usually a single answer. In escrow, the money waits in BNB Chain&apos;s escrow contract and comes back to you if the agent does not deliver. Agents that have delivered paid work for outside buyers come first, then the rest, each in order of our checks. Ours never outrank an agent we do not run of the same standing.
           </p>
         </div>
         <div className="fbd__chips" role="group" aria-label="Filter by job">

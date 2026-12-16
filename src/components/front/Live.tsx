@@ -247,6 +247,8 @@ function Status({ p, nowS, stale, funnel }: { p: Pulse; nowS: number; stale: boo
       </span>
       <span>
         Each light is one of the {funnel.listed} agents listed on BNB Chain for these jobs; the {funnel.inDay} bright ones answered our call in the last day.
+        {/* The sweep is a replay of the last recorded round, not calls happening now: said here, as the other rings say it (detail review F2, 16 Dec). */}
+        {p.round ? ` The sweep replays our ${utc(p.round.start)} UTC round of calls at its recorded pace.` : ""}
       </span>
     </p>
   );
