@@ -80,6 +80,10 @@ export interface Listing {
     /** We would not call the endpoint at all: plain http, or a private address. */
     refused?: boolean;
     error?: string | null;
+    /** When it last answered, whatever this call got (lib/census/run carryAnswers). */
+    lastAnsweredAt?: string;
+    /** Calls in a row it has missed since that answer. */
+    misses?: number;
   } | null;
   /**
    * The card's one-line liveness verdict.

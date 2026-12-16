@@ -44,6 +44,43 @@ describe("the hire law", () => {
     expect(v.short).toBe("Our operating wallet, not for hire");
   });
 
+  describe("one missed call", () => {
+    // The 16 Dec round: its last call got no reply in 16 s; it had answered 18 min before.
+    const silent = (over: Partial<NonNullable<L["probe"]>> = {}) =>
+      stranger({
+        liveness: "silent",
+        probe: { answered: false, status: null, latencyMs: 16_000, endpoint: "https://example.test/x402", at: minutesAgo(8), lastAnsweredAt: minutesAgo(18), misses: 1, ...over },
+      });
+
+    it("keeps an agent on offer, on the time of its last answer", () => {
+      const v = hirePath(silent(), { now: NOW });
+      expect(v.ok).toBe(true);
+      expect(v.answeredMinutesAgo).toBe(18);
+      expect(v.answeringNow).toBe(false);
+    });
+
+    it("takes it off after three missed calls in a row", () => {
+      const v = hirePath(silent({ misses: 3 }), { now: NOW });
+      expect(v.ok).toBe(false);
+      expect(v.short).toBe("Did not answer our last call");
+    });
+
+    it("takes it off when its last answer is over an hour old", () => {
+      expect(hirePath(silent({ lastAnsweredAt: minutesAgo(61) }), { now: NOW }).ok).toBe(false);
+    });
+
+    it("gives no grace to a reply that said something, or to an agent that never answered", () => {
+      expect(hirePath(silent({ status: 404 }), { now: NOW }).ok).toBe(false);
+      expect(hirePath(silent({ lastAnsweredAt: undefined }), { now: NOW }).ok).toBe(false);
+    });
+
+    it("still checks the tools it last offered against its job", () => {
+      const v = hirePath({ ...silent({ tools: [{ name: "generate_meme_image", description: "Draws a meme" }] }), category: "health-factor" }, { now: NOW });
+      expect(v.ok).toBe(false);
+      expect(v.short).toBe("Tools do not fit its job");
+    });
+  });
+
   it("offers a stranger that answered recently and quoted a price we can pay, over x402", () => {
     const v = hirePath(stranger(), { now: NOW });
     expect(v.ok).toBe(true);

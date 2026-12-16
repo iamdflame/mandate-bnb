@@ -51,11 +51,41 @@ export interface CensusOptions {
 }
 
 /** What the calls so far say about an agent: when it last answered, and how many calls in a row it has missed since. */
-export function carryAnswers(fresh: ProbeResult, prev: ProbeResult | undefined): Pick<ProbeResult, "lastAnsweredAt" | "misses"> {
+export function carryAnswers(fresh: ProbeResult, prev: ProbeResult | undefined): Pick<ProbeResult, "lastAnsweredAt" | "misses" | "tools"> {
   if (fresh.answered) return { lastAnsweredAt: fresh.at, misses: 0 };
   const lastAnsweredAt = prev?.lastAnsweredAt ?? (prev?.answered ? prev.at : undefined);
   const before = prev?.misses ?? (prev && !prev.answered ? 1 : 0);
-  return { ...(lastAnsweredAt ? { lastAnsweredAt } : {}), misses: before + 1 };
+  /*
+    A call that got no reply learned nothing about its tools, so what it
+    offered when it last answered stands: the hire law's grace for one missed
+    call (lib/market/hire-law GRACE_MINUTES) still checks them against its job.
+  */
+  const tools = noReply(fresh) && !fresh.tools && prev?.tools ? { tools: prev.tools } : {};
+  return { ...(lastAnsweredAt ? { lastAnsweredAt } : {}), misses: before + 1, ...tools };
+}
+
+/** The call got no reply at all (a timeout, a refused connection), as opposed to a reply that said something. */
+const noReply = (r: ProbeResult): boolean => !r.answered && r.status === null && !r.refused && Boolean(r.endpoint);
+
+/** How many silent agents one slice calls a second time, at most. */
+export const RETRY_MAX = 40;
+
+/**
+ * The calls worth making once more before they count as misses: no reply at
+ * all, from an agent that answered within the last day. On 16 Dec one round
+ * timed out on all three of ours together while each answered in half a
+ * second when called by hand: a first call can wake a cold server that the
+ * second finds awake. An agent silent for longer is not called twice.
+ */
+export function retryable(results: ProbeResult[], prev: (id: string) => ProbeResult | undefined, nowMs: number): ProbeResult[] {
+  return results
+    .filter((r) => {
+      if (!noReply(r)) return false;
+      const p = prev(r.tokenId);
+      const last = p?.lastAnsweredAt ?? (p?.answered ? p.at : undefined);
+      return last !== undefined && nowMs - Date.parse(last) <= 86_400_000;
+    })
+    .slice(0, RETRY_MAX);
 }
 
 export interface CensusRun {
@@ -192,7 +222,13 @@ export async function runCensus(opts: CensusOptions): Promise<CensusRun> {
   const callable = targets.filter((t) => !t.unread && t.endpoint);
   log(`${callable.length} of ${targets.length} advertise an endpoint; calling them`);
   // A slow host must not hold the slice: past the budget no new agent is started.
-  const results = overBudget() ? [] : await probeAll(callable, opts.probeConcurrency ?? 8, started + budget - 2_000);
+  const first = overBudget() ? [] : await probeAll(callable, opts.probeConcurrency ?? 8, started + budget - 2_000);
+  // No reply from an agent that answered within the day: called once more, and only a second silence is a miss (retryable).
+  const again = overBudget() ? [] : retryable(first, (id) => prevResults.get(id), Date.now());
+  const second = again.length ? await probeAll(again.map((r) => ({ tokenId: r.tokenId, endpoint: r.endpoint })), opts.probeConcurrency ?? 8, started + budget - 2_000) : [];
+  const answeredAgain = new Map(second.filter((r) => r.answered).map((r) => [r.tokenId, r]));
+  if (again.length) log(`${again.length} silent agents that answered within the day called again; ${answeredAgain.size} answered`);
+  const results = first.map((r) => answeredAgain.get(r.tokenId) ?? r);
 
   const fresh = new Map<string, ProbeResult>(results.map((r) => [r.tokenId, r]));
   let resolvedFailed = 0;

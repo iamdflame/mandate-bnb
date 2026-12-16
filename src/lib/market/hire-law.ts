@@ -57,6 +57,18 @@ import { nameSome, toolsFit } from "@/lib/assay/tools";
 export const FRESH_HOURS = 24;
 /** "Answering now" means an answer inside this window. */
 export const LIVE_MINUTES = 15;
+/**
+ * One call that got no reply does not take an agent off offer at once. An
+ * agent that answered within GRACE_MINUTES, and has missed no more than
+ * GRACE_MISSES calls in a row since, is still offered on that answer, and its
+ * card gives that answer's time. On 16 Dec one census round timed out on all
+ * three of ours together while each answered in half a second when called by
+ * hand, and that one round took them off the list for ten minutes; the count
+ * drifted between 30 and 35 on such rounds. A reply that says something (a
+ * 404, an error page) is a finding, not a silence, and gets no grace.
+ */
+export const GRACE_MINUTES = 60;
+export const GRACE_MISSES = 2;
 let cached: { at: number; map: Map<string, Outcome> } | null = null;
 let fromDb: { at: number; map: Map<string, Outcome> } | null = null;
 /** Outside escrow sellers whose latest job passed its deadline undelivered, by token id: the job and when it expired. */
@@ -169,8 +181,12 @@ export function hirePath(
     call. It can still take a job in this market, which reaches it through the
     contract rather than its endpoint, so for a bidder that answer counts.
   */
-  const responded = Boolean(l.probe?.answered) || (l.liveness === "not-agent" && bidder);
-  const at = l.probe?.at ? Date.parse(l.probe.at) : NaN;
+  const p = l.probe;
+  const lastAnswer = p?.lastAnsweredAt ? Date.parse(p.lastAnsweredAt) : NaN;
+  // Its last call got no reply at all, and it answered within the grace window (GRACE_MINUTES above).
+  const graced = Boolean(p && !p.answered && p.status === null && !p.refused && p.endpoint && (p.misses ?? Infinity) <= GRACE_MISSES && Number.isFinite(lastAnswer) && now - lastAnswer <= GRACE_MINUTES * 60_000);
+  const responded = Boolean(p?.answered) || graced || (l.liveness === "not-agent" && bidder);
+  const at = graced ? lastAnswer : p?.at ? Date.parse(p.at) : NaN;
   const minutes = responded && Number.isFinite(at) ? Math.max(0, (now - at) / 60_000) : null;
   const base = { answeredMinutesAgo: minutes, answeringNow: minutes !== null && minutes <= LIVE_MINUTES, ours };
   const refuse = (reason: string, short: string): HireVerdict => ({ ok: false, rails: [], reason, short, ...base });
