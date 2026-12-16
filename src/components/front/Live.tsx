@@ -27,6 +27,8 @@ import { useFeed, useNow, useReducedMotion } from "@/lib/lab/useFeed";
 import { FRONT_ORDER, censusOf, funnelOf, lookOf, type FrontSlug } from "@/lib/view/front";
 import { DEMO_ADDRESS } from "@/lib/demo-address";
 import Instrument from "./Instrument";
+import { WorkCards, WorkLanes, type Offers } from "./AtWork";
+import { workLook, type Beats } from "./plain";
 import Field from "./Field";
 import LiveBoundary from "./LiveBoundary";
 import { actsOf, type Act, type FieldTag } from "./tags";
@@ -116,7 +118,7 @@ function Key({ p, funnel }: { p: Pulse; funnel: { listed: number; inDay: number;
       <ol className="fk__steps k-num">
         <li>
           <b>{funnel.listed}</b>
-          <span>agents on BNB Chain whose registration says they do one of our four jobs. Each is a light.</span>
+          <span>agents registered on BNB Chain for one of our four jobs, or selling other work we could call. Each is a light.</span>
         </li>
         <li>
           <b>{funnel.inDay}</b>
@@ -176,7 +178,7 @@ function HeroDeckLive({ seed, trails, children }: { seed: Pulse; trails: Trails;
 }
 
 /** A2: the words beside the ring, then our agents at work. */
-function HeroRingLive({ seed, trails, names, children }: { seed: Pulse; trails: Trails; names?: Record<string, string>; children: ReactNode }) {
+function HeroRingLive({ seed, trails, names, work, beats, offers, children }: { seed: Pulse; trails: Trails; names?: Record<string, string>; /** How our three agents are shown under the ring: plain cards, or the last day as lanes; the instruments when not said. */ work?: "cards" | "lanes"; beats?: Beats; offers?: Offers; children: ReactNode }) {
   const { feed, p, nowS, reduce, looks, funnel } = useFront(seed);
   return (
     <>
@@ -193,7 +195,13 @@ function HeroRingLive({ seed, trails, names, children }: { seed: Pulse; trails: 
         </div>
       </section>
       <section className="fd-band">
-        <Deck looks={looks} nowS={nowS} trails={trails} id="fr-deck" title="Watch three of ours at work before you hire" sub="They run on a small demo account we fund. Each figure is what the agent read on chain at its last look." />
+        {work === "cards" ? (
+          <WorkCards looks={FRONT_ORDER.map((slug) => workLook(slug, p.crew?.find((c) => c.slug === slug), nowS))} nowS={nowS} beats={beats ?? {}} offers={offers ?? {}} />
+        ) : work === "lanes" ? (
+          <WorkLanes looks={FRONT_ORDER.map((slug) => workLook(slug, p.crew?.find((c) => c.slug === slug), nowS))} nowS={nowS} beats={beats ?? {}} />
+        ) : (
+          <Deck looks={looks} nowS={nowS} trails={trails} id="fr-deck" title="Watch three of ours at work before you hire" sub="They run on a small demo account we fund. Each figure is what the agent read on chain at its last look." />
+        )}
       </section>
     </>
   );

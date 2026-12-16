@@ -45,6 +45,8 @@ export default function Agent({
   /** Parts a scene draws itself: "leash" (the line off a leashed agent), "ball". */
   omit?: ("leash" | "ball")[];
 }) {
+  // An agent under none of our four jobs is drawn without a job's colour: in teal it read as a range keeper (16 Dec).
+  const none = job === null || job === "other";
   const j = job && job in JOBS ? job : "rebalancing";
   const uid = `a${seed}${state.slice(0, 2)}${size}${view.slice(0, 1)}${slot}`.replace(/[^a-zA-Z0-9]/g, "");
   const svg = character({ job: j, seed, state, size, house, view, uid, omit });
@@ -54,7 +56,7 @@ export default function Agent({
   return (
     <span
       ref={ref}
-      className={`k-char${className ? ` ${className}` : ""}`}
+      className={`k-char${none ? " k-char--other" : ""}${className ? ` ${className}` : ""}`}
       style={{ width: size, height: size }}
       role={label ? "img" : undefined}
       aria-label={label}

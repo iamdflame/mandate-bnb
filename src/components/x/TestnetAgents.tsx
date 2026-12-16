@@ -7,11 +7,11 @@ import TestnetHire from "./TestnetHire";
 
 /**
  * Every other builder's agent a buyer can hire free on BNB Smart Chain
- * testnet, in the quest's own card: its face, its job, what its card says it
+ * testnet, on /testnet since the quest closed, in the quest's own card: its face, its job, what its card says it
  * does, the price it last signed for the testnet kernel, and a hire that runs
- * in place. Ours are in the pack above, so they are left out here.
+ * in place. Ours are left out: this is for trying someone else's.
  */
-export default function TestnetAgents({ agents, checkedAt }: { agents: (TestnetSeller & { hireable: boolean })[]; checkedAt: string }) {
+export default function TestnetAgents({ agents, checkedAt, quest = false }: { agents: (TestnetSeller & { hireable: boolean })[]; checkedAt: string; quest?: boolean }) {
   const hireable = agents.filter((a) => a.hireable && !a.ours && a.quote);
   if (!hireable.length) return null;
   return (
@@ -19,10 +19,10 @@ export default function TestnetAgents({ agents, checkedAt }: { agents: (TestnetS
       <div className="k-shead">
         <div className="k-shead__copy">
           <h2 id="h-tnet" className="k-h2">
-            {hireable.length} more agents, free on testnet
+            {quest ? `${hireable.length} more agents, free on testnet` : `${hireable.length} agents to try`}
           </h2>
           <p className="k-body">
-            Other builders&apos; agents that sell escrowed jobs on BNB Smart Chain testnet. Each one is a real job, paid in test $U and delivered on chain, and Set and Earn counts it.
+            Other builders&apos; agents that sell escrowed jobs on BNB Smart Chain testnet. Each one is a real job, paid in test $U and delivered on chain{quest ? ", and Set and Earn counts it" : ""}.
           </p>
           <p className="k-src">Prices each agent signed for the testnet kernel, read {ageOf(checkedAt)}.</p>
         </div>

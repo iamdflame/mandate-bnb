@@ -95,7 +95,8 @@ export default async function AgentsPage({
   // It shows the market's counts: never from the crawl committed with the build (lib/data/live).
   await Promise.all([live([], { market: true }), warm(["testnet-sellers"]).catch(() => undefined)]);
   // Other networks' agents are their own tokens, hired where they sell: this tab goes to the quest's list of them.
-  const testnetReady = testnetListings().filter((a) => a.hireable).length;
+  // The same agents /testnet offers: other builders' only.
+  const testnetReady = testnetListings().filter((a) => a.hireable && !a.ours && a.quote).length;
   const sp = await searchParams;
   const q = parseQuery(sp);
   const hc = await hireCounts();
@@ -385,7 +386,7 @@ export default async function AgentsPage({
               "Our census has not run on this server yet"
             )}
             {testnetReady ? (
-              <span className="mk-summary__test">{testnetReady} more free on BNB Chain testnet</span>
+              <Link className="mk-summary__test" href="/testnet">{testnetReady} more to try with test money</Link>
             ) : null}
           </p>
         </div>

@@ -229,6 +229,24 @@ describe("the hire law", () => {
       expect(v).toMatchObject({ ok: false, short: "Missed an escrowed job" });
       expect(v.reason).toMatch(/#56900/);
     });
+
+    const record = (r: { delivered?: number; expired?: number; tested?: number }) => ({
+      decided: (r.delivered ?? 0) + (r.expired ?? 0), delivered: r.delivered ?? 0, expired: r.expired ?? 0, rejected: 0, buyers: r.delivered ? 1 : 0, open: 0,
+      tests: { delivered: r.tested ?? 0, decided: r.tested ?? 0 }, agents: 1, since: null,
+    });
+
+    it("is not offered while the chain shows it was paid and has delivered to nobody, whichever marketplace opened the job", () => {
+      const v = hirePath(seller(), { now: NOW, escrowMissed: new Map(), record: record({ expired: 1 }) });
+      expect(v).toMatchObject({ ok: false, short: "Has not delivered a paid job yet" });
+      expect(v.reason).toMatch(/^The one escrowed job it was paid for reached the deadline/);
+      expect(hirePath(seller(), { now: NOW, escrowMissed: new Map(), record: record({ expired: 3 }) }).reason).toMatch(/^All 3 escrowed jobs/);
+    });
+
+    it("is offered once it has delivered one job, to a buyer or in our paid test, and while its record is unknown", () => {
+      for (const r of [record({ delivered: 1, expired: 1 }), record({ expired: 1, tested: 1 }), record({}), null]) {
+        expect(hirePath(seller(), { now: NOW, escrowMissed: new Map(), record: r }).ok).toBe(true);
+      }
+    });
   });
 });
 

@@ -39,6 +39,8 @@ function referenceTokenIds(): Set<string> {
 import { JOBS_OPEN } from "@/lib/market/jobs-open";
 import { escrowPriceLabel } from "@/lib/market/listing";
 import { missedEscrowJobs, providerFor } from "@/lib/escrow/jobs";
+import { kernelRecordOf, warmKernelRecords } from "@/lib/escrow/kernel-record";
+import type { KernelRecord } from "@/lib/view/record";
 import { HOUSE_BUDGET } from "@/lib/escrow/contracts";
 import { ESCROW_OPEN } from "@/lib/escrow/open";
 import { houseSlug } from "@/lib/market/performance";
@@ -62,10 +64,12 @@ let escrowMissed: Map<string, { jobId: string; at: string }> = new Map();
 
 /**
  * Loads every recorded call, the database's and the committed file's, so the
- * law remembers a failure a visitor's own payment met, not only ours.
+ * law remembers a failure a visitor's own payment met, not only ours. The
+ * chain's record of every seller comes with it, so no surface can apply the
+ * law without it.
  */
 export async function warmOutcomes(): Promise<void> {
-  const [calls, missed] = await Promise.all([listPaidCalls().catch(() => null), missedEscrowJobs().catch(() => null)]);
+  const [calls, missed] = await Promise.all([listPaidCalls().catch(() => null), missedEscrowJobs().catch(() => null), warmKernelRecords().catch(() => undefined)]);
   if (calls) fromDb = { at: Date.now(), map: outcomes(calls) };
   if (missed) escrowMissed = missed;
 }
@@ -101,6 +105,16 @@ export function quoteTrouble(unpayable: string): string {
   if (/no price/.test(unpayable)) return "It quoted no price";
   if (/declined/.test(unpayable)) return "It declined our sample task";
   return "Its price is in a token we cannot pay";
+}
+
+/**
+ * A seller the chain has seen take paid jobs and never seen deliver one: not
+ * for an outside buyer, whichever marketplace opened the job, and not in our
+ * own tests. One delivery clears it. Null when there is no record, or it has
+ * not been read: unknown is not a failure.
+ */
+export function neverDelivered(r: KernelRecord | null | undefined): number | null {
+  return r && r.expired > 0 && r.delivered === 0 && r.tests.delivered === 0 ? r.expired : null;
 }
 
 export type Rail =
@@ -145,7 +159,7 @@ function ago(minutes: number): string {
 
 export function hirePath(
   l: Pick<Listing, "tokenId" | "owner" | "probe" | "liveness" | "quote" | "priceLabel"> & { category?: Listing["category"]; escrowQuote?: Listing["escrowQuote"] },
-  opts: { now?: number; bidders?: ReadonlySet<string>; outcomes?: Map<string, Outcome>; jobsOpen?: boolean; escrowMissed?: Map<string, { jobId: string; at: string }> } = {},
+  opts: { now?: number; bidders?: ReadonlySet<string>; outcomes?: Map<string, Outcome>; jobsOpen?: boolean; escrowMissed?: Map<string, { jobId: string; at: string }>; record?: KernelRecord | null } = {},
 ): HireVerdict {
   const now = opts.now ?? Date.now();
   const ours = isOurs(l);
@@ -232,15 +246,17 @@ export function hirePath(
   /*
     An escrowed job: our own agents deliver one from their own wallets, and an
     outside seller at the price it quoted, unless its last job passed the
-    deadline undelivered. It leads the rails: the chain records it against the
+    deadline undelivered, or it has been paid on any marketplace and has
+    delivered nothing to anyone. It leads the rails: the chain records it against the
     agent, and the buyer's money comes back if the work does not arrive.
   */
   const missed = (opts.escrowMissed ?? escrowMissed).get(l.tokenId);
   const eq = l.escrowQuote;
+  const unkept = eq && !ours ? neverDelivered(opts.record !== undefined ? opts.record : kernelRecordOf(eq.provider)) : null;
   const house = ours && ESCROW_OPEN ? houseProvider(l.tokenId) : null;
   if (house) {
     rails.unshift({ kind: "escrow", price: `${humanAmount(HOUSE_BUDGET.toString(), 18)} $U`, wei: HOUSE_BUDGET.toString(), provider: house });
-  } else if (eq && !eq.unpayable && !ours && !missed) {
+  } else if (eq && !eq.unpayable && !ours && !missed && !unkept) {
     rails.unshift({ kind: "escrow", price: escrowPriceLabel(eq) ?? `${eq.price} $U`, wei: eq.price, provider: eq.provider });
   }
   // A job hands it capital to act with, which a trading pause forbids; its paid answer does not.
@@ -253,6 +269,12 @@ export function hirePath(
       return refuse(
         `Escrowed job #${missed.jobId} reached its deadline on ${shortDate(missed.at)} with nothing delivered, so its buyer can take the budget back. It comes back once the chain shows it delivered a job again, here or for any other buyer.`,
         "Missed an escrowed job",
+      );
+    }
+    if (unkept && !eq?.unpayable) {
+      return refuse(
+        `${unkept === 1 ? "The one escrowed job it was paid for" : `All ${unkept} escrowed jobs it was paid for`} reached the deadline with nothing delivered, so ${unkept === 1 ? "its buyer can take the budget back" : "the buyers can take their budgets back"}. It comes back once the chain shows it delivered a job, here or for any other buyer.`,
+        "Has not delivered a paid job yet",
       );
     }
     if (eq?.declined) return refuse(`It sells escrowed jobs, but turned down every sample task we could form: ${eq.declined}`, "Needs a task format it does not publish");
