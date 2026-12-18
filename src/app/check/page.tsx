@@ -16,6 +16,7 @@ import { live } from "@/lib/data/live";
 import { findAgent, getAgentIndex, type IndexedAgent } from "@/lib/data/agents";
 import { readCheckInput } from "@/lib/campaign/check-input";
 import ShareLink from "@/components/x/ShareLink";
+import CopyLine from "@/components/builders/CopyLine";
 import { listingFor } from "@/lib/market/listing";
 import { hirePath, primaryRail } from "@/lib/market/hire-law";
 import { SITE } from "@/lib/site";
@@ -331,6 +332,10 @@ function HireHere({ id }: { id: string }) {
           </p>
           <p className="k-small">Its page, to share with the people who use it:</p>
           <ShareLink url={`${SITE}/agents/${id}`} />
+          <p className="k-small">A live badge for its README or site. It says whether it can be hired here now and its paid record, read again every hour:</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="bd-badge" src={`/api/v1/badge/${id}`} alt="Its live badge on Mandate" height={22} />
+          <CopyLine prompt="" label="Copy the badge's Markdown" text={`[![Hire it on Mandate](${SITE}/api/v1/badge/${id})](${SITE}/agents/${id}?utm_source=badge)`} />
           <p className="k-small">For Set and Earn, only hires from wallets that are not yours and not funded by yours count, and BNB Chain excludes wash activity.</p>
         </>
       ) : (

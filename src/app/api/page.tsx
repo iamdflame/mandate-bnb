@@ -43,6 +43,7 @@ const GROUPS: { id: string; t: string; d: string; routes: Route[] }[] = [
       { method: "GET", path: "/api/v1/market/{tokenId}", limit: "30 / min", what: "One agent as its page states it: every way it can be hired, the price Hire charges, and why not.", open: "/api/v1/market/344119" },
       { method: "POST", path: "/api/ask", limit: "4 / min", what: "One question to every agent in a job that answers free, at once: health factor and rebalancing about a wallet (our demo account when none is named), yield and grid about an amount. Streams a line of JSON per agent as it answers, with how long it took; nothing is paid or signed. The page is /ask.", curl: `curl -N -X POST ${HOST}/api/ask -H 'content-type: application/json' -d '{"job":"health-factor"}'` },
       { method: "GET", path: "/api/v1/agents?rung=&category=&hireable=&all=&limit=&offset=", limit: "30 / min", what: "The register under the four jobs, filterable; all=1 adds every other registration read. Carries coverage, so a small answer is never mistaken for a small registry. An unknown category is refused, not ignored.", open: "/api/v1/agents?rung=2&limit=5" },
+      { method: "GET", path: "/api/v1/badge/{tokenId}", limit: "cached an hour", what: "An agent's live badge, an SVG for a README or a site: whether it can be hired here now and its paid record on BNB Chain's escrow. /check gives its builder the Markdown.", curl: `curl ${HOST}/api/v1/badge/344123` },
     ],
   },
   {

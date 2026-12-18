@@ -14,16 +14,7 @@ import { ImageResponse } from "next/og";
 import { notFound } from "next/navigation";
 import { character } from "@/components/characters/engine";
 import { SEAL } from "@/components/x/Brand";
-import { isHouse } from "@/components/builders/house";
-import { withTimeout } from "@/lib/cache";
-import { latestConformance } from "@/lib/conformance/run";
-import { findAgent } from "@/lib/data/agents";
-import { live } from "@/lib/data/live";
-import { kernelRecordFor } from "@/lib/escrow/kernel-record";
-import { hirePath } from "@/lib/market/hire-law";
-import { hireCounts } from "@/lib/market/hires";
-import { listingFor } from "@/lib/market/listing";
-import { agentCardOf } from "@/lib/view/agent-card";
+import { readAgentCard } from "@/lib/market/agent-card-data";
 
 export const runtime = "nodejs";
 export const revalidate = 3600;
@@ -49,35 +40,13 @@ const nameSize = (n: string) => (n.length <= 18 ? 68 : n.length <= 28 ? 56 : 46)
 export default async function Image({ params }: { params: Promise<{ tokenId: string }> }) {
   const { tokenId } = await params;
   if (!/^\d{1,20}$/.test(tokenId)) notFound();
-  await live([], { market: true });
-  const hc = await hireCounts();
-  const hires = hc.byTokenId.get(tokenId) ?? 0;
-  const l = listingFor(tokenId, hires, (hc.settled.get(tokenId) ?? 0) + hires);
-  if (!l) notFound();
-  const verdict = hirePath(l);
-  const conf = ((await withTimeout(latestConformance().catch(() => null), 4_000)) ?? null)?.get(tokenId) ?? null;
-  const kernel = l.kernel ?? kernelRecordFor(l.tokenId, l.escrowQuote?.provider);
-  const ours = isHouse(tokenId);
-  const card = agentCardOf({
-    tokenId,
-    name: l.name ?? findAgent(tokenId)?.name ?? null,
-    category: l.category,
-    ours,
-    ok: verdict.ok,
-    short: verdict.short,
-    reason: verdict.reason,
-    answeredMinutesAgo: verdict.answeredMinutesAgo,
-    checked: conf?.verdict ?? null,
-    priceLabel: l.priceLabel,
-    // A price per call when it has one (ours list escrow first, hire-law), else how the first rail pays.
-    rail: verdict.rails.some((r) => r.kind === "x402") ? "x402" : ((verdict.rails[0]?.kind as "escrow" | "mandate" | undefined) ?? null),
-    kernel: kernel ? { delivered: kernel.delivered, decided: kernel.decided, buyers: kernel.buyers, agents: kernel.agents } : null,
-    at: new Date(),
-  });
-  const j = (l.category && JOB[l.category]) || OTHER;
-  const drawn = character({ job: l.category ?? "rebalancing", seed: tokenId, state: card.pose, size: 440, house: ours, view: "front", uid: `og${tokenId}`, omit: [] });
+  const got = await readAgentCard(tokenId);
+  if (!got) notFound();
+  const { card, category, ours } = got;
+  const j = (category && JOB[category]) || OTHER;
+  const drawn = character({ job: category ?? "rebalancing", seed: tokenId, state: card.pose, size: 440, house: ours, view: "front", uid: `og${tokenId}`, omit: [] });
   // An agent under none of the four jobs is drawn without a job's colour, as on the site (characters.css .k-char--other).
-  const svg = l.category ? drawn : `<svg xmlns="http://www.w3.org/2000/svg" width="440" height="440"><filter id="g"><feColorMatrix type="saturate" values="0.14"/></filter><g filter="url(#g)">${drawn}</g></svg>`;
+  const svg = category ? drawn : `<svg xmlns="http://www.w3.org/2000/svg" width="440" height="440"><filter id="g"><feColorMatrix type="saturate" values="0.14"/></filter><g filter="url(#g)">${drawn}</g></svg>`;
   const [display, regular, medium] = await Promise.all([font("InstrumentSans-SemiBold.ttf"), font("Inter-Regular.ttf"), font("Inter-Medium.ttf")]);
 
   return new ImageResponse(

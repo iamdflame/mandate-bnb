@@ -705,3 +705,6 @@
   .bd-rec__jobs td, .bd-rec__jobs th { padding: 12px 10px; }
   .bd-rec__jobs .k-table__main { overflow-wrap: anywhere; }
 }
+
+/* The live badge on /check, shown as a README shows it. */
+.bd-badge { display: block; height: 22px; width: auto; max-width: 100%; }
