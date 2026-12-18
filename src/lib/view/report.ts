@@ -30,6 +30,12 @@ export interface StateReport {
   listed: Record<Category, number>;
   answering: number;
   hireable: Record<Category, number>;
+  /**
+   * Agents a buyer can hire here whose own words file them under none of the four jobs. Left out
+   * until 18 Dec, so this report said 26 while /api/v1/pulse and the market said 33.
+   */
+  hireableOther: number;
+  /** Every agent a buyer can hire here now: the four jobs and the rest, the same count as the pulse's. */
   hireableTotal: number;
   /**
    * Distinct owner wallets of the agents that can be hired now, ours left out. Not a count of builders:
@@ -73,13 +79,20 @@ export async function stateReport(): Promise<StateReport> {
   const hireable = Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as Record<Category, number>;
   const owners = new Set<string>();
   const why = new Map<string, number>();
+  let hireableOther = 0;
   const stats = snapshot<Record<string, ReplyStats>>("reply-stats")?.payload ?? {};
   const rates: number[] = [];
   const times: number[] = [];
   for (const l of all) {
-    if (!l.category) continue;
-    listed[l.category] += 1;
     const v = hirePath(l);
+    if (!l.category) {
+      if (v.ok) {
+        hireableOther += 1;
+        if (l.owner && !v.ours && !isTeam(l.owner)) owners.add(l.owner.toLowerCase());
+      }
+      continue;
+    }
+    listed[l.category] += 1;
     if (v.ok) {
       hireable[l.category] += 1;
       // Our own agents are listed and counted as hireable, never as somebody else's wallet.
@@ -107,7 +120,8 @@ export async function stateReport(): Promise<StateReport> {
     listed,
     answering: hot.size,
     hireable,
-    hireableTotal: Object.values(hireable).reduce((a, b) => a + b, 0),
+    hireableOther,
+    hireableTotal: Object.values(hireable).reduce((a, b) => a + b, 0) + hireableOther,
     ownerWallets: owners.size,
     builders: owners.size,
     testnetHireable: testnetListings().filter((a) => a.hireable).length,

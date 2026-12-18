@@ -113,7 +113,7 @@ export default async function ReportPage() {
           <figure className="rp-fig">
             <figcaption>
               <h2 className="k-h3">From listed to hireable</h2>
-              <p className="k-small">Agents whose own words file them under one of the four jobs; those that answered one of our calls in the last day; those a buyer can hire here now.</p>
+              <p className="k-small">Agents whose own words file them under one of the four jobs; those that answered one of our calls in the last day; those a buyer can hire here now, whatever their job.</p>
             </figcaption>
             <Bars
               rows={[
@@ -128,7 +128,13 @@ export default async function ReportPage() {
               <h2 className="k-h3">Hireable now, by job</h2>
               <p className="k-small">Each job's agents a buyer can hire here now, beside how many are listed under it.</p>
             </figcaption>
-            <Bars rows={CATEGORIES.map((c) => ({ label: CATEGORY_LABEL[c], value: r.hireable[c], note: `of ${n(r.listed[c])} listed`, href: `/agents?category=${c}` }))} />
+            <Bars
+              rows={[
+                ...CATEGORIES.map((c) => ({ label: CATEGORY_LABEL[c], value: r.hireable[c], note: `of ${n(r.listed[c])} listed`, href: `/agents?category=${c}` })),
+                // Hireable agents whose words name none of the four jobs: counted in "Can be hired now", so shown here too (18 Dec).
+                ...(r.hireableOther > 0 ? [{ label: "Other work", value: r.hireableOther, note: "outside the four jobs", href: "/agents" }] : []),
+              ]}
+            />
           </figure>
         </div>
       </section>
