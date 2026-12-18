@@ -31,7 +31,8 @@ export interface CardIn {
   /** How a buyer pays it here, the hire law's first rail: per answer (x402), into escrow, or a job with capital. */
   rail: "x402" | "escrow" | "mandate" | null;
   /** Its record on BNB Chain's ERC-8183 escrow, from any marketplace's buyers. */
-  kernel: { delivered: number; decided: number; buyers: number } | null;
+  /** `agents` above 1: the wallet it is paid at is shared by that many of one operator's agents, so the record is theirs together. */
+  kernel: { delivered: number; decided: number; buyers: number; agents: number } | null;
   at: Date;
 }
 
@@ -67,7 +68,7 @@ export function agentCardOf(a: CardIn): Card {
   const k = a.kernel;
   const record =
     k && k.decided > 0
-      ? `Delivered ${k.delivered} of ${k.decided} paid ${k.decided === 1 ? "job" : "jobs"}${k.buyers ? ` for ${k.buyers} ${k.buyers === 1 ? "buyer" : "buyers"}` : ""}`
+      ? `${k.agents > 1 ? `Its operator's ${k.agents} agents delivered` : "Delivered"} ${k.delivered} of ${k.decided} paid ${k.decided === 1 ? "job" : "jobs"}${k.buyers ? ` for ${k.buyers} ${k.buyers === 1 ? "buyer" : "buyers"}` : ""}`
       : a.checked === "pass"
         ? "Its answer matched the chain when we checked"
         : null;

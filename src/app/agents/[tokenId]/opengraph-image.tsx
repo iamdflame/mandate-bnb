@@ -68,7 +68,7 @@ export default async function Image({ params }: { params: Promise<{ tokenId: str
     priceLabel: l.priceLabel,
     // A price per call when it has one (ours list escrow first, hire-law), else how the first rail pays.
     rail: verdict.rails.some((r) => r.kind === "x402") ? "x402" : ((verdict.rails[0]?.kind as "escrow" | "mandate" | undefined) ?? null),
-    kernel: kernel ? { delivered: kernel.delivered, decided: kernel.decided, buyers: kernel.buyers } : null,
+    kernel: kernel ? { delivered: kernel.delivered, decided: kernel.decided, buyers: kernel.buyers, agents: kernel.agents } : null,
     at: new Date(),
   });
   const j = (l.category && JOB[l.category]) || OTHER;

@@ -20,7 +20,7 @@ const base: CardIn = {
   checked: "pass",
   priceLabel: "0.05 USD1",
   rail: "x402",
-  kernel: { delivered: 17, decided: 17, buyers: 13 },
+  kernel: { delivered: 17, decided: 17, buyers: 13, agents: 1 },
   at: AT,
 };
 
@@ -34,6 +34,10 @@ describe("an agent's share card", () => {
     expect(c.job).toBe("Health Factor Monitoring");
     expect(c.ours).toBe(true);
     expect(c.idLine).toBe("Agent 344123 on BNB Smart Chain");
+  });
+
+  it("says a record is an operator's agents' together when they share one wallet", () => {
+    expect(agentCardOf({ ...base, kernel: { delivered: 9, decided: 10, buyers: 4, agents: 3 } }).record).toBe("Its operator's 3 agents delivered 9 of 10 paid jobs for 4 buyers");
   });
 
   it("says how a buyer pays, and names no price it does not quote", () => {
@@ -56,9 +60,9 @@ describe("an agent's share card", () => {
 
   it("claims no record the chain does not hold", () => {
     expect(agentCardOf({ ...base, kernel: null, checked: null }).record).toBeNull();
-    expect(agentCardOf({ ...base, kernel: { delivered: 0, decided: 0, buyers: 0 }, checked: null }).record).toBeNull();
+    expect(agentCardOf({ ...base, kernel: { delivered: 0, decided: 0, buyers: 0, agents: 1 }, checked: null }).record).toBeNull();
     expect(agentCardOf({ ...base, kernel: null, checked: "pass" }).record).toBe("Its answer matched the chain when we checked");
-    expect(agentCardOf({ ...base, kernel: { delivered: 1, decided: 1, buyers: 1 } }).record).toBe("Delivered 1 of 1 paid job for 1 buyer");
+    expect(agentCardOf({ ...base, kernel: { delivered: 1, decided: 1, buyers: 1, agents: 1 } }).record).toBe("Delivered 1 of 1 paid job for 1 buyer");
   });
 
   it("draws a failed check as failed, whatever else is true", () => {
