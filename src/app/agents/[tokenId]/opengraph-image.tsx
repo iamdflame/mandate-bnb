@@ -43,6 +43,9 @@ const TONE = { ready: "#13b98a", warn: "#e8a33a", err: "#ef7a6a" } as const;
 
 const font = (f: string) => readFile(join(process.cwd(), "assets/og", f));
 
+/** The name on at most two lines: the longest a card allows (42 characters) still fits two at 46 pixels. */
+const nameSize = (n: string) => (n.length <= 18 ? 68 : n.length <= 28 ? 56 : 46);
+
 export default async function Image({ params }: { params: Promise<{ tokenId: string }> }) {
   const { tokenId } = await params;
   if (!/^\d{1,20}$/.test(tokenId)) notFound();
@@ -90,7 +93,7 @@ export default async function Image({ params }: { params: Promise<{ tokenId: str
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "60px 64px 52px 24px" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
             <div style={{ display: "flex", fontSize: 22, color: "#858c95" }}>{card.idLine}</div>
-            <div style={{ display: "flex", fontFamily: "Instrument Sans", fontSize: card.name.length > 24 ? 56 : 68, lineHeight: 1.04, letterSpacing: -1.5 }}>{card.name}</div>
+            <div style={{ display: "flex", fontFamily: "Instrument Sans", fontSize: nameSize(card.name), lineHeight: 1.04, letterSpacing: -1.5 }}>{card.name}</div>
             <div style={{ display: "flex", gap: 12 }}>
               {card.job ? <div style={{ display: "flex", padding: "8px 18px", borderRadius: 999, border: `1.5px solid ${j.c}`, color: j.c2, fontFamily: "Inter Medium", fontSize: 22 }}>{card.job}</div> : null}
               {card.ours ? <div style={{ display: "flex", padding: "8px 18px", borderRadius: 999, background: "#1a1f23", color: "#a2a8af", fontFamily: "Inter Medium", fontSize: 22 }}>Ours</div> : null}
