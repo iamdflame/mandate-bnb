@@ -820,6 +820,22 @@ export async function sweepEscrow(opts: { budgetMs: number }): Promise<string> {
     sellers' jobs (each told and read again, some timing out) and twenty
     settlements. Ours now go first, then outside sellers' newest first.
   */
+  /*
+    A buyer who funds after leaving the page never tells us, so the row opened for the hire stays
+    OPEN while the kernel holds the money; the watcher's recordFound then stops at "already
+    recorded". Job 57244 sat so from 23 Nov to 18 Dec: funded, delivered and settled on chain,
+    missing from the record. A funded one would never have been delivered. The kernel's index
+    names them; each is read back from the chain, and once FUNDED the passes below deliver it.
+  */
+  const stale = (await pg`
+    select e.job_id from escrow_jobs e join kernel_jobs k on k.job_id = e.job_id
+    where e.status = 'OPEN' order by e.created_at desc limit 6
+  `.catch(() => [])) as { job_id: string }[];
+  for (const r of stale) {
+    const job = await readJob(BigInt(r.job_id)).catch(() => null);
+    if (job && job.status !== "OPEN")
+      await pg`update escrow_jobs set status = ${job.status}, expired_at = ${Number(job.expiredAt) || null}, submitted_at = ${Number(job.submittedAt) || null}, note = ${"Funded on chain without word from this site; read back from the chain"}, updated_at = now() where job_id = ${r.job_id} and status = 'OPEN'`;
+  }
   const windowSeconds = await disputeWindow();
   // Only jobs that can still be delivered: past its deadline a job waits for its expiry and its refund (below).
   const funded = (await pg`
