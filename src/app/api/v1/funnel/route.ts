@@ -16,7 +16,7 @@
 import { NextResponse } from "next/server";
 import { CHAIN_ID } from "@/lib/config";
 import { gate } from "@/lib/api/respond";
-import { BOT, FUNNEL_STEPS, countConnect, countStep, countVisit, type FunnelStep } from "@/lib/ops/arrivals";
+import { BOT, FUNNEL_STEPS, countConnect, countStep, countVisit, countedHost, type FunnelStep } from "@/lib/ops/arrivals";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,6 +27,8 @@ export async function POST(request: Request) {
   const g = gate(request, LIMIT, CHAIN_ID);
   if (!g.allowed) return new NextResponse(null, { status: 429, headers: g.headers });
   if (BOT.test(request.headers.get("user-agent") ?? "")) return new NextResponse(null, { status: 204 });
+  // Sent from a deployment's own address, not the site: our testing, not a visitor.
+  if (!countedHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? new URL(request.url).host)) return new NextResponse(null, { status: 204 });
   let body: { step?: unknown; tokenId?: unknown; source?: unknown; path?: unknown; back?: unknown };
   try {
     // sendBeacon may label its body text/plain; it is JSON either way.

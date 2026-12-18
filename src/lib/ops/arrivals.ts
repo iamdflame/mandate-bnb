@@ -16,9 +16,18 @@ const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|quora li
 export { sourceOf };
 
 /** Counts this request as an arrival at `path`, after the page has been sent. */
+/**
+ * Only a visit to the site itself counts. A deployment's own address
+ * (mandate-….vercel.app, the public preview) is ours to test on, and on 18 Dec
+ * a test walk there was counted as a visitor arriving at /check. A local copy
+ * counts into its own database.
+ */
+export const countedHost = (host: string | null | undefined): boolean => Boolean(host && /(^|\.)mandatemarkets\.com$|^(localhost|127\.0\.0\.1)$/i.test(host.replace(/:\d+$/, "")));
+
 export async function countArrival(path: string, sp: Record<string, string | string[] | undefined>): Promise<void> {
   if (!pg) return;
   const h = await headers();
+  if (!countedHost(h.get("x-forwarded-host") ?? h.get("host"))) return;
   if (BOT.test(h.get("user-agent") ?? "") || h.get("purpose") === "prefetch" || h.get("next-router-prefetch")) return;
   const source = sourceOf(sp, h.get("referer"), h.get("host") ?? "");
   try {

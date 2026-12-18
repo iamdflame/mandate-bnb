@@ -20,6 +20,15 @@ beforeEach(() => {
 });
 
 describe("the funnel's counter", () => {
+  it("counts nothing sent from a deployment's own address, only from the site", async () => {
+    const from = (host: string) =>
+      POST(new Request(`https://${host}/api/v1/funnel`, { method: "POST", headers: { "user-agent": "Mozilla/5.0", "x-forwarded-for": `10.0.1.${++ip}`, host }, body: JSON.stringify({ step: "visit", path: "/", source: "direct" }) }));
+    for (const host of ["mandate-g04syu2wi-david-praises-projects.vercel.app", "mandate-next.vercel.app", "mandatemarkets.com.evil.example"]) expect((await from(host)).status).toBe(204);
+    expect(counts.countVisit).not.toHaveBeenCalled();
+    for (const host of ["www.mandatemarkets.com", "mandatemarkets.com", "localhost:3100"]) await from(host);
+    expect(counts.countVisit).toHaveBeenCalledTimes(3);
+  });
+
   it("counts a visit by landing page and source, saying whether it is back from an earlier week", async () => {
     expect((await post({ step: "visit", path: "/agents/*", source: "x.com", back: true })).status).toBe(204);
     expect(counts.countVisit).toHaveBeenCalledWith("/agents/*", "x.com", true);
