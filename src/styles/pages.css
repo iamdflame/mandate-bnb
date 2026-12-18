@@ -146,6 +146,15 @@
 .rp-table table { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 0.8125rem; }
 .rp-table th, .rp-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--k-hair); }
 .rp-table th { color: var(--c-text-3); font-weight: 500; }
+/* Paid agent work (18 Dec): two tables, a row label then a figure under each window; the label stays readable on a phone, the figures scroll in the wrap. */
+.rp-paid__head { display: flex; flex-direction: column; gap: 6px; }
+.rp-paid .k-table th[scope="row"] { min-width: 12rem; font-size: 0.875rem; font-weight: 500; color: var(--c-text); text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--k-hair); }
+.rp-paid .k-table th[scope="row"] small { display: block; margin-top: 2px; font-size: 0.75rem; font-weight: 400; color: var(--c-text-3); }
+.rp-paid .k-table thead th:not(:first-child), .rp-paid .k-table td { text-align: right; white-space: nowrap; }
+.rp-paid .k-table td { color: var(--c-text); font-weight: 600; }
+.rp-paid .k-table tr:last-child th[scope="row"] { border-bottom: 0; }
+.rp-paid__src { display: block; }
+.rp-paid__rules ul { margin: 10px 0 8px; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 6px; font-size: 0.875rem; color: var(--c-text-2); }
 @media (max-width: 1023px) {
   .rp-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rp-tiles > div:nth-child(3n) { border-right: 0; }

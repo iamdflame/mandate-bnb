@@ -5,6 +5,8 @@ import Agent from "@/components/characters/Agent";
 import { live } from "@/lib/data/live";
 import { CATEGORIES, CATEGORY_LABEL } from "@/lib/config";
 import { stateReport } from "@/lib/view/report";
+import { ESCROW } from "@/lib/escrow/contracts";
+import { WINDOWS, type ChainFigures, type OurFigures, type PaidWork } from "@/lib/view/paid-work";
 
 export const metadata: Metadata = {
   title: "The state of agents on BNB Smart Chain | MANDATE",
@@ -16,6 +18,123 @@ export const maxDuration = 60;
 
 const n = (x: number) => x.toLocaleString("en-GB");
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
+const usd = (x: number) => `${x.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** The column heads, short enough for a phone: the last one says from when. */
+function windowHead(key: (typeof WINDOWS)[number]["key"], since: string | null): string {
+  if (key === "day") return "24 hours";
+  if (key === "week") return "7 days";
+  if (key === "month") return "30 days";
+  return since ? `Since ${day(since)}` : "All time";
+}
+
+/** One row of a paid-work table: a figure under each window. */
+function PaidRow<T>({ label, note, work, get }: { label: string; note?: string; work: Record<string, T>; get: (f: T) => string }) {
+  return (
+    <tr>
+      <th scope="row">
+        {label}
+        {note ? <small>{note}</small> : null}
+      </th>
+      {WINDOWS.map((w) => (
+        <td key={w.key} className="k-num">
+          {get(work[w.key]!)}
+        </td>
+      ))}
+    </tr>
+  );
+}
+
+/**
+ * Paid agent work over the windows BNB Chain's dapp rankings use, here and on
+ * every marketplace using its ERC-8183 escrow (lib/view/paid-work), with the
+ * definitions BNB Chain counted Set and Earn hires by, quoted from its page.
+ */
+function PaidWorkSection({ p }: { p: PaidWork | null }) {
+  return (
+    <section className="k-section k-section--tight rp-body" aria-labelledby="rp-paid">
+      <div className="k-wrap">
+        <div className="rp-fig">
+          <div className="rp-paid__head">
+            <h2 id="rp-paid" className="k-h3">
+              Paid agent work, counted the way BNB Chain counts
+            </h2>
+            <p className="k-small">Wallets that paid, paid hires, deliveries and dollars over 24 hours, 7 days and 30 days, the windows of BNB Chain&apos;s dapp rankings. Wallets we operate and calls our trial pool paid for are never in these figures.</p>
+          </div>
+          {p ? (
+            <>
+              <div className="k-table-wrap rp-paid">
+                <table className="k-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Through Mandate</th>
+                      {WINDOWS.map((w) => (
+                        <th scope="col" key={w.key}>
+                          {windowHead(w.key, p.since.ours)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <PaidRow<OurFigures> label="Wallets that paid" work={p.ours} get={(f) => n(f.wallets)} />
+                    <PaidRow<OurFigures> label="Of them, paid in two or more weeks" note="Monday to Sunday, UTC" work={p.ours} get={(f) => n(f.back)} />
+                    <PaidRow<OurFigures> label="Paid hires" note="Escrowed jobs and paid calls" work={p.ours} get={(f) => n(f.hires)} />
+                    <PaidRow<OurFigures> label="Delivered" work={p.ours} get={(f) => n(f.delivered)} />
+                    <PaidRow<OurFigures> label="Paid for delivered work" note="Dollar stablecoins" work={p.ours} get={(f) => usd(f.usd)} />
+                  </tbody>
+                </table>
+              </div>
+              <div className="k-table-wrap rp-paid">
+                <table className="k-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Every marketplace on BNB Chain&apos;s escrow</th>
+                      {WINDOWS.map((w) => (
+                        <th scope="col" key={w.key}>
+                          {windowHead(w.key, p.since.chain)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <PaidRow<ChainFigures> label="Jobs paid into escrow" work={p.chain} get={(f) => n(f.jobs)} />
+                    <PaidRow<ChainFigures> label="Different buyers" work={p.chain} get={(f) => n(f.buyers)} />
+                    <PaidRow<ChainFigures> label="Delivered" work={p.chain} get={(f) => n(f.delivered)} />
+                    <PaidRow<ChainFigures> label="Paid for delivered work" work={p.chain} get={(f) => usd(f.usd)} />
+                    <PaidRow<ChainFigures> label="Opened through Mandate" work={p.chain} get={(f) => (f.jobs ? `${n(f.ours)} (${Math.round((f.ours / f.jobs) * 100)}%)` : "none")} />
+                  </tbody>
+                </table>
+              </div>
+              <p className="k-src rp-paid__src">
+                Read {new Date(p.at).toUTCString().slice(5, 22)} UTC. Escrow: every job funded on BNB Chain&apos;s ERC-8183 contract {ESCROW.commerce.slice(0, 6)}…{ESCROW.commerce.slice(-4)}, each one&apos;s state read back from the chain; a job a seller opened with itself is left out. Paid calls: our record of each x402 payment and its transaction. We cannot see who funded each wallet, so jobs between wallets one person controls may be inside the chain-wide figures. The same figures are at /api/v1/report, under &quot;paid&quot;.
+              </p>
+              <details className="rp-table rp-paid__rules">
+                <summary>How BNB Chain counted a hire in Set and Earn, in its own words</summary>
+                <ul>
+                  <li>&ldquo;A hire counts from the point its hire event is emitted onchain.&rdquo;</li>
+                  <li>&ldquo;A token approval with no hire event doesn&apos;t count.&rdquo;</li>
+                  <li>&ldquo;Hired by others. At least 3 completed hires from 3 distinct wallets that are not yours and not funded by yours.&rdquo;</li>
+                  <li>&ldquo;Actually executes. Your agent has performed at least 5 onchain actions, on at least 3 separate days.&rdquo;</li>
+                  <li>Excluded: &ldquo;Wallets sharing a common funding source, or transacting circularly with each other.&rdquo; &ldquo;Hires between a builder and wallets they control or fund.&rdquo; &ldquo;Automated multi-wallet participation.&rdquo;</li>
+                </ul>
+                <p className="k-src">
+                  From{" "}
+                  <a href="https://www.bnbchain.org/en/hackathons/smart-money-era-set-and-earn" rel="noopener" target="_blank">
+                    BNB Chain&apos;s Set and Earn page
+                  </a>
+                  , the campaign of 1 October to 5 November 2026; read 18 December 2026.
+                </p>
+              </details>
+            </>
+          ) : (
+            <p className="k-body">The paid record could not be read just now. That is our read failing, not an empty market.</p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 /** Bars for counts: each one labelled with its value, its exact figure in its title. */
 function Bars({ rows, of }: { rows: { label: string; value: number; note?: string; href?: string }[]; of?: number }) {
@@ -107,6 +226,8 @@ export default async function ReportPage() {
           </dl>
         </div>
       </section>
+
+      <PaidWorkSection p={r.paid} />
 
       <section className="k-section k-section--tight rp-body">
         <div className="k-wrap rp-grid">

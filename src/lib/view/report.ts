@@ -22,6 +22,8 @@ import { registeredCount } from "@/lib/registry/count";
 import { testnetListings } from "@/lib/testnet/sellers";
 import { viewGraveCounts } from "@/lib/view/trust";
 import { isTeam } from "@/lib/team";
+import { readPaidWork } from "@/lib/market/paid-work";
+import type { PaidWork } from "@/lib/view/paid-work";
 
 export interface StateReport {
   at: string;
@@ -55,6 +57,11 @@ export interface StateReport {
   replies: { agents: number; medianPct: number | null; medianMs: number | null };
   /** The record of failures: totals with ours inside them, and the sellers' own apart (`theirs`), so figures beside `ours` never overlap. */
   kept: { took: number; refused: number; ours: number; theirs: { took: number; refused: number } | null } | null;
+  /**
+   * Paid agent work over 24 hours, 7 days, 30 days and all time, here and on every marketplace using
+   * BNB Chain's ERC-8183 escrow (lib/view/paid-work); null when the books could not be read (18 Dec).
+   */
+  paid: PaidWork | null;
 }
 
 const median = (xs: number[]): number | null => {
@@ -66,12 +73,13 @@ const median = (xs: number[]): number | null => {
 
 export async function stateReport(): Promise<StateReport> {
   await withTimeout(warm(["testnet-sellers"]).catch(() => undefined), 4_000);
-  const [count, hc, weekly, buyers, graves] = await Promise.all([
+  const [count, hc, weekly, buyers, graves, paid] = await Promise.all([
     withTimeout(registeredCount().catch(() => null), 8_000),
     hireCounts(),
     withTimeout(outsideByWeek().catch(() => null), 8_000),
     withTimeout(outsideBuyers().catch(() => null), 8_000),
     withTimeout(viewGraveCounts().catch(() => null), 6_000),
+    withTimeout(readPaidWork().catch(() => null), 8_000),
   ]);
   const all = listings(hc.byTokenId, hc.settled, hc.delivery);
   const hot = new Set(hotSet(getProbes().results));
@@ -130,5 +138,6 @@ export async function stateReport(): Promise<StateReport> {
     totals,
     replies: { agents: rates.length, medianPct: median(rates), medianMs: median(times) },
     kept: graves ? { took: graves.took, refused: graves.refused, ours: graves.ours, theirs: graves.theirs } : null,
+    paid: paid ?? null,
   };
 }
