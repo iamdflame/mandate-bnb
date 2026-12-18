@@ -58,11 +58,14 @@ export function rememberLanding(): void {
     /* No storage: nothing to keep the visit to one count, so none is sent. */
     return;
   }
+  // A browser driven by a program (Playwright, Selenium, a headless crawler) says so; our own screenshot runs counted four visits on 18 Dec.
+  if (navigator.webdriver) return;
   send({ step: "visit", path: landingPath(window.location.pathname), source, back: cameBefore() });
 }
 
 /** A wallet connected by the visitor's own press, counted once a tab. */
 export function trackConnect(): void {
+  if (navigator.webdriver) return;
   try {
     if (sessionStorage.getItem("funnel:connect")) return;
     sessionStorage.setItem("funnel:connect", "1");
@@ -73,5 +76,6 @@ export function trackConnect(): void {
 }
 
 export function track(step: Step, tokenId: string): void {
+  if (navigator.webdriver) return;
   send({ step, tokenId, source: landedFrom() });
 }
