@@ -11,6 +11,7 @@ import Proof, { ProofGlyph } from "@/components/x/Proof";
 import Ago from "@/components/x/Ago";
 import CompareToggle from "@/components/x/CompareToggle";
 import HireDrawer from "@/components/x/HireDrawer";
+import SharePage from "@/components/x/SharePage";
 import AboutLine from "@/components/x/AboutLine";
 import YoursHere from "@/components/x/YoursHere";
 import { offerFor } from "@/components/x/offer";
@@ -413,6 +414,8 @@ export default async function AgentPage({ params }: { params: Promise<{ tokenId:
                 </Link>
               ) : null}
               <CompareToggle tokenId={l.tokenId} name={l.name} variant="link" />
+              {/* Its share card (opengraph-image) shows its face, state and record wherever the link lands. */}
+              <SharePage path={`/agents/${l.tokenId}`} text={verdict.ok ? `${l.name}, ready to hire on Mandate` : `${l.name} on Mandate`} />
               <a className="k-link" href={`https://bscscan.com/nft/${IDENTITY_REGISTRY}/${l.tokenId}`} target="_blank" rel="noreferrer">
                 On BscScan <ArrowUpRight size={14} aria-hidden="true" />
               </a>
