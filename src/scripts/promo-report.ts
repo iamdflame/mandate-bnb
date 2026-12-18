@@ -14,6 +14,7 @@ import { DEFAULT_WARM, warm } from "@/lib/data/snapshots";
 import { warmRegistry } from "@/lib/registry/tail";
 import { hirePath, warmOutcomes } from "@/lib/market/hire-law";
 import { listings } from "@/lib/market/listing";
+import { siteFunnel } from "@/lib/ops/site-funnel";
 
 const days = Number(process.argv[process.argv.indexOf("--days") + 1]) || 7;
 
@@ -61,6 +62,19 @@ async function main() {
       `${d}  ${String(r.check).padStart(6)}  ${String(r.quest).padStart(6)}  ${String(r.agents).padStart(14)}  ${String(r.open).padStart(6)}  ${String(r.tried).padStart(5)}  ${String(r.paid).padStart(4)}  ${String(r.hires).padStart(5)} (${r.wallets.size})${" ".repeat(Math.max(1, 8 - String(r.wallets.size).length))}${top}`,
     );
   }
+  /*
+    The whole site's funnel, from every page since 18 Dec (lib/ops/funnel-client): a visit,
+    a wallet connected, a hire opened, tried free, funded, paid. Visits come from browsers that
+    run the page, so a crawler that runs none is not in them; "back" is a visit from a browser
+    whose first visit was in an earlier week.
+  */
+  const f = siteFunnel(arrivals);
+  console.log(`\nsite funnel, last ${days} days: ${f.visits} visits (${f.back} back from an earlier week), ${f.connects} wallets connected, ${f.open} hires opened, ${f.tried} tried free, ${f.funded} funded, ${f.paid} paid; testnet ${f.testnet.open} opened, ${f.testnet.funded} funded; ${f.internal} new tabs from our own pages`);
+  console.log(`  source                         visits  back  connect  open  try  funded  paid`);
+  for (const r of f.bySource.slice(0, 12))
+    console.log(`  ${r.source.slice(0, 30).padEnd(30)} ${String(r.visits).padStart(6)}  ${String(r.back).padStart(4)}  ${String(r.connects).padStart(7)}  ${String(r.open).padStart(4)}  ${String(r.tried).padStart(3)}  ${String(r.funded).padStart(6)}  ${String(r.paid).padStart(4)}`);
+  console.log(`  landing pages: ${f.byLanding.slice(0, 8).map((l) => `${l.path} ${l.visits}`).join(", ") || "none counted yet"}`);
+
   if (steps.size) {
     console.log(`\nhire steps by agent, last ${days} days:`);
     for (const [k, n] of [...steps.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15)) console.log(`  ${String(n).padStart(6)}  ${k}`);

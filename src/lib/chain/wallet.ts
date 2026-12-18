@@ -24,6 +24,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { marketChain, marketClient, MARKET_ADDRESS } from "./market";
 import { noteWallet, readLastWallet } from "@/lib/identity/browser";
+import { trackConnect } from "@/lib/ops/funnel-client";
 import { activeProvider, hasChosenProvider, PROVIDER_EVENT, setActiveProvider } from "./provider";
 import { MANDATE_MARKET_V2_ABI } from "./abiV2";
 
@@ -456,6 +457,8 @@ export function useWallet() {
       // Remembered so a later visit can reflect the connection silently. This is
       // the only thing that licenses touching the provider on mount.
       rememberConnected();
+      // The funnel's second step: a visitor connected a wallet by pressing Connect (a silent reconnect is not counted).
+      trackConnect();
       await refresh(accounts[0] ?? null);
     } catch (e) {
       setConnectError(connectWords(e));

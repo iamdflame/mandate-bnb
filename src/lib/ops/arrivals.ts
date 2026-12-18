@@ -42,6 +42,24 @@ export async function countCheck(tokenId: string): Promise<void> {
 export const FUNNEL_STEPS = ["open", "try", "funded", "paid"] as const;
 export type FunnelStep = (typeof FUNNEL_STEPS)[number];
 
+/**
+ * A visit, counted once a tab by the browser (lib/ops/funnel-client) on any page, cached or not:
+ * path "visit:<landing page>", and also "back:<landing page>" when the browser first came in an earlier week.
+ */
+export async function countVisit(path: string, source: string, back: boolean): Promise<void> {
+  if (!pg) return;
+  await ensureTables();
+  for (const key of back ? [`visit:${path}`, `back:${path}`] : [`visit:${path}`])
+    await pg`insert into arrivals (day, path, source, n) values (current_date, ${key}, ${source}, 1) on conflict (day, path, source) do update set n = arrivals.n + 1`.catch(() => undefined);
+}
+
+/** A wallet connected by the visitor's press, once a tab: path "connect". */
+export async function countConnect(source: string): Promise<void> {
+  if (!pg) return;
+  await ensureTables();
+  await pg`insert into arrivals (day, path, source, n) values (current_date, 'connect', ${source}, 1) on conflict (day, path, source) do update set n = arrivals.n + 1`.catch(() => undefined);
+}
+
 export async function countStep(step: FunnelStep, tokenId: string, source: string): Promise<void> {
   if (!pg) return;
   await ensureTables();

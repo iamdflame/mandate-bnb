@@ -73,7 +73,7 @@ const GROUPS: { id: string; t: string; d: string; routes: Route[] }[] = [
     d: "Two small ones. Neither takes anything on trust.",
     routes: [
       { method: "POST", path: "/api/v1/ratings", limit: "20 / min", what: "Records a rating written on the ERC-8004 reputation registry. The transaction is read from the chain and kept only if it succeeded and called giveFeedback; the wallet is its sender.", curl: `curl -X POST ${HOST}/api/v1/ratings -H 'content-type: application/json' -d '{"tx":"0x…"}'` },
-      { method: "POST", path: "/api/v1/funnel", limit: "30 / min", what: "The hire drawer's step counter: open, try, funded or paid, for a token id. A count per day, nothing else; answers 204.", curl: `curl -X POST ${HOST}/api/v1/funnel -d '{"step":"open","tokenId":"344119"}'` },
+      { method: "POST", path: "/api/v1/funnel", limit: "30 / min", what: "The funnel's counter: a visit (its landing page and source, once a tab), a wallet connected, and the hire drawer's steps (open, try, funded or paid, for a token id). A count per day, nothing else; answers 204.", curl: `curl -X POST ${HOST}/api/v1/funnel -d '{"step":"open","tokenId":"344119"}'` },
     ],
   },
 ];
