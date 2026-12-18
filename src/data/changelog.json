@@ -1,9 +1,519 @@
 {
  "since": "2026-09-08",
- "generatedAt": "2026-12-11T16:52:37.408Z",
- "changes": 249,
- "days": 35,
+ "generatedAt": "2026-12-18T23:21:12.439Z",
+ "changes": 334,
+ "days": 41,
  "entries": [
+  {
+   "sha": "0cf836d",
+   "at": "2026-12-18T23:07:23Z",
+   "title": "Only visits to mandatemarkets.com are counted: a deployment's own address is where we test, and a test walk there had been counted as a visitor",
+   "note": null
+  },
+  {
+   "sha": "eccd29c",
+   "at": "2026-12-18T23:02:16Z",
+   "title": "A builder can put a live badge on their README: Mandate, whether their agent can be hired here now, and its paid record, with the Markdown on /check",
+   "note": null
+  },
+  {
+   "sha": "159e5e0",
+   "at": "2026-12-18T22:54:28Z",
+   "title": "An agent's page can be shared in one tap: the phone's own share sheet, or the link copied with X and Telegram beside it, each tagged so the visits it brings are counted by source",
+   "note": null
+  },
+  {
+   "sha": "be97a61",
+   "at": "2026-12-18T22:52:52Z",
+   "title": "A long agent name on its share card fits on two lines, so its state, record and date keep their place",
+   "note": null
+  },
+  {
+   "sha": "f6afec5",
+   "at": "2026-12-18T22:47:55Z",
+   "title": "A share card for an agent paid at a wallet its operator's other agents share says the record is theirs together",
+   "note": null
+  },
+  {
+   "sha": "0d22d45",
+   "at": "2026-12-18T22:42:29Z",
+   "title": "Every agent link shared on X or Telegram shows the agent itself: its face in its real pose, whether it can be hired and how it is paid, its paid record, dated",
+   "note": null
+  },
+  {
+   "sha": "7df2c29",
+   "at": "2026-12-18T18:11:24Z",
+   "title": "A browser driven by a program is not counted as a visit, a connect or a hire step",
+   "note": "Playwright, Selenium and headless crawlers set navigator.webdriver; our own screenshot runs counted four visits on 18 Dec, which were removed."
+  },
+  {
+   "sha": "52877c0",
+   "at": "2026-12-18T18:07:37Z",
+   "title": "The paid-work figures show their dollar sign, and a phone reads each row as its label over four labelled figures",
+   "note": null
+  },
+  {
+   "sha": "7b5b089",
+   "at": "2026-12-18T18:02:18Z",
+   "title": "The report counts paid agent work the way BNB Chain counts: wallets, hires, deliveries and dollars over 24 hours, 7 days and 30 days",
+   "note": "Here and on every marketplace using BNB Chain's ERC-8183 escrow, with our share of it. Wallets we operate, our trial pool's calls and sellers hiring themselves count nowhere; BNB Chain's Set and Earn definitions are quoted from its page. The same figures are in /api/v1/report under \"paid\"."
+  },
+  {
+   "sha": "3532c6a",
+   "at": "2026-12-18T18:02:17Z",
+   "title": "A job a buyer funds after leaving the page is read back from the chain, so the record has 102 jobs, not 101",
+   "note": "The row opened for a hire stayed OPEN when the buyer funded without the page reporting back, and the watcher stopped at \"already recorded\". Job 57244 was funded, delivered and settled on 23 Nov and missing from every figure; a funded one would never have been delivered."
+  },
+  {
+   "sha": "58c0172",
+   "at": "2026-12-18T17:48:49Z",
+   "title": "Every page counts its visits by source, so the week reads from arrival to paid hire",
+   "note": "Until now only /check and /quest counted arrivals, on the server, which cached pages never reach. The browser now sends one count a tab (landing page and source), one when a wallet connects by the visitor's press, and says whether it first came in an earlier week, without any identity."
+  },
+  {
+   "sha": "b9145c9",
+   "at": "2026-12-18T15:54:21Z",
+   "title": "The report counts every agent a buyer can hire, so it says 33 like the pulse and the market, not 26",
+   "note": "Seven hireable agents do work outside the four jobs; the report skipped them. They now count in \"Can be hired now\" and show as \"Other work\" beside the four jobs."
+  },
+  {
+   "sha": "a2ede38",
+   "at": "2026-12-18T15:46:58Z",
+   "title": "Warming the registry reads its 1,400 listed rows through an index instead of scanning all 86,000",
+   "note": "Each instance's warm took 3.5 s on average and a sixth of the database's time (18 Dec). The partial index repeats the query's where clause; on production it was built by hand with create index concurrently (153 ms to 2.4 ms)."
+  },
+  {
+   "sha": "82a81cd",
+   "at": "2026-12-18T15:35:22Z",
+   "title": "The database sends a fraction of the bytes it did: the census travels gzipped, paid calls are fetched only when they change, and old check results go",
+   "note": null
+  },
+  {
+   "sha": "bff6ddc",
+   "at": "2026-12-16T11:42:14Z",
+   "title": "The key table names the Safe as the market's owner, read from the chain",
+   "note": "\"Every key, and what it can do\" still listed the market owner as PRIVATE_KEY, one configured key, right above the line that reads the owner from the chain: a Safe that takes 2 of its 3 signers. The row now says what the chain says whenever the owner is a Safe, and the configured key's name only when it is not."
+  },
+  {
+   "sha": "16f338c",
+   "at": "2026-12-16T11:25:23Z",
+   "title": "The front page has no desk box above its headline",
+   "note": "Anyone who had once opened an address on a desk got a box between the live bar and \"Watch the agents work\": \"Watching 0x54c0…3c90, No agent of ours at work on it now, Open its desk\"."
+  },
+  {
+   "sha": "7c942d5",
+   "at": "2026-12-16T11:18:00Z",
+   "title": "One call that gets no reply no longer takes an agent off the ready list: 30 to 33, above Marque's 31",
+   "note": "At 11:01 UTC on 16 Dec one census round timed out at 16 s on seven agents at once, all three of ours among them, though each of ours answered in half a second when called by hand."
+  },
+  {
+   "sha": "d0cba92",
+   "at": "2026-12-16T07:22:09Z",
+   "title": "A signer of our own Safe is never counted as an outside buyer, and still sees their own hires on their desk",
+   "note": "Job #57298 (Guard-1, 14 Dec) was paid by 0xf910…4121, one of the three signers of the Safe that owns the market contract. /record counted it as one of \"21 buyers, none of them ours\", the front page could tag it as a buyer's paid job, and its 5-star rating counted toward Guard-1's."
+  },
+  {
+   "sha": "37da5a1",
+   "at": "2026-12-16T05:11:45Z",
+   "title": "An agent that answered last time is called again before thousands that never have, and the lockfile installs on CI",
+   "note": null
+  },
+  {
+   "sha": "4f7e00c",
+   "at": "2026-12-16T04:57:46Z",
+   "title": "The front page's ring no longer fails in a box measured before its styles arrive, and an agent off the ready list is not offered for hire",
+   "note": null
+  },
+  {
+   "sha": "7b90302",
+   "at": "2026-12-16T04:49:18Z",
+   "title": "A cold start no longer alters a table that is already right: that could stop every read of it",
+   "note": "Columns added after a table was created sat in the list of tables under names of their own, were looked up as tables, never found, and so ran as ALTER TABLE on every fresh instance with no limit on the wait for the lock."
+  },
+  {
+   "sha": "bd1699e",
+   "at": "2026-12-16T04:23:40Z",
+   "title": "Our agents say their price without loading the market first, and the calling interval on the page is the real one",
+   "note": null
+  },
+  {
+   "sha": "90edd3b",
+   "at": "2026-12-16T04:08:26Z",
+   "title": "The front page is A2 with its two lists redrawn, and a seller the chain has never seen deliver is not ready to hire",
+   "note": null
+  },
+  {
+   "sha": "987d1f1",
+   "at": "2026-12-16T03:39:37Z",
+   "title": "Ask every answering agent for an escrow price, whatever its work: 28 to 37 ready to hire",
+   "note": "Only agents under our four jobs whose registration says A2A were asked, so security and research agents that sell through BNB's escrow could not be hired."
+  },
+  {
+   "sha": "978166b",
+   "at": "2026-12-16T02:40:00Z",
+   "title": "A2's and C's buttons drop their count, so one screen never states two numbers ready to hire",
+   "note": "On the fixed deploy A2's bar and ring said 27 ready to hire while its button said 33: the same test read at two moments (the pulse every five minutes, the page's market read at render), with agents drifting in and out of ready between them. The live bar right above each button already gives the count."
+  },
+  {
+   "sha": "9541714",
+   "at": "2026-12-16T02:34:13Z",
+   "title": "The front door's round 3 review record: D against A2, C, the control and the references",
+   "note": "Jury: A2 6.60, D 6.37, C 5.77, control 5.02 (TermiX 6.75, ultrasound 6.47, Polymarket 6.42); none at 7.5, and every page of ours called AI-made by every judge. Arena: D won 4 of 10. Strangers: C first for two of three."
+  },
+  {
+   "sha": "e70406b",
+   "at": "2026-12-16T02:32:47Z",
+   "title": "The front board states the order it really uses, and D's ring says its sweep is a replay",
+   "note": "Round 3's detail review found two things the lab front pages said that were not true. The board claimed to be \"sorted by paid work delivered\", while a one-job agent sat above a fourteen-job one: the real rule (the catalogue's recommended order) puts any agent with outside paid work first, then orders by our checks,…"
+  },
+  {
+   "sha": "50135fe",
+   "at": "2026-12-16T02:29:54Z",
+   "title": "A failure in the front door's live ring sets that part aside and keeps the page, instead of showing the error page",
+   "note": "Round 3's review caught /lab/front/d on the route's error page once in 13 loads, after a good first screen; it has not happened again in 12 tries and its cause is not found."
+  },
+  {
+   "sha": "6527708",
+   "at": "2026-12-16T02:11:16Z",
+   "title": "The ring's labels leave room for five lines, so Guard-1's last paid job no longer runs into Yield-1's label",
+   "note": null
+  },
+  {
+   "sha": "9ce751f",
+   "at": "2026-12-16T02:07:24Z",
+   "title": "Front door round 3: the ring with the words in its middle, and labels on the lights whose agents just did something",
+   "note": "Round 2's jury found the ring the only signature but said it showed who answered, not work; the strangers trusted the clear page."
+  },
+  {
+   "sha": "b8e6f3a",
+   "at": "2026-12-16T01:46:50Z",
+   "title": "The front door's two review records: round 1 and round 2, scores beside the control and the references",
+   "note": null
+  },
+  {
+   "sha": "71dcb86",
+   "at": "2026-12-16T01:29:57Z",
+   "title": "Front door round 2: two first screens on one body, and an agent's record no longer claims its operator's other agents' work",
+   "note": "Round 1's blind review (jury, arena, three strangers, the detail pass) asked for the same body under both first screens, so C (the clear one, Guard-1 at work beside the words) and A2 (the ring as the hero) now share our agents at work, the board, and today's three trust sections: escrow, the limits on your wallet, and…"
+  },
+  {
+   "sha": "487ddbb",
+   "at": "2026-12-16T00:48:12Z",
+   "title": "Two front-door directions as lab pages for blind review, and the census round shown is one agents answer",
+   "note": "/lab/front/a: the instrument. Every listed agent as a light, the last round of calls replayed across them and labelled as a replay, three of our agents' instruments beside it (health factor against its trigger, price against the range, rate against the next best), each with its age, its leash and its last…"
+  },
+  {
+   "sha": "366e73e",
+   "at": "2026-12-15T23:56:18Z",
+   "title": "Put the previous front page back: the founder rejected the live first screen (kept on branch front-live-v1)",
+   "note": "Reverts 509073e and f374e50. The round 2 fixes before them…"
+  },
+  {
+   "sha": "f374e50",
+   "at": "2026-12-15T23:36:08Z",
+   "title": "The live panel's spare height sits above its source line, not between the reading and its transactions",
+   "note": null
+  },
+  {
+   "sha": "509073e",
+   "at": "2026-12-15T23:31:57Z",
+   "title": "The front door, live: a ticker of what really happened, a free wallet read, and our agents at work",
+   "note": "The first screen is rebuilt around what no other agent marketplace shows: real agents working where you can see…"
+  },
+  {
+   "sha": "f160e3d",
+   "at": "2026-12-15T22:57:03Z",
+   "title": "Review round 2: numbers, the one-header result, what was the copy and what was the product, fixed and open",
+   "note": null
+  },
+  {
+   "sha": "e257105",
+   "at": "2026-12-15T22:56:32Z",
+   "title": "Round 2 fixes: nothing is \"all clear\" until every read is in, the leash says whose wallet and funds its whole term, and one name in every title",
+   "note": null
+  },
+  {
+   "sha": "4641e7b",
+   "at": "2026-12-15T21:55:31Z",
+   "title": "Access: the wallet list works by keyboard, every control has a name, rings you can see, and a pause for anything that moves",
+   "note": "Batch 6 of the 14 Dec UX plan (design/ux/REVIEW-R1.md, theme 8), plus what the scan's axe pass…"
+  },
+  {
+   "sha": "06cbba9",
+   "at": "2026-12-15T18:09:00Z",
+   "title": "Getting around: help and your desk from everywhere, the wallet back on first paint, and one name for each thing",
+   "note": "Batch 5 of the 14 Dec UX plan (design/ux/REVIEW-R1.md, \"Getting around and…"
+  },
+  {
+   "sha": "f0f3412",
+   "at": "2026-12-15T15:35:10Z",
+   "title": "Any wallet, one reading: the check page counts it as its desk does, names its agents and when they stopped, and every count says where it was counted",
+   "note": null
+  },
+  {
+   "sha": "760f3e2",
+   "at": "2026-12-15T13:18:54Z",
+   "title": "Hiring asks the right question: a fresh form on the way the button named, a free look before paying, and one word on the two ways to pay",
+   "note": null
+  },
+  {
+   "sha": "2c3ff22",
+   "at": "2026-12-15T12:16:26Z",
+   "title": "The leash tells the truth: its terms from the record, one press to stop it, and failures said where they happen",
+   "note": "Checked on the fork copy: grant with a 5 USDT budget recorded, held view, top-up, revoke in one press after a reload (KeyStore invalid, record revoked with its tx), disconnect, set-aside confirmation, two passkeys in one browser, first-time withdrawal, withdrawal result kept on screen."
+  },
+  {
+   "sha": "3adfd0e",
+   "at": "2026-12-15T10:37:07Z",
+   "title": "Money that adds up: escrow in Funds with a working dispute, and every leash move on the record",
+   "note": "Checked on a BNB Smart Chain fork with the built app: an escrow hire shows in Funds, a dispute lands on chain (disputed(jobId) true), and a grant, two funding sends, a revoke and a batched withdrawal each appear in Activity with their transaction."
+  },
+  {
+   "sha": "e925693",
+   "at": "2026-12-15T10:35:30Z",
+   "title": "The whole-site scan and the first panel's review, ranked into one backlog",
+   "note": "SCAN.md: every route at three widths, signed out, connected and watching. REVIEW-R1.md: nine fresh reviewers carried out fourteen real tasks on a fork of BNB Smart Chain; 292 problems in 62 groups, ranked by severity and by how many reviewers met them, each mapped to its files and a fix."
+  },
+  {
+   "sha": "aec87a7",
+   "at": "2026-12-14T04:20:42Z",
+   "title": "Paying for an answer: one screen, plain steps, the answer leads, and it is kept",
+   "note": "Both ways of paying (per call and escrow) now share one ask screen and one step stack. The price, the usual time and what you sign show before paying, under one button that names the money. Each step links its transaction as soon as there is a hash. A cancel in the wallet reads \"You cancelled."
+  },
+  {
+   "sha": "01af0d8",
+   "at": "2026-12-14T03:03:56Z",
+   "title": "The desk counts every dollar you own and reconnects your wallet without a banner",
+   "note": "What the founder hit on 14 Dec, on their own…"
+  },
+  {
+   "sha": "8b51d14",
+   "at": "2026-12-14T03:03:56Z",
+   "title": "Leash grant: ask for the KeyStore fee twice on a new passkey wallet",
+   "note": "A new passkey wallet pays the KeyStore registration fee once when its first admin action records the passkey, and again when the grant records the agent's session key. The wizard asked for a flat 0.002 BNB, which covers one fee, so the founder's Yield-1 grant was refused on 14 Dec."
+  },
+  {
+   "sha": "846d252",
+   "at": "2026-12-13T23:03:09Z",
+   "title": "Your agents at work: the desk and each agent page show the wallet's own agents acting on its money, live",
+   "note": "The wallet's value at the centre, read from the chain with nothing left unread; Venus with its health gauge and the agent's trigger, PancakeSwap with the price against the range; each agent on its leash with a ring counting down to its next look."
+  },
+  {
+   "sha": "980d826",
+   "at": "2026-12-13T19:02:23Z",
+   "title": "The core, in the lab: every listed agent as a light round our seal, the newest census round replayed call by call, our four as new bots",
+   "note": "/lab/core (noindex) draws the 839 listed agents from /api/v1/pulse as a field of lights. In a replay each call flies out at its recorded second and its seat lights after that agent's recorded answer time; a call never answered turns red at the round's recorded close."
+  },
+  {
+   "sha": "118582e",
+   "at": "2026-12-13T14:53:37Z",
+   "title": "A connected wallet survives a reload: the desk keeps its owner, view only, until the wallet answers; the demo entry is gone",
+   "note": "The founder connected, reloaded, and landed on the welcome. Reproduced on production with a mock wallet: when the wallet does not answer within 8 s (the connect kit's restore is slow or fails; an extension that announces itself late was never asked for its account), the app resolved to nobody and wiped the hint cookie."
+  },
+  {
+   "sha": "6a288d7",
+   "at": "2026-12-13T14:00:57Z",
+   "title": "Three rounds of the blind jury logged; the home stage's read waits 12 s, so a slow database no longer falls back to the old cast",
+   "note": "Round 3 captures showed the hero's fallback (four small agents, three of them \"not answering\") because the 4 s read of our agents' runs timed out at build. It now has the market reading's patience."
+  },
+  {
+   "sha": "83d3f62",
+   "at": "2026-12-13T13:52:31Z",
+   "title": "After round 2: scenes show now and replay on demand, needs in the owner's words, figures first, and the scene leads on phone",
+   "note": "Round 2 of the jury moved the public site from 5.61 to 5.95; the app held at 6.02. Its judges agreed on one thing above all: a replay that played by itself put a past price beside today's text, and the scene read as wrong about the present."
+  },
+  {
+   "sha": "24c8918",
+   "at": "2026-12-13T13:33:34Z",
+   "title": "After the blind jury: one staged hero scene, replays marked on the stage, a single demo state, and the phone market fixed",
+   "note": "Round 1 of the calibrated jury (design/REVIEW.md) scored the public site 5.61 and the app 6.00, with 4 of 15 blind pairs won. Every judge named the same faults; this fixes them."
+  },
+  {
+   "sha": "4177bd3",
+   "at": "2026-12-13T13:14:24Z",
+   "title": "The guide: Mandate in 55 seconds, recorded on the real product, narrated and captioned",
+   "note": null
+  },
+  {
+   "sha": "cfae774",
+   "at": "2026-12-13T13:14:17Z",
+   "title": "Public pages from the audit: a judge path that works, answers that are never cut, honest records, and no overlap or overflow",
+   "note": null
+  },
+  {
+   "sha": "f5bd99d",
+   "at": "2026-12-13T13:14:05Z",
+   "title": "Market logic from the audit: free tries that name a skill, a palette that finds our agents, honest filters, one Grid-1 record, and the claim that is true",
+   "note": null
+  },
+  {
+   "sha": "71d1192",
+   "at": "2026-12-13T13:13:52Z",
+   "title": "Never show the market from the crawl built into the bundle: a cold server rendered \"0 agents you can hire now\"",
+   "note": "A cold instance holds only the agent crawl committed with the build, months old. Its first render of /agents waited the 9 s budget, fell back to that crawl and showed \"0 agents you can hire now, 323 listed\" (measured on a production build, 13 Dec); warm renders show 29 of 835."
+  },
+  {
+   "sha": "bf21282",
+   "at": "2026-12-13T11:06:27Z",
+   "title": "The demo shows its agents working: each replays its last real action, its sessions are on Permissions, and turns fold",
+   "note": null
+  },
+  {
+   "sha": "12bc39e",
+   "at": "2026-12-13T10:00:07Z",
+   "title": "The census calls first the outside agents a sweep found answering with a price",
+   "note": "At a quarter of each slice, the first pass over the 4,615 agents outside our four jobs would take about a day. A read-only sweep on 13 Dec called all of them once: 320 answered in an agent protocol, 4 quote a price we can pay per call (Elitr's two analysts, SwapGod, AlphaTrack) and 9 more name ERC-8183 escrow."
+  },
+  {
+   "sha": "c2234e2",
+   "at": "2026-12-13T09:55:49Z",
+   "title": "More jobs: working agents outside the four, called and listed",
+   "note": "The registry holds about 5,400 agents and the market only ever called the 834 filed under our four jobs, so working agents another marketplace hires (security checks, agent evidence, general sellers) were missing here."
+  },
+  {
+   "sha": "f8cf701",
+   "at": "2026-12-13T09:41:14Z",
+   "title": "Binance Wallet, WalletConnect and the wallets people use on BNB Chain; the app link only once you are signed in",
+   "note": "Connect opens a wallet list (thirdweb's connect kit, loaded only on that press): Binance Wallet first (its extension, or the Binance app by QR code, and the app itself on a phone), MetaMask, Trust Wallet, OKX Wallet, Rabby, WalletConnect for any phone wallet, and 500 more."
+  },
+  {
+   "sha": "923f4b8",
+   "at": "2026-12-13T08:51:52Z",
+   "title": "The address-to-watch form is a row again",
+   "note": "The agent page's scene section took the class name ap-watch, which the form for pasting an address to watch already uses; its display: block stacked that form's button under its field on the welcome, the wallet chip's panel and Settings."
+  },
+  {
+   "sha": "6f559fc",
+   "at": "2026-12-13T08:48:54Z",
+   "title": "Watch our demo account: the whole app, working, with nothing to connect",
+   "note": "The welcome screen offers one click: watch our demo account. Our four agents act on it through sessions its owner granted, so in the app they are its agents at work, read from their own run records: Guard-1 at the loan's health factor, Range-1 holding up the limit that keeps it from reopening its range (and that need…"
+  },
+  {
+   "sha": "6110147",
+   "at": "2026-12-13T08:39:41Z",
+   "title": "Our agents, on duty now, each in its scene on /activity",
+   "note": "The public crew board draws Guard-1, Range-1, Yield-1 and Grid-1 doing their jobs on our demo account from each one's newest turn: the loan's health factor against Guard-1's trigger, Range-1 holding up the limit that keeps it from reopening its range, Yield-1's idle cash and Venus's rate, Grid-1 asleep while we have…"
+  },
+  {
+   "sha": "8d20bcd",
+   "at": "2026-12-13T08:31:39Z",
+   "title": "Your agents at work in their scenes, on your desk and on their own pages",
+   "note": "On the desk, each agent on your leash stands in its scene, drawn from its latest turn: Guard-1 at your loan's health factor against its trigger, Yield-1 with your idle cash and the rate Venus pays."
+  },
+  {
+   "sha": "f56d5e7",
+   "at": "2026-12-13T08:31:30Z",
+   "title": "Living scenes: each of our four jobs drawn as the agent doing it, from its own runs",
+   "note": "Guard at a health-factor gauge (liquidation at 1, its trigger), Keeper holding a price inside its range, Courier carrying idle cash to Venus with a receipt, Grid on its ladder of levels."
+  },
+  {
+   "sha": "b29b568",
+   "at": "2026-12-13T08:24:19Z",
+   "title": "Pause motion in the app, and the pre-paint choices that never applied",
+   "note": "Anything that moves for more than five seconds can be stopped now (WCAG 2.2.2): Pause motion on the agents' floor and in Settings stills every character, the live dot and a beat, and the choice holds across visits from the first frame."
+  },
+  {
+   "sha": "2582d8d",
+   "at": "2026-12-13T08:02:33Z",
+   "title": "Studio: the brief, 37 references, brand v2 draft and the requisition",
+   "note": "design/BRIEF.md (the product, both audiences, every route and its data, the default to beat), REFERENCES.md (what each of 37 captured references teaches), BRAND.md (essence \"witnessed\", one jade scale in OKLCH, three palette directions with every contrast pair, type, the character bible) and REQUISITION.md (what the…"
+  },
+  {
+   "sha": "88e9b29",
+   "at": "2026-12-13T08:01:52Z",
+   "title": "The sage greys are --sg-*: they had taken the spacing scale's names",
+   "note": "Brand v2 declared its sage greys as --s-0 to --s-12 in the global :root, where --s-1 to --s-9 already name the spacing scale (4 to 64 px). The later declaration won on every page, so market.css's 160 spacing uses read a colour and fell to zero."
+  },
+  {
+   "sha": "8de8e4a",
+   "at": "2026-12-13T07:58:01Z",
+   "title": "Your agents' turns reach your desk as they land, and play once on the agent that took them",
+   "note": "/api/live/wallet?w=0x… streams the turns of the agents on a wallet's leash (the wallet they act on, or the main wallet that granted them)."
+  },
+  {
+   "sha": "efd4073",
+   "at": "2026-12-13T07:47:20Z",
+   "title": "Open the app: the public site leads into /app",
+   "note": "The top bar's My desk becomes Open the app, and so do the phone menu, the wallet menu and the footer; the help page's approvals and refunds point at their places in the app; the search palette lists the app's places, and its stale routes say where they land."
+  },
+  {
+   "sha": "07ab27f",
+   "at": "2026-12-13T07:42:49Z",
+   "title": "Your approvals and hires inside the app, a refund that is due under Needs you, and one row per agent",
+   "note": "Permissions now holds the real approvals list, read from the chain, with Revoke held unless the wallet can sign here; Agents holds every hire with its receipt, refund and rating once the wallet is connected."
+  },
+  {
+   "sha": "0bfd5d5",
+   "at": "2026-12-13T07:35:07Z",
+   "title": "The app at /app: your own desk, with a sidebar, your agents at work, and what needs you",
+   "note": "Who you are comes from one pure resolver (a connected wallet, the passkey wallet this browser remembers, or an address pasted to watch) and a hint cookie, so a returning person's desk paints with their address at once; looking never asks for a signature, acting still does."
+  },
+  {
+   "sha": "ebce53d",
+   "at": "2026-12-13T05:51:14Z",
+   "title": "No more dead ends: /diagnose, /alerts, /leash, /record, receipts and /ask",
+   "note": null
+  },
+  {
+   "sha": "0cc2d43",
+   "at": "2026-12-13T05:51:05Z",
+   "title": "Your desk tells the truth, and stops making you wait for ours",
+   "note": null
+  },
+  {
+   "sha": "e93d8e0",
+   "at": "2026-12-13T05:31:43Z",
+   "title": "The live spine, first: our agents on duty, as their turns land, at the top of /activity",
+   "note": null
+  },
+  {
+   "sha": "d07d69c",
+   "at": "2026-12-13T05:22:26Z",
+   "title": "The crew reducer: our agents on duty as poses read from their own record",
+   "note": "asleep (paused, no session, revoked, lapsed, no turn yet, or two cadences without a turn, then said as late), alarmed (a loan under its trigger or a position out of its range at its latest look), failed (its last live attempt did not land) or on duty; and the beat a new run plays once (checking, acting, celebrating,…"
+  },
+  {
+   "sha": "562325e",
+   "at": "2026-12-13T05:20:56Z",
+   "title": "The Venus health factor is weighted by the liquidation threshold, Venus's own per account",
+   "note": "It was weighted by the collateral factor. Venus's own getAccountLiquidity equals the liquidation-threshold weighting to the cent: read on 13 Dec for the 8 live borrowers with debt found in about three days of Borrow and RepayBorrow events on vUSDT, vBNB and vUSDC, 8 of 8 agree."
+  },
+  {
+   "sha": "b1e5620",
+   "at": "2026-12-13T05:12:39Z",
+   "title": "An unread record is never stated as none: the work line waits for BNB's kernel record",
+   "note": "Before the kernel records were read on an instance, an agent with outside jobs on every marketplace could read \"No outside buyer yet\", and the trust check's settled row said \"No settled history yet\" when the tally itself was unread. Both now say the record could not be read just now (tested)."
+  },
+  {
+   "sha": "24c0ca0",
+   "at": "2026-12-13T05:10:15Z",
+   "title": "GET /api/v1/agents/{slug}/runs: every turn our agents took, the skipped ones with their reason",
+   "note": "Our four only, labelled ours: what each read, decided and sent, with its transactions, its pause if paused, its cadence and when its clock is due to give it the next turn. A token id works as well as a slug. An unreadable record answers 503, never an empty list."
+  },
+  {
+   "sha": "583c32b",
+   "at": "2026-12-13T05:08:35Z",
+   "title": "Our agents' turns: the stop counts only live attempts, and a skipped turn is recorded once",
+   "note": "The stop after three failed transactions in a row read the last three runs of any kind, so recording a paused or lapsed turn between failures would have reset it and let a failing transaction be paid for again before the six-hour cooldown."
+  },
+  {
+   "sha": "cb51e74",
+   "at": "2026-12-13T05:04:38Z",
+   "title": "The front door, the market and the shell tell the truth on a phone and a desktop",
+   "note": "Home - a hire shows in the hero only while it is under 48 hours old; otherwise the stage shows what our agents last did, from their own run records, and nobody is drawn on a buyer's leash without a current hire - a dot pulses only for something under 15 minutes old - the job chips say what they count (8 ready), prices…"
+  },
+  {
+   "sha": "68b5473",
+   "at": "2026-12-13T04:27:59Z",
+   "title": "One view of an agent: the same price, button and paid work on its card, page, drawer, /compare and the API",
+   "note": "Guard-1's card said Hire for $0.01 and its button opened a $0.05 checkout; its page counted 16 paid jobs and /compare 20, because /compare counted our own paid tests; Vitals' card said Delivered all 5 jobs beside no delivery yet."
+  },
+  {
+   "sha": "baecb32",
+   "at": "2026-12-12T01:16:12Z",
+   "title": "Keep the run's working files and local settings out of the repository",
+   "note": null
+  },
   {
    "sha": "cead5ec",
    "at": "2026-12-11T16:52:30Z",
