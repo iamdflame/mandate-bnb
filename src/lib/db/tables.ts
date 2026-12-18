@@ -122,6 +122,13 @@ const STATEMENTS: { name: string; run: () => Promise<unknown> }[] = [
       `;
       await pg!`create index if not exists registry_agents_owner on registry_agents (owner)`;
       await pg!`create index if not exists registry_agents_indexed on registry_agents (indexed_at desc)`;
+      /*
+        The rows every instance reads when it warms (lib/registry/tail warmRegistry), about 1,400 of 86,000.
+        Without it each warm scanned the whole table: 3.5 s on average and a sixth of the database's time
+        (measured 18 Dec). The predicate matches that query's word for word, so the planner can use it.
+        Built by hand on production with "create index concurrently" the same day.
+      */
+      await pg!`create index if not exists registry_agents_listed on registry_agents (indexed_at) where coalesce((record->>'resolved')::boolean, false) = true and (category is not null or source in ('list', 'view') or record->>'reach' is not null)`;
     },
   },
   {

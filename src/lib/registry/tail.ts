@@ -496,6 +496,7 @@ export function warmRegistry(): Promise<void> {
     try {
       await ensureTables();
       const since = loadedAt ?? "1970-01-01T00:00:00Z";
+      // The partial index registry_agents_listed (db/tables) repeats this where clause: change both together, or every warm scans the table again.
       const rows = (await pg!`
         select record, tx, block, indexed_at from registry_agents
         where indexed_at > ${since}
