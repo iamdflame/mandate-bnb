@@ -203,6 +203,17 @@ export async function runConformance(opts: { budgetMs: number }): Promise<string
     `;
     done.push(`#${l.tokenId} ${verdict}`);
   }
+  /*
+    Only each agent's latest verdict is ever read (latestConformance), yet
+    every run was kept: 45,000 rows by 18 Dec, scanned in full by each agent
+    page's read of the latest. A verdict older than two weeks goes once a
+    newer one exists for the same agent, so every agent keeps its latest.
+  */
+  await pg`
+    delete from conformance_runs c
+    where c.at < now() - interval '14 days'
+      and exists (select 1 from conformance_runs n where n.token_id = c.token_id and n.at > c.at)
+  `.catch(() => undefined);
   // The latest verdict per agent, small enough for every listing to read without a query.
   const summary = Object.fromEntries([...(await latestConformance()).values()].map((r) => [r.tokenId, { verdict: r.verdict, at: r.at, source: r.source, free: freeWork(r) }]));
   await store("conformance", summary);

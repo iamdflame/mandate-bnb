@@ -157,13 +157,31 @@ async function listPaidCallsUncached(): Promise<PaidCallRecord[]> {
   const byId = new Map(readFile().map((c) => [c.id, c]));
   if (await ensure()) {
     try {
-      const rows = (await pg!`select record from paid_calls order by at desc limit 500`) as { record: PaidCallRecord }[];
-      for (const r of rows) byId.set(r.record.id, r.record);
+      for (const r of await storedCalls()) byId.set(r.id, r);
     } catch {
       /* the committed file stands */
     }
   }
   return oneRowPerExchange([...byId.values()]).sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/*
+  The stored rows, read whole only when they have changed. Each record carries
+  the seller's full answer (about 4 KB), so the whole table is about 1.4 MB,
+  and every instance used to fetch all of it every minute: 66 million rows
+  sent between September and December, the largest share of what Supabase
+  bills as egress. A fingerprint of every record (32 characters) is asked
+  first, and the rows only when it differs from the one this instance holds.
+*/
+let held: { mark: string; records: PaidCallRecord[] } | null = null;
+
+async function storedCalls(): Promise<PaidCallRecord[]> {
+  const [m] = (await pg!`select md5(coalesce(string_agg(md5(record::text), '' order by id), '')) as mark from paid_calls`) as { mark: string }[];
+  if (m && held?.mark === m.mark) return held.records;
+  const rows = (await pg!`select record from paid_calls order by at desc limit 500`) as { record: PaidCallRecord }[];
+  const records = rows.map((r) => r.record);
+  if (m) held = { mark: m.mark, records };
+  return records;
 }
 
 /*

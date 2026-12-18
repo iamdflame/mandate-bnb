@@ -20,6 +20,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { sql as pg } from "@/lib/db/client";
 import { ensureTables } from "@/lib/db/tables";
 
@@ -111,12 +112,7 @@ export async function warm(names: SnapshotName[] = DEFAULT_WARM): Promise<void> 
           return !current || current.capturedAt < new Date(r.captured_at).toISOString();
         });
         if (newer.length) {
-          const rows = (await pg!`select name, payload, captured_at from snapshots where name in ${pg!(newer.map((r) => r.name))}`) as {
-            name: SnapshotName;
-            payload: unknown;
-            captured_at: Date | string;
-          }[];
-          for (const r of rows) {
+          for (const r of await readPayloads(newer.map((r) => r.name))) {
             memory.set(r.name, { payload: r.payload, capturedAt: new Date(r.captured_at).toISOString(), source: "db" });
             onChange.get(r.name)?.forEach((fn) => fn());
           }
@@ -141,12 +137,51 @@ export async function store(name: SnapshotName, payload: unknown, capturedAt = n
   memory.set(name, { payload, capturedAt, source: "db" });
   onChange.get(name)?.forEach((fn) => fn());
   if (!(await ensure())) return;
-  await pg!`
-    insert into snapshots (name, payload, captured_at)
-    values (${name}, ${JSON.stringify(payload)}::jsonb, ${capturedAt})
-    on conflict (name) do update set payload = excluded.payload, captured_at = excluded.captured_at
-  `;
+  const json = JSON.stringify(payload);
+  try {
+    await pg!`
+      insert into snapshots (name, payload, captured_at, payload_gz, gz_at)
+      values (${name}, ${json}::jsonb, ${capturedAt}, ${gzipSync(json)}, ${capturedAt})
+      on conflict (name) do update set payload = excluded.payload, captured_at = excluded.captured_at, payload_gz = excluded.payload_gz, gz_at = excluded.gz_at
+    `;
+  } catch (e) {
+    if (!missingColumn(e)) throw e;
+    await pg!`
+      insert into snapshots (name, payload, captured_at)
+      values (${name}, ${json}::jsonb, ${capturedAt})
+      on conflict (name) do update set payload = excluded.payload, captured_at = excluded.captured_at
+    `;
+  }
 }
+
+/*
+  Payloads travel gzipped. The census alone is 2.7 MB of JSON, rewritten every
+  few minutes and read whole by every instance that warms after it changes,
+  each scheduled job included; gzipped it is 230 KB (11.7 times smaller,
+  measured 18 Dec), and Supabase bills every byte a query sends. It comes back
+  as base64, not bytea: postgres.js receives bytea as hex text, twice the size.
+  The jsonb column stays as it was, for any reader of the table. The gzipped
+  copy is used only while gz_at equals captured_at, so a writer that saves the
+  jsonb alone (an older deployment, or the moment before the columns exist)
+  can never leave a stale copy in front of a newer reading.
+*/
+async function readPayloads(names: SnapshotName[]): Promise<{ name: SnapshotName; payload: unknown; captured_at: Date | string }[]> {
+  try {
+    const rows = (await pg!`
+      select name, captured_at,
+             case when gz_at = captured_at then encode(payload_gz, 'base64') end as gz,
+             case when gz_at is distinct from captured_at or payload_gz is null then payload end as payload
+      from snapshots where name in ${pg!(names)}
+    `) as { name: SnapshotName; captured_at: Date | string; gz: string | null; payload: unknown }[];
+    return rows.map((r) => ({ name: r.name, captured_at: r.captured_at, payload: r.gz ? JSON.parse(gunzipSync(Buffer.from(r.gz, "base64")).toString("utf8")) : r.payload }));
+  } catch (e) {
+    if (!missingColumn(e)) throw e;
+    return (await pg!`select name, payload, captured_at from snapshots where name in ${pg!(names)}`) as { name: SnapshotName; payload: unknown; captured_at: Date | string }[];
+  }
+}
+
+/** Postgres's "undefined column": the added columns are not there yet on this database. */
+const missingColumn = (e: unknown) => (e as { code?: string })?.code === "42703";
 
 /** When the reading behind a snapshot changes, derived caches must drop. */
 const onChange = new Map<SnapshotName, Set<() => void>>();
