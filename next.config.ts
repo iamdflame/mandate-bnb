@@ -27,6 +27,8 @@ const config: NextConfig = {
   // Some are read through a template path, which the tracer cannot follow.
   outputFileTracingIncludes: {
     "/**/*": ["./src/data/**/*.json", "./docs/advantage/results/*.json", "./docs/advantage/INPUT_LOCK.json"],
+    // The share cards read their typefaces from assets/og by a joined path.
+    "/agents/**/*": ["./assets/og/*.ttf"],
   },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "api.8004scan.io" }],
