@@ -19,7 +19,7 @@ export const maxDuration = 60;
 const n = (x: number) => x.toLocaleString("en-GB");
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
-const usd = (x: number) => `${x.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const usd = (x: number) => "$" + x.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** The column heads, short enough for a phone: the last one says from when. */
 function windowHead(key: (typeof WINDOWS)[number]["key"], since: string | null): string {
@@ -30,7 +30,7 @@ function windowHead(key: (typeof WINDOWS)[number]["key"], since: string | null):
 }
 
 /** One row of a paid-work table: a figure under each window. */
-function PaidRow<T>({ label, note, work, get }: { label: string; note?: string; work: Record<string, T>; get: (f: T) => string }) {
+function PaidRow<T>({ label, note, work, get, since }: { label: string; note?: string; work: Record<string, T>; get: (f: T) => string; since: string | null }) {
   return (
     <tr>
       <th scope="row">
@@ -38,7 +38,7 @@ function PaidRow<T>({ label, note, work, get }: { label: string; note?: string; 
         {note ? <small>{note}</small> : null}
       </th>
       {WINDOWS.map((w) => (
-        <td key={w.key} className="k-num">
+        <td key={w.key} className="k-num" data-w={windowHead(w.key, since)}>
           {get(work[w.key]!)}
         </td>
       ))}
@@ -64,7 +64,7 @@ function PaidWorkSection({ p }: { p: PaidWork | null }) {
           </div>
           {p ? (
             <>
-              <div className="k-table-wrap rp-paid">
+              <div className="k-table-wrap rp-paid" data-title="Through Mandate">
                 <table className="k-table">
                   <thead>
                     <tr>
@@ -77,15 +77,15 @@ function PaidWorkSection({ p }: { p: PaidWork | null }) {
                     </tr>
                   </thead>
                   <tbody>
-                    <PaidRow<OurFigures> label="Wallets that paid" work={p.ours} get={(f) => n(f.wallets)} />
-                    <PaidRow<OurFigures> label="Of them, paid in two or more weeks" note="Monday to Sunday, UTC" work={p.ours} get={(f) => n(f.back)} />
-                    <PaidRow<OurFigures> label="Paid hires" note="Escrowed jobs and paid calls" work={p.ours} get={(f) => n(f.hires)} />
-                    <PaidRow<OurFigures> label="Delivered" work={p.ours} get={(f) => n(f.delivered)} />
-                    <PaidRow<OurFigures> label="Paid for delivered work" note="Dollar stablecoins" work={p.ours} get={(f) => usd(f.usd)} />
+                    <PaidRow<OurFigures> label="Wallets that paid" work={p.ours} since={p.since.ours} get={(f) => n(f.wallets)} />
+                    <PaidRow<OurFigures> label="Of them, paid in two or more weeks" note="Monday to Sunday, UTC" work={p.ours} since={p.since.ours} get={(f) => n(f.back)} />
+                    <PaidRow<OurFigures> label="Paid hires" note="Escrowed jobs and paid calls" work={p.ours} since={p.since.ours} get={(f) => n(f.hires)} />
+                    <PaidRow<OurFigures> label="Delivered" work={p.ours} since={p.since.ours} get={(f) => n(f.delivered)} />
+                    <PaidRow<OurFigures> label="Paid for delivered work" note="Dollar stablecoins" work={p.ours} since={p.since.ours} get={(f) => usd(f.usd)} />
                   </tbody>
                 </table>
               </div>
-              <div className="k-table-wrap rp-paid">
+              <div className="k-table-wrap rp-paid" data-title="Every marketplace on BNB Chain's escrow">
                 <table className="k-table">
                   <thead>
                     <tr>
@@ -98,11 +98,11 @@ function PaidWorkSection({ p }: { p: PaidWork | null }) {
                     </tr>
                   </thead>
                   <tbody>
-                    <PaidRow<ChainFigures> label="Jobs paid into escrow" work={p.chain} get={(f) => n(f.jobs)} />
-                    <PaidRow<ChainFigures> label="Different buyers" work={p.chain} get={(f) => n(f.buyers)} />
-                    <PaidRow<ChainFigures> label="Delivered" work={p.chain} get={(f) => n(f.delivered)} />
-                    <PaidRow<ChainFigures> label="Paid for delivered work" work={p.chain} get={(f) => usd(f.usd)} />
-                    <PaidRow<ChainFigures> label="Opened through Mandate" work={p.chain} get={(f) => (f.jobs ? `${n(f.ours)} (${Math.round((f.ours / f.jobs) * 100)}%)` : "none")} />
+                    <PaidRow<ChainFigures> label="Jobs paid into escrow" work={p.chain} since={p.since.chain} get={(f) => n(f.jobs)} />
+                    <PaidRow<ChainFigures> label="Different buyers" work={p.chain} since={p.since.chain} get={(f) => n(f.buyers)} />
+                    <PaidRow<ChainFigures> label="Delivered" work={p.chain} since={p.since.chain} get={(f) => n(f.delivered)} />
+                    <PaidRow<ChainFigures> label="Paid for delivered work" work={p.chain} since={p.since.chain} get={(f) => usd(f.usd)} />
+                    <PaidRow<ChainFigures> label="Opened through Mandate" work={p.chain} since={p.since.chain} get={(f) => (f.jobs ? `${n(f.ours)} (${Math.round((f.ours / f.jobs) * 100)}%)` : "none")} />
                   </tbody>
                 </table>
               </div>
